@@ -89,3 +89,12 @@ When handing off a new stage concept, share:
 - **Key Landmarks:** What shows up in `far.png` and `mid.png`?
 - **Stage Width:** Multiple of `320` px (e.g. `960`, `1280`, `1600`)
 - **Suggested Enemy Mix:** Grunts, sprinters, bruisers, boss
+
+## Related Docs
+
+- [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Delivery checklist & folder paths
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Fighter & prop scale rules
+- [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) — Hero & enemy prompts
+- [CONTRIBUTING.md](CONTRIBUTING.md#add-a-level) — Step-by-step guide to wire a new stage into the game
+- [public/assets/README.md](../public/assets/README.md) — Drop-in asset folder tree
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Playable belt coordinates & parallax loader

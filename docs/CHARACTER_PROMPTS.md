@@ -108,3 +108,12 @@ Prepend this block to every pose prompt:
 3. Place each frame in a `64×64` cell with feet anchored at `(32, 60)`.
 4. Assemble into `sheet.png` matching the row order in [SPRITE_SPEC.md](SPRITE_SPEC.md).
 5. Drop into `public/assets/sprites/...` and preview with `npm run dev` (press `H` for hitbox overlay).
+
+## Related Docs
+
+- [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Delivery checklist & folder paths
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Cell sizes, anchor points, and exact row layout
+- [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Stage parallax, prop, and pickup prompts
+- [CONTRIBUTING.md](CONTRIBUTING.md#add-a-character) — [Add a Character](CONTRIBUTING.md#add-a-character) & [Add an Enemy](CONTRIBUTING.md#add-an-enemy)
+- [public/assets/README.md](../public/assets/README.md) — Drop-in asset folder tree
+- [README.md](../README.md) — Quick start & controls

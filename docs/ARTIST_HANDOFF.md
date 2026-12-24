@@ -7,7 +7,7 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 1. Read [SPRITE_SPEC.md](SPRITE_SPEC.md) for exact pixel sizes, anchors, and sprite sheet rows.
 2. Copy prompts from [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) to generate heroes and enemies.
 3. Copy prompts from [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) to generate stage parallax layers, props, and pickups.
-4. Drop finished PNGs into `public/assets/` using the exact filenames below.
+4. Drop finished PNGs into [`public/assets/`](../public/assets/README.md) using the exact filenames below.
 
 ## Delivery Checklist (Drop-In Paths)
 
@@ -43,10 +43,24 @@ Open `http://localhost:5173` and refresh after replacing a PNG:
 - Press **`H`** to toggle hitbox/hurtbox debug boxes so you can check foot alignment and punch reach.
 - Walk left and right to verify horizontal flipping (`facing = -1`) and parallax scrolling rates.
 
-## Adding a Brand-New Character or Level
+## Adding a Brand-New Character, Enemy, or Level
 
 You don't need to touch engine code to propose new roster entries:
 
 1. Pick a short lowercase kebab-case ID (e.g., `reporter-max`, `stage-02-subway`).
 2. Deliver the PNGs into `public/assets/sprites/characters/<id>/` (or `enemies/<id>/`, `stages/<id>/`).
-3. Share a short brief (name, speed/HP feel, color palette, attack description) so a developer can add one data file under `src/content/` and register it.
+3. Share a short brief (name, speed/HP feel, color palette, attack description) or follow the step-by-step developer guides in [CONTRIBUTING.md](CONTRIBUTING.md):
+   - [Replace or Preview Existing Art](CONTRIBUTING.md#replace-or-preview-existing-art)
+   - [Add a Character](CONTRIBUTING.md#add-a-character)
+   - [Add an Enemy](CONTRIBUTING.md#add-an-enemy)
+   - [Add a Level](CONTRIBUTING.md#add-a-level)
+
+## Related Docs
+
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Exact pixel sizes, anchors, and row layouts
+- [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) — Reusable prompts & cast briefs
+- [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Parallax stage layer prompts & briefs
+- [public/assets/README.md](../public/assets/README.md) — Drop-in folder tree
+- [GDD.md](GDD.md) — Game vision & milestones
+- [ARCHITECTURE.md](ARCHITECTURE.md) — How fallback rendering & content work
+- [README.md](../README.md) — Quick start commands & controls

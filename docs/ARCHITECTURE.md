@@ -23,8 +23,8 @@ Belt-scrollers simulate 3D space on a 2D plane:
        +---------> +x (stage progression, left -> right)
 ```
 
-- `x`: Horizontal position along the stage (`0 .. STAGE_WIDTH`).
-- `y`: Depth lane on the walkable ground belt (`PLAYFIELD.minY .. PLAYFIELD.maxY`).
+- `x`: Horizontal position along the stage (`0 .. level.stageWidth`).
+- `y`: Depth lane on the walkable ground belt (`level.playfield.minY .. level.playfield.maxY`, default `132 .. 212`).
 - `z`: Altitude above the ground (`z >= 0`). Grounded entities have `z = 0`.
 - `facing`: `1` (right) or `-1` (left).
 
@@ -69,4 +69,15 @@ Characters, enemies, and levels are defined as pure TypeScript objects in `src/c
 - **Engine schemas & registry:** `src/engine/schemas.ts` and `src/engine/registry.ts` define `CharacterDef`, `EnemyDef`, `LevelDef`, and `GameContent`.
 - **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, spawn bounds, and unique IDs in Node.
 - **Asset drop-in (`public/assets/`):** `BrowserAssetLoader` (`src/render/assetLoader.ts`) preloads PNG sprite sheets and stage parallax layers. If a file is missing, it returns `null` and `canvasRenderer.ts` automatically falls back to palette silhouettes and procedural parallax so gameplay never blocks on art.
-- **Adding content:** Add a file in `src/content/{characters,enemies,levels}/`, register it in that folder's `index.ts`, and drop matching PNGs in `public/assets/`. See [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) and [SPRITE_SPEC.md](SPRITE_SPEC.md).
+- **Adding content:** See the step-by-step guides in [CONTRIBUTING.md](CONTRIBUTING.md) ([Add a Character](CONTRIBUTING.md#add-a-character), [Add an Enemy](CONTRIBUTING.md#add-an-enemy), [Add a Level](CONTRIBUTING.md#add-a-level)).
+
+## Related Docs
+
+- [README.md](../README.md) — Quick start commands, scripts, and controls
+- [GDD.md](GDD.md) — Design vision and milestones
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Workflow, module boundaries, and content guides
+- [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Artist checklist & preview instructions
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — `64×64` sheet rows, anchors, and style spec
+- [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) & [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Image generation prompts
+- [public/assets/README.md](../public/assets/README.md) — Asset drop-in folder layout
+- [AGENTS.md](../AGENTS.md) — AI contributor rules & verification gates

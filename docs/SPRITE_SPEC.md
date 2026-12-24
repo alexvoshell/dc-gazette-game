@@ -52,3 +52,12 @@ For oversized stage bosses, use **`96 × 96` px** cells with foot anchor `(48, 9
 3. **Hard pixel edges:** Export using **nearest-neighbor** resizing — avoid bilinear/bicubic blur or semi-transparent fringes.
 4. **Chroma key workflow:** When using AI generators that cannot output true alpha, generate on flat **`#FF00FF`** magenta, remove the background cleanly, snap pixels to the `64 × 64` grid, and export transparent PNG.
 5. **Palette clarity:** Keep player heroes bright/warm and easy to spot at a glance; give enemies distinct silhouettes and contrasting hues (cool purples, teals, dark jackets).
+
+## Related Docs
+
+- [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Delivery checklist & live preview instructions
+- [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) — Copy-paste pose prompts matching this grid
+- [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Stage layer specs, prop & pickup prompts
+- [CONTRIBUTING.md](CONTRIBUTING.md#replace-or-preview-existing-art) — How to preview art & add characters, enemies, or levels
+- [public/assets/README.md](../public/assets/README.md) — Asset drop-in folders
+- [ARCHITECTURE.md](ARCHITECTURE.md) — How coordinates, depth sorting, and sprite fallback work

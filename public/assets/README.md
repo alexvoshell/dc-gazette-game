@@ -18,4 +18,11 @@ public/assets/
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
 
-See [docs/ARTIST_HANDOFF.md](../../docs/ARTIST_HANDOFF.md) for full specs and prompts.
+## Guides & Specs
+
+- [docs/ARTIST_HANDOFF.md](../../docs/ARTIST_HANDOFF.md) — Start-here guide & delivery checklist
+- [docs/SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md) — Pixel dimensions, `64×64` sheet rows, and anchor specs
+- [docs/CHARACTER_PROMPTS.md](../../docs/CHARACTER_PROMPTS.md) — Copy-paste pose prompts & cast briefs
+- [docs/LEVEL_PROMPTS.md](../../docs/LEVEL_PROMPTS.md) — Stage layer specs, prop/pickup prompts, and stage briefs
+- [docs/CONTRIBUTING.md](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art) — [Preview Art](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art), [Add a Character](../../docs/CONTRIBUTING.md#add-a-character), [Add an Enemy](../../docs/CONTRIBUTING.md#add-an-enemy), [Add a Level](../../docs/CONTRIBUTING.md#add-a-level)
+- [README.md](../../README.md) — Quick start commands (`npm run dev`, `npm test`)

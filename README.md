@@ -20,7 +20,7 @@ npm run dev
 
 Then open the local URL printed in the terminal (by default `http://localhost:5173`).
 
-**Run unit tests:**
+**Run unit tests (fast):**
 
 ```bash
 npm test
@@ -28,19 +28,29 @@ npm test
 
 _(Use `npm run test:watch` to re-run tests automatically while editing.)_
 
+**Run all checks (typecheck, lint, format check, unit tests, and build):**
+
+```bash
+make test
+```
+
+_(Equivalently: `make check` or `npm run check`.)_
+
 ## Scripts
 
-| Command                | Description                                      |
-| ---------------------- | ------------------------------------------------ |
-| `npm run dev`          | Start the Vite dev server                        |
-| `npm run build`        | Typecheck and build production bundle to `dist/` |
-| `npm run preview`      | Preview the production build locally             |
-| `npm test`             | Run Vitest unit tests once                       |
-| `npm run test:watch`   | Run Vitest in watch mode                         |
-| `npm run typecheck`    | Run TypeScript compiler checks (`tsc --noEmit`)  |
-| `npm run lint`         | Lint source and tests with ESLint                |
-| `npm run format`       | Format files with Prettier                       |
-| `npm run format:check` | Check formatting without modifying files         |
+| Command                    | Description                                      |
+| -------------------------- | ------------------------------------------------ |
+| `npm run dev`              | Start the Vite dev server                        |
+| `npm run build`            | Typecheck and build production bundle to `dist/` |
+| `npm run preview`          | Preview the production build locally             |
+| `npm test`                 | Run Vitest unit tests once                       |
+| `npm run test:watch`       | Run Vitest in watch mode                         |
+| `npm run typecheck`        | Run TypeScript compiler checks (`tsc --noEmit`)  |
+| `npm run lint`             | Lint source and tests with ESLint                |
+| `npm run format`           | Format files with Prettier                       |
+| `npm run format:check`     | Check formatting without modifying files         |
+| `npm run check`            | Run typecheck, lint, format check, tests & build |
+| `make test` / `make check` | Same full check suite via `Makefile`             |
 
 ## Controls (Prototype)
 
@@ -55,14 +65,17 @@ _(Use `npm run test:watch` to re-run tests automatically while editing.)_
 
 ## Documentation
 
-- [docs/ARTIST_HANDOFF.md](docs/ARTIST_HANDOFF.md) — Start-here guide & delivery checklist for artists
-- [docs/SPRITE_SPEC.md](docs/SPRITE_SPEC.md) — Pixel dimensions, `64×64` sprite sheet rows, anchors, and style spec
-- [docs/CHARACTER_PROMPTS.md](docs/CHARACTER_PROMPTS.md) — Reusable image prompts for heroes, enemies, and poses
-- [docs/LEVEL_PROMPTS.md](docs/LEVEL_PROMPTS.md) — Parallax stage layer specs, prop/pickup prompts, and stage briefs
-- [docs/GDD.md](docs/GDD.md) — Game design document (concept, core loop, mechanics, roadmap)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Engine architecture, content registry, 2.5D coordinates, input abstraction
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Branching, testing, and collaboration workflow
-- [AGENTS.md](AGENTS.md) — Repo conventions for AI-assisted development
+| Doc                                                    | What's Inside                                                                                                                                                                                                                                       |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/ARTIST_HANDOFF.md](docs/ARTIST_HANDOFF.md)       | Start-here guide & delivery checklist for artists                                                                                                                                                                                                   |
+| [docs/SPRITE_SPEC.md](docs/SPRITE_SPEC.md)             | Pixel dimensions, `64×64` sprite sheet rows, anchors, and style spec                                                                                                                                                                                |
+| [docs/CHARACTER_PROMPTS.md](docs/CHARACTER_PROMPTS.md) | Reusable image prompts for heroes, enemies, and poses                                                                                                                                                                                               |
+| [docs/LEVEL_PROMPTS.md](docs/LEVEL_PROMPTS.md)         | Parallax stage layer specs, prop/pickup prompts, and stage briefs                                                                                                                                                                                   |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)           | Workflow + guides: [Add a Character](docs/CONTRIBUTING.md#add-a-character), [Add an Enemy](docs/CONTRIBUTING.md#add-an-enemy), [Add a Level](docs/CONTRIBUTING.md#add-a-level), [Preview Art](docs/CONTRIBUTING.md#replace-or-preview-existing-art) |
+| [docs/GDD.md](docs/GDD.md)                             | Game design document (concept, core loop, mechanics, roadmap)                                                                                                                                                                                       |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | Engine architecture, content registry, 2.5D coordinates, input abstraction                                                                                                                                                                          |
+| [public/assets/README.md](public/assets/README.md)     | Drop-in PNG asset folder tree                                                                                                                                                                                                                       |
+| [AGENTS.md](AGENTS.md)                                 | Repo conventions, doc checklist, and verification gates for AI contributors                                                                                                                                                                         |
 
 ## Project Structure
 

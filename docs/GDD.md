@@ -26,7 +26,17 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 ## Milestones
 
 - [x] **M0 — Foundation:** Local Git repo, headless 2.5D engine skeleton, Canvas 2D placeholder renderer, unit tests, docs, CI workflow.
+- [x] **M0.5 — Extensible Content & Artist Pipeline:** Data-driven characters/enemies/levels (`src/content/`), sprite sheet slicer + fallback loader, artist handoff specs and prompts.
 - [ ] **M1 — Combat Feel:** 3-hit jab combo, jump kick, dash attack, grab/throw, enemy knockdowns and invulnerability frames.
 - [ ] **M2 — Stage Flow:** Camera-lock wave zones ("GO!" arrow prompt), destructible street props, health pickups, boss encounter.
-- [ ] **M3 — Art & Audio:** Sprite sheet animation pipeline, pixel art characters/tiles, Web Audio retro SFX & music hooks.
+- [ ] **M3 — Art & Audio:** Final pixel art characters/tiles delivered into `public/assets/`, Web Audio retro SFX & music hooks.
 - [ ] **M4 — Multiplayer & Mobile:** Local 2–4 player input slots, optional responsive touch controls overlay.
+
+## Related Docs
+
+- [README.md](../README.md) — Quick start & controls
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Headless engine & data-driven content design
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Step-by-step guides to add characters, enemies, levels, and art
+- [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Start-here artist checklist
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Sprite sheet & resolution specs
+- [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) & [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Ready-to-use image prompts
