@@ -13,17 +13,19 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 
 ### Characters & Enemies
 
-| ID            | Role                  | Required Files                                                                                                          | Status                   |
-| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `street-hero` | Playable starter hero | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png` | Needed (fallback active) |
-| `brawler`     | Standard melee enemy  | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active) |
-| `sprinter`    | Fast flanker enemy    | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active) |
+| ID            | Role                  | Required Files                                                                                                          | Status                                          |
+| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `lars`        | Playable default hero | `public/assets/sprites/characters/lars/sheet.png`<br>`public/assets/sprites/characters/lars/portrait.png`               | **Delivered** (MVP sheet; dedicated punch pose) |
+| `street-hero` | Playable starter hero | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png` | Needed (fallback active)                        |
+| `brawler`     | Standard melee enemy  | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active)                        |
+| `sprinter`    | Fast flanker enemy    | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active)                        |
 
 ### Levels
 
-| ID                  | Stage                   | Optional / Recommended Layer Files                                                                                                                                                                              | Status                   |
-| ------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `stage-01-downtown` | Stage 1: Downtown Strip | `public/assets/stages/stage-01-downtown/sky.png`<br>`public/assets/stages/stage-01-downtown/far.png`<br>`public/assets/stages/stage-01-downtown/mid.png`<br>`public/assets/stages/stage-01-downtown/ground.png` | Needed (fallback active) |
+| ID                      | Stage                   | Optional / Recommended Layer Files                                                                                                                                                                                              | Status                        |
+| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `stage-01-downtown`     | Stage 1: Downtown Strip | `public/assets/stages/stage-01-downtown/sky.png`<br>`public/assets/stages/stage-01-downtown/far.png`<br>`public/assets/stages/stage-01-downtown/mid.png`<br>`public/assets/stages/stage-01-downtown/ground.png`                 | Needed (fallback active)      |
+| `stage-02-night-market` | Stage 2: Night Market   | `public/assets/stages/stage-02-night-market/sky.png`<br>`public/assets/stages/stage-02-night-market/far.png`<br>`public/assets/stages/stage-02-night-market/mid.png`<br>`public/assets/stages/stage-02-night-market/ground.png` | **Delivered** (default stage) |
 
 ### Shared Extras (Future Milestones)
 

@@ -72,6 +72,14 @@ Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no bake
 - **Stage width:** `960` px (repeats tiles smoothly 3× at `320` px wide).
 - **Recommended props:** newspaper vending box, metal trash can, wooden crate; pickups: pizza slice, coffee cup.
 
+### `stage-02-night-market` — Stage 2: Night Market
+
+- **Folder:** `public/assets/stages/stage-02-night-market/`
+- **`[THEME]`:** Dense neighborhood market street below a violet dusk skyline, with a distant indigo city silhouette, small storefronts and kiosko, and a calm dark asphalt lane.
+- **Stage width:** `960` px. The supplied wide paintings are reduced into parallax layers; the street source is cropped below the storefronts so buildings stay in the mid layer and the fight lane remains clear.
+- **Status:** Wired as the default stage. Source images can be reprocessed with `scripts/build_stage_layers.py` using the four source PNGs.
+- **Recommended props:** kiosk papers, trash cans, and street crates; pickups: coffee cup or wrapped snack.
+
 ### Ideas for Next Stages (Copy Template Below)
 
 - `stage-02-newsroom` — Late-night print shop & buzzing newsroom floor (fluorescent greens/ambers, rolling paper drums, desks in midground).

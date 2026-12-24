@@ -74,7 +74,14 @@ Prepend this block to every pose prompt:
 
 ### Playable Characters
 
-#### `street-hero` (starter hero)
+#### `lars` (default playable hero — delivered MVP)
+
+- **`[CHARACTER]`:** Veteran silver-haired investigator in a belted khaki trench coat over a dark charcoal suit, crisp white shirt, dark tie, full trimmed beard, dark dress shoes, and bold ink outlines.
+- **`[PALETTE]`:** Khaki trench (`#9E885D`), charcoal suit (`#3B4646`), warm skin (`#DFB599`), silver-white hair/beard (`#C8CFD0`).
+- **Asset folder:** `public/assets/sprites/characters/lars/`
+- **Current status:** Built from generated `idle`, `move`, and dedicated extended-punch poses using `scripts/build_sprite_sheet.py`. Other rows are pose-derived MVP variations; replace them as dedicated walk/jump/hurt/KO poses arrive.
+
+#### `street-hero` (alternate starter hero)
 
 - **`[CHARACTER]`:** Energetic early-90s street-smart newspaper courier brawler wearing a rolled-sleeve jacket, fingerless gloves, cuffed jeans, chunky high-top sneakers, and a fluttering headband.
 - **`[PALETTE]`:** Golden yellow jacket (`#F2C12E`), cobalt jeans (`#294E87`), crimson headband (`#E63946`), warm skin tone (`#F0C29E`), orange-red punch accent.

@@ -6,6 +6,7 @@ Drop finished art PNGs into the folders below. Files here are served directly by
 public/assets/
   sprites/
     characters/
+      lars/             sheet.png (64x64 grid, delivered), portrait.png (64x64)
       street-hero/      sheet.png (64x64 grid), portrait.png (32x32)
     enemies/
       brawler/          sheet.png (64x64 grid)
@@ -14,9 +15,12 @@ public/assets/
     ui/                 GO! arrow, HUD icons, title emblem
   stages/
     stage-01-downtown/  sky.png, far.png, mid.png, ground.png
+    stage-02-night-market/ sky.png, far.png, mid.png, ground.png (default stage)
 ```
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
+
+Use `scripts/build_stage_layers.py` to crop and key the supplied source paintings into the four Night Market layers. Use `scripts/build_sprite_sheet.py` to rebuild Lars' sheet from idle, move, and attack pose images.
 
 ## Guides & Specs
 
