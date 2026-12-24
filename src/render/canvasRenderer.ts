@@ -4,76 +4,143 @@ import {
   getPlayerAttackBox,
   getPlayerHurtBox,
 } from '../engine/combat';
-import { PLAYFIELD, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
+import { VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
+import { getCharacterDef, getEnemyDef, getLevelDef } from '../engine/registry';
+import type {
+  CharacterDef,
+  EnemyDef,
+  GameContent,
+  LevelDef,
+  LevelPalette,
+} from '../engine/schemas';
 import type { Box2D5, Enemy, GameState, Player } from '../engine/types';
+import { getAnimationMap } from './animationMaps';
+import type { AssetStore } from './assetLoader';
+import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
 
 export interface RenderOptions {
   showHitboxes: boolean;
+  content?: GameContent;
+  assets?: AssetStore;
 }
 
 type RenderActor =
   { kind: 'player'; y: number; data: Player } | { kind: 'enemy'; y: number; data: Enemy };
 
-function drawBackground(ctx: CanvasRenderingContext2D, cameraX: number): void {
-  // Dusk sky gradient in bold arcade colors
-  const sky = ctx.createLinearGradient(0, 0, 0, PLAYFIELD.minY);
-  sky.addColorStop(0, '#1c1842');
-  sky.addColorStop(0.65, '#47285d');
-  sky.addColorStop(1, '#c85a3b');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, VIRTUAL_WIDTH, PLAYFIELD.minY);
+const DEFAULT_LEVEL_PALETTE: LevelPalette = {
+  skyTop: '#1c1842',
+  skyMid: '#47285d',
+  skyBottom: '#c85a3b',
+  farSkyline: '#261e4b',
+  midBuilding: '#6f3e3b',
+  midTrim: '#4e292b',
+  midWindow: '#f2c96b',
+  midAwning: '#d94d42',
+  midDoor: '#2b5f8e',
+  sidewalk: '#9aa0a6',
+  curb: '#676d74',
+  street: '#3b3f47',
+  laneStripe: '#e7c64d',
+  foregroundCurb: '#24272c',
+};
 
-  // Far parallax skyline
-  const farOffset = -(cameraX * 0.25) % 80;
-  ctx.fillStyle = '#261e4b';
-  for (let x = farOffset - 80; x < VIRTUAL_WIDTH + 80; x += 80) {
-    ctx.fillRect(Math.round(x), 56, 36, 76);
-    ctx.fillRect(Math.round(x + 40), 42, 28, 90);
-    ctx.fillRect(Math.round(x + 68), 64, 16, 68);
+function drawTiledLayer(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  cameraX: number,
+  parallax: number,
+  destY: number,
+  destHeight: number,
+): void {
+  const tileWidth = image.width;
+  if (tileWidth <= 0) return;
+  const offset = -((cameraX * parallax) % tileWidth);
+  for (let x = offset - tileWidth; x < VIRTUAL_WIDTH + tileWidth; x += tileWidth) {
+    ctx.drawImage(image, Math.round(x), destY, tileWidth, destHeight);
+  }
+}
+
+function drawBackground(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  level: LevelDef | null,
+  assets: AssetStore | undefined,
+): void {
+  const p = level?.fallbackPalette ?? DEFAULT_LEVEL_PALETTE;
+  const minY = state.playfield.minY;
+  const maxY = state.playfield.maxY;
+  const cameraX = state.cameraX;
+
+  const skyImg = assets?.getImage(level?.layers.skyUrl) ?? null;
+  if (skyImg) {
+    drawTiledLayer(ctx, skyImg, cameraX, 0, 0, minY);
+  } else {
+    const sky = ctx.createLinearGradient(0, 0, 0, minY);
+    sky.addColorStop(0, p.skyTop);
+    sky.addColorStop(0.65, p.skyMid);
+    sky.addColorStop(1, p.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, minY);
   }
 
-  // Midground storefronts / brick wall
-  const midOffset = -(cameraX * 0.65) % 128;
-  for (let x = midOffset - 128; x < VIRTUAL_WIDTH + 128; x += 128) {
-    const bx = Math.round(x);
-    ctx.fillStyle = '#6f3e3b';
-    ctx.fillRect(bx, 74, 120, 52);
-    ctx.fillStyle = '#4e292b';
-    ctx.fillRect(bx, 70, 120, 6);
-
-    // Windows
-    ctx.fillStyle = '#f2c96b';
-    ctx.fillRect(bx + 12, 86, 22, 16);
-    ctx.fillRect(bx + 48, 86, 22, 16);
-    ctx.fillRect(bx + 84, 86, 22, 16);
-
-    // Door / awning
-    ctx.fillStyle = '#2b5f8e';
-    ctx.fillRect(bx + 44, 108, 30, 18);
-    ctx.fillStyle = '#d94d42';
-    ctx.fillRect(bx + 40, 105, 38, 5);
+  const farImg = assets?.getImage(level?.layers.farUrl) ?? null;
+  if (farImg) {
+    drawTiledLayer(ctx, farImg, cameraX, 0.25, 0, minY);
+  } else {
+    const farOffset = -(cameraX * 0.25) % 80;
+    ctx.fillStyle = p.farSkyline;
+    for (let x = farOffset - 80; x < VIRTUAL_WIDTH + 80; x += 80) {
+      ctx.fillRect(Math.round(x), 56, 36, 76);
+      ctx.fillRect(Math.round(x + 40), 42, 28, 90);
+      ctx.fillRect(Math.round(x + 68), 64, 16, 68);
+    }
   }
 
-  // Sidewalk + curb
-  ctx.fillStyle = '#9aa0a6';
-  ctx.fillRect(0, 124, VIRTUAL_WIDTH, 14);
-  ctx.fillStyle = '#676d74';
-  ctx.fillRect(0, 136, VIRTUAL_WIDTH, 4);
+  const midImg = assets?.getImage(level?.layers.midUrl) ?? null;
+  if (midImg) {
+    drawTiledLayer(ctx, midImg, cameraX, 0.65, 0, minY);
+  } else {
+    const midOffset = -(cameraX * 0.65) % 128;
+    for (let x = midOffset - 128; x < VIRTUAL_WIDTH + 128; x += 128) {
+      const bx = Math.round(x);
+      ctx.fillStyle = p.midBuilding;
+      ctx.fillRect(bx, 74, 120, 52);
+      ctx.fillStyle = p.midTrim;
+      ctx.fillRect(bx, 70, 120, 6);
 
-  // Playable asphalt street
-  ctx.fillStyle = '#3b3f47';
-  ctx.fillRect(0, PLAYFIELD.minY + 4, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - PLAYFIELD.minY - 4);
+      ctx.fillStyle = p.midWindow;
+      ctx.fillRect(bx + 12, 86, 22, 16);
+      ctx.fillRect(bx + 48, 86, 22, 16);
+      ctx.fillRect(bx + 84, 86, 22, 16);
 
-  // Dashed lane markings synced to camera
-  const laneOffset = -cameraX % 40;
-  ctx.fillStyle = '#e7c64d';
-  for (let x = laneOffset - 40; x < VIRTUAL_WIDTH + 40; x += 40) {
-    ctx.fillRect(Math.round(x), 174, 22, 3);
+      ctx.fillStyle = p.midDoor;
+      ctx.fillRect(bx + 44, 108, 30, 18);
+      ctx.fillStyle = p.midAwning;
+      ctx.fillRect(bx + 40, 105, 38, 5);
+    }
   }
 
-  // Foreground curb line
-  ctx.fillStyle = '#24272c';
-  ctx.fillRect(0, PLAYFIELD.maxY + 2, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - PLAYFIELD.maxY - 2);
+  const groundImg = assets?.getImage(level?.layers.groundUrl) ?? null;
+  if (groundImg) {
+    drawTiledLayer(ctx, groundImg, cameraX, 1, 124, VIRTUAL_HEIGHT - 124);
+  } else {
+    ctx.fillStyle = p.sidewalk;
+    ctx.fillRect(0, 124, VIRTUAL_WIDTH, 14);
+    ctx.fillStyle = p.curb;
+    ctx.fillRect(0, 136, VIRTUAL_WIDTH, 4);
+
+    ctx.fillStyle = p.street;
+    ctx.fillRect(0, minY + 4, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - minY - 4);
+
+    const laneOffset = -cameraX % 40;
+    ctx.fillStyle = p.laneStripe;
+    for (let x = laneOffset - 40; x < VIRTUAL_WIDTH + 40; x += 40) {
+      ctx.fillRect(Math.round(x), 174, 22, 3);
+    }
+
+    ctx.fillStyle = p.foregroundCurb;
+    ctx.fillRect(0, maxY + 2, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - maxY - 2);
+  }
 }
 
 function drawShadow(ctx: CanvasRenderingContext2D, screenX: number, y: number, z: number): void {
@@ -87,57 +154,88 @@ function drawShadow(ctx: CanvasRenderingContext2D, screenX: number, y: number, z
   ctx.fill();
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, cameraX: number): void {
+function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  player: Player,
+  cameraX: number,
+  def: CharacterDef | null,
+  assets: AssetStore | undefined,
+): void {
   const screenX = Math.round(player.x - cameraX);
   const footY = Math.round(player.y - player.z);
 
   drawShadow(ctx, screenX, player.y, player.z);
 
-  // Blink during invulnerability frames
   if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 18) % 2 === 0) {
     return;
   }
 
+  // Use delivered sprite sheet if loaded
+  const sheet = def ? assets?.getImage(def.sprite.sheetUrl) : null;
+  const animMap = def ? getAnimationMap(def.sprite.animationMap) : undefined;
+  if (def && sheet && animMap) {
+    const elapsed =
+      player.state === 'idle' || player.state === 'walk' ? player.animTime : player.stateTimer;
+    const frame = resolveSpriteFrame(animMap, player.state, elapsed);
+    drawSpriteFrame(ctx, sheet, frame, def.sprite, screenX, footY, player.facing);
+    return;
+  }
+
+  const palette = def?.fallbackPalette ?? {
+    torso: '#f2c12e',
+    legs: '#294e87',
+    skin: '#f0c29e',
+    accent: '#e63946',
+  };
+
   const bob = player.state === 'walk' ? Math.round(Math.sin(player.animTime * 16) * 1.5) : 0;
   const f = player.facing;
 
-  // Legs
-  ctx.fillStyle = '#294e87';
+  ctx.fillStyle = palette.legs;
   ctx.fillRect(screenX - 6, footY - 12, 5, 12);
   ctx.fillRect(screenX + 1, footY - 12, 5, 12);
 
-  // Torso
-  ctx.fillStyle = player.state === 'hurt' ? '#ffffff' : '#f2c12e';
+  ctx.fillStyle = player.state === 'hurt' ? '#ffffff' : palette.torso;
   ctx.fillRect(screenX - 8, footY - 26 + bob, 16, 15);
 
-  // Head
-  ctx.fillStyle = player.state === 'hurt' ? '#ffffff' : '#f0c29e';
+  ctx.fillStyle = player.state === 'hurt' ? '#ffffff' : palette.skin;
   ctx.fillRect(screenX - 6, footY - 36 + bob, 12, 10);
 
-  // Headband (90s arcade hero flair)
-  ctx.fillStyle = '#e63946';
+  ctx.fillStyle = palette.accent;
   ctx.fillRect(screenX - 7, footY - 34 + bob, 14, 3);
   ctx.fillRect(screenX - f * 11, footY - 33 + bob, 5, 2);
 
-  // Eye facing indicator
   ctx.fillStyle = '#1b1d22';
   ctx.fillRect(screenX + (f === 1 ? 2 : -4), footY - 31 + bob, 2, 2);
 
-  // Punch / attack limb
   if (player.state === 'attack') {
     const punchX = f === 1 ? screenX + 8 : screenX - 28;
-    ctx.fillStyle = '#f2c12e';
+    ctx.fillStyle = palette.torso;
     ctx.fillRect(punchX, footY - 24 + bob, 14, 6);
     ctx.fillStyle = '#ff6b35';
     ctx.fillRect(f === 1 ? punchX + 12 : punchX - 4, footY - 26 + bob, 8, 10);
   }
 }
 
-function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy, cameraX: number): void {
+function drawEnemy(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  cameraX: number,
+  def: EnemyDef | null,
+  assets: AssetStore | undefined,
+): void {
   const screenX = Math.round(enemy.x - cameraX);
   const footY = Math.round(enemy.y - enemy.z);
 
+  const sheet = def ? assets?.getImage(def.sprite.sheetUrl) : null;
+  const animMap = def ? getAnimationMap(def.sprite.animationMap) : undefined;
+
   if (enemy.state === 'defeated') {
+    if (def && sheet && animMap) {
+      const frame = resolveSpriteFrame(animMap, 'defeated', enemy.stateTimer);
+      drawSpriteFrame(ctx, sheet, frame, def.sprite, screenX, Math.round(enemy.y), enemy.facing);
+      return;
+    }
     ctx.fillStyle = 'rgba(130, 50, 140, 0.45)';
     ctx.fillRect(screenX - 14, Math.round(enemy.y) - 6, 28, 6);
     return;
@@ -145,34 +243,42 @@ function drawEnemy(ctx: CanvasRenderingContext2D, enemy: Enemy, cameraX: number)
 
   drawShadow(ctx, screenX, enemy.y, enemy.z);
 
-  const bob = enemy.state === 'walk' ? Math.round(Math.sin(enemy.animTime * 12) * 1.2) : 0;
-  const f = enemy.facing;
+  if (def && sheet && animMap) {
+    const elapsed =
+      enemy.state === 'idle' || enemy.state === 'walk' ? enemy.animTime : enemy.stateTimer;
+    const frame = resolveSpriteFrame(animMap, enemy.state, elapsed);
+    drawSpriteFrame(ctx, sheet, frame, def.sprite, screenX, footY, enemy.facing);
+  } else {
+    const palette = def?.fallbackPalette ?? {
+      torso: '#9b3fbf',
+      legs: '#2d2d3a',
+      skin: '#d6b097',
+      accent: '#141418',
+    };
 
-  // Legs
-  ctx.fillStyle = '#2d2d3a';
-  ctx.fillRect(screenX - 6, footY - 12, 5, 12);
-  ctx.fillRect(screenX + 1, footY - 12, 5, 12);
+    const bob = enemy.state === 'walk' ? Math.round(Math.sin(enemy.animTime * 12) * 1.2) : 0;
+    const f = enemy.facing;
 
-  // Torso
-  ctx.fillStyle = enemy.state === 'hurt' ? '#ffffff' : '#9b3fbf';
-  ctx.fillRect(screenX - 8, footY - 26 + bob, 16, 15);
+    ctx.fillStyle = palette.legs;
+    ctx.fillRect(screenX - 6, footY - 12, 5, 12);
+    ctx.fillRect(screenX + 1, footY - 12, 5, 12);
 
-  // Head
-  ctx.fillStyle = enemy.state === 'hurt' ? '#ffffff' : '#d6b097';
-  ctx.fillRect(screenX - 6, footY - 36 + bob, 12, 10);
+    ctx.fillStyle = enemy.state === 'hurt' ? '#ffffff' : palette.torso;
+    ctx.fillRect(screenX - 8, footY - 26 + bob, 16, 15);
 
-  // Shades
-  ctx.fillStyle = '#141418';
-  ctx.fillRect(screenX + (f === 1 ? -1 : -5), footY - 32 + bob, 6, 3);
+    ctx.fillStyle = enemy.state === 'hurt' ? '#ffffff' : palette.skin;
+    ctx.fillRect(screenX - 6, footY - 36 + bob, 12, 10);
 
-  // Enemy strike telegraph
-  if (enemy.state === 'attack') {
-    const punchX = f === 1 ? screenX + 8 : screenX - 24;
-    ctx.fillStyle = '#ff595e';
-    ctx.fillRect(punchX, footY - 24 + bob, 16, 6);
+    ctx.fillStyle = palette.accent;
+    ctx.fillRect(screenX + (f === 1 ? -1 : -5), footY - 32 + bob, 6, 3);
+
+    if (enemy.state === 'attack') {
+      const punchX = f === 1 ? screenX + 8 : screenX - 24;
+      ctx.fillStyle = '#ff595e';
+      ctx.fillRect(punchX, footY - 24 + bob, 16, 6);
+    }
   }
 
-  // Health bar when damaged
   if (enemy.hp < enemy.maxHp) {
     const ratio = enemy.hp / enemy.maxHp;
     ctx.fillStyle = '#141418';
@@ -195,13 +301,17 @@ function drawBoxOverlay(
   ctx.strokeRect(left + 0.5, top + 0.5, box.width, box.height);
 }
 
-function drawHud(ctx: CanvasRenderingContext2D, state: GameState): void {
-  // Player health bar
+function drawHud(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  characterDef: CharacterDef | null,
+  levelDef: LevelDef | null,
+): void {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
   ctx.fillRect(8, 8, 124, 18);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 7px monospace';
-  ctx.fillText('P1', 12, 16);
+  ctx.fillText(characterDef ? characterDef.displayName.slice(0, 3).toUpperCase() : 'P1', 12, 16);
 
   const hpRatio = state.player.hp / state.player.maxHp;
   ctx.fillStyle = '#3a1f2d';
@@ -209,18 +319,17 @@ function drawHud(ctx: CanvasRenderingContext2D, state: GameState): void {
   ctx.fillStyle = hpRatio > 0.35 ? '#35d07f' : '#ff4d4d';
   ctx.fillRect(28, 11, Math.round(98 * hpRatio), 9);
 
-  // Score
   ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
   ctx.fillRect(VIRTUAL_WIDTH - 96, 8, 88, 18);
   ctx.fillStyle = '#f2c12e';
   ctx.font = 'bold 8px monospace';
   ctx.fillText(`SCORE ${String(state.score).padStart(6, '0')}`, VIRTUAL_WIDTH - 90, 20);
 
-  // Enemies remaining
   const remaining = state.enemies.filter((enemy) => enemy.state !== 'defeated').length;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 7px monospace';
-  ctx.fillText(`FOES ${remaining}`, 12, 34);
+  const stageLabel = levelDef ? levelDef.displayName : 'STAGE 1';
+  ctx.fillText(`${stageLabel.toUpperCase()}  FOES ${remaining}`, 12, 34);
 
   if (state.paused) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
@@ -257,6 +366,11 @@ export function renderGame(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
+  const content = options.content;
+  const assets = options.assets;
+  const levelDef = content ? getLevelDef(content, state.levelId) : null;
+  const playerDef = content ? getCharacterDef(content, state.player.characterId) : null;
+
   const shakeX =
     state.shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 2 * state.shakeIntensity) : 0;
   const shakeY =
@@ -265,38 +379,39 @@ export function renderGame(
   ctx.save();
   ctx.translate(shakeX, shakeY);
 
-  drawBackground(ctx, state.cameraX);
+  drawBackground(ctx, state, levelDef, assets);
 
   const actors: RenderActor[] = [
     { kind: 'player', y: state.player.y, data: state.player },
     ...state.enemies.map((enemy) => ({ kind: 'enemy' as const, y: enemy.y, data: enemy })),
   ];
 
-  // Classic belt-scroller depth sorting (back -> front)
   actors.sort((a, b) => a.y - b.y);
 
   for (const actor of actors) {
     if (actor.kind === 'player') {
-      drawPlayer(ctx, actor.data, state.cameraX);
+      drawPlayer(ctx, actor.data, state.cameraX, playerDef, assets);
     } else {
-      drawEnemy(ctx, actor.data, state.cameraX);
+      const enemyDef = content ? getEnemyDef(content, actor.data.kind) : null;
+      drawEnemy(ctx, actor.data, state.cameraX, enemyDef, assets);
     }
   }
 
   if (options.showHitboxes) {
-    drawBoxOverlay(ctx, getPlayerHurtBox(state.player), state.cameraX, '#00e5ff');
-    const pAtk = getPlayerAttackBox(state.player);
+    drawBoxOverlay(ctx, getPlayerHurtBox(state.player, playerDef?.body), state.cameraX, '#00e5ff');
+    const pAtk = getPlayerAttackBox(state.player, playerDef?.body, playerDef?.primaryAttack);
     if (pAtk) drawBoxOverlay(ctx, pAtk, state.cameraX, '#ffea00');
 
     for (const enemy of state.enemies) {
       if (enemy.state === 'defeated') continue;
-      drawBoxOverlay(ctx, getEnemyHurtBox(enemy), state.cameraX, '#ff595e');
-      const eAtk = getEnemyAttackBox(enemy);
+      const enemyDef = content ? getEnemyDef(content, enemy.kind) : null;
+      drawBoxOverlay(ctx, getEnemyHurtBox(enemy, enemyDef?.body), state.cameraX, '#ff595e');
+      const eAtk = getEnemyAttackBox(enemy, enemyDef?.body, enemyDef?.primaryAttack);
       if (eAtk) drawBoxOverlay(ctx, eAtk, state.cameraX, '#ff9f1c');
     }
   }
 
   ctx.restore();
 
-  drawHud(ctx, state);
+  drawHud(ctx, state, playerDef, levelDef);
 }

@@ -13,6 +13,7 @@ export interface Box2D5 {
 
 export interface Player {
   id: string;
+  characterId: string;
   x: number;
   y: number;
   z: number;
@@ -32,7 +33,7 @@ export interface Player {
 
 export interface Enemy {
   id: string;
-  kind: 'brawler';
+  kind: string;
   x: number;
   y: number;
   z: number;
@@ -69,7 +70,14 @@ export interface GameState {
   tick: number;
   elapsed: number;
   paused: boolean;
+  levelId: string;
   stageWidth: number;
+  playfield: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  };
   cameraX: number;
   score: number;
   hitstopTimer: number;

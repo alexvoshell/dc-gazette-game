@@ -1,0 +1,110 @@
+# Character & Enemy Image Prompts
+
+Copy-paste prompts for generating consistent early-90s arcade beat-'em-up sprites matching [SPRITE_SPEC.md](SPRITE_SPEC.md).
+
+Replace **`[CHARACTER]`** and **`[PALETTE]`** with the briefs at the bottom (or any new character concept). Always keep the **Master Style Prefix** identical so the whole cast feels drawn by the same arcade team.
+
+---
+
+## Master Style Prefix
+
+Prepend this block to every pose prompt:
+
+> Early-1990s Konami arcade beat-'em-up pixel art sprite, inspired by The Simpsons Arcade and TMNT: Turtles in Time. 16-bit crisp chunky pixels, bold dark purplish-black 1px outline, high-contrast cel-shaded colors, expressive slightly oversized head and hands, slight 3/4 side-view belt-scroller angle. Character facing right. Centered in frame with feet aligned on a flat horizontal baseline. Solid flat magenta (#FF00FF) background, no ground shadow, no scenery, no text, no blur, no anti-aliasing.
+
+---
+
+## MVP Pose Strips (Rows 0–5)
+
+### Row 0 — `idle` (4 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 4 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) in a fighting stance idle animation: subtle rhythmic breathing bob, knees slightly bent, fists raised, hair/cloth gently fluttering between frames. Consistent proportions, head height, and exact foot placement across all 4 frames.
+
+### Row 1 — `walk` (6 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 6 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) in a jaunty early-90s arcade side-scrolling walk cycle moving right: slight forward lean, swinging arms, exaggerated leg stride, lively upward/downward bob on contact and passing poses. Consistent proportions and palette across all 6 frames.
+
+### Row 2 — `jump` (3 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 3 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) jumping: (1) upward launch with knee tucked and arms lifting, (2) mid-air apex tucked compactly, (3) downward landing preparation with legs extended down. Consistent proportions across all 3 frames.
+
+### Row 3 — `attack` / Quick Jab (3 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 3 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) throwing a snappy forward jab to the right: (1) tight windup pulling fist back, (2) full punch extension with exaggerated large fist and bright smear highlight, (3) quick recoil back toward stance.
+
+### Row 4 — `hurt` / Hitstun (2 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 2 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) recoiling from a punch: (1) sharp knockback lean left, eyes squeezed shut, arms thrown wide, (2) deeper stagger pose leaning further back. Expressive cartoon arcade reaction.
+
+### Row 5 — `defeated` / KO (1 frame)
+
+> `[STYLE PREFIX]` Single sprite of `[CHARACTER]` (`[PALETTE]`) knocked out flat on their back on the ground, head pointing left and boots pointing right, arms splayed, dizzy/defeated expression, resting low along the bottom baseline.
+
+### HUD Portrait (`portrait.png`)
+
+> Early-1990s Konami arcade character select bust portrait in crisp 16-bit pixel art, `[CHARACTER]` (`[PALETTE]`), bold dark outline, confident grin looking slightly right toward center screen, flat solid magenta (#FF00FF) background, clean square framing, no text, no frame border.
+
+---
+
+## Expanded Moveset Strips (Milestone M1 — Rows 6–10)
+
+### Row 6 — `attack2` / Follow-Up Cross (3 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 3 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) throwing a fast step-in cross punch to the right: (1) rotating hip windup, (2) wide extended opposite fist with crisp white-yellow motion streak, (3) quick pull-back into guard.
+
+### Row 7 — `attack3` / Combo Finisher (4 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 4 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) executing a heavy combo finisher to the right: (1) coiled windup, (2) explosive uppercut or sweeping haymaker mid-swing, (3) dramatic wide follow-through with bold arcade impact arc, (4) recovery settling back into stance.
+
+### Row 8 — `jump_attack` / Flying Kick (2 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 2 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) performing a classic arcade flying jump kick to the right: (1) knee tucked tightly mid-air preparing kick, (2) body angled horizontally with leading boot extended sharply forward and trailing arm back for balance.
+
+### Row 9 — `special` / Crowd-Clear (4 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 4 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) performing a spinning crowd-clear special move: (1) crouched charge with subtle bright aura, (2) explosive 360-degree spin strike facing right with bold circular motion arc, (3) opposite spin follow-through facing left, (4) landing recovery pose facing right.
+
+### Row 10 — `knockdown` & `getup` (4 frames)
+
+> `[STYLE PREFIX]` Horizontal sprite strip of 4 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`): (1) airborne tumbled backward from a heavy hit, (2) bouncing flat on the ground, (3) pushing up onto one knee, (4) rising halfway back toward fighting stance.
+
+---
+
+## Ready-to-Use Cast Briefs
+
+### Playable Characters
+
+#### `street-hero` (starter hero)
+
+- **`[CHARACTER]`:** Energetic early-90s street-smart newspaper courier brawler wearing a rolled-sleeve jacket, fingerless gloves, cuffed jeans, chunky high-top sneakers, and a fluttering headband.
+- **`[PALETTE]`:** Golden yellow jacket (`#F2C12E`), cobalt jeans (`#294E87`), crimson headband (`#E63946`), warm skin tone (`#F0C29E`), orange-red punch accent.
+- **Asset folder:** `public/assets/sprites/characters/street-hero/`
+
+### Enemies
+
+#### `brawler` (standard melee grunt)
+
+- **`[CHARACTER]`:** Bulky 90s street punk grunt wearing a sleeveless vest, dark sunglasses, spiky hair, fingerless gloves, cargo pants, and heavy combat boots.
+- **`[PALETTE]`:** Royal purple vest (`#9B3FBF`), charcoal pants (`#2D2D3A`), black shades (`#141418`), muted skin tone (`#D6B097`).
+- **Asset folder:** `public/assets/sprites/enemies/brawler/`
+
+#### `sprinter` (fast flanker)
+
+- **`[CHARACTER]`:** Lean acrobatic punk runner wearing a boxy retro windbreaker, backwards cap, sport visor, slim joggers, and bright high-top sneakers, crouched forward aggressively.
+- **`[PALETTE]`:** Teal windbreaker (`#1B9AAA`), dark slate joggers (`#1F2933`), bright yellow cap/visor accent (`#F4D35E`), warm skin tone (`#E2B89A`).
+- **Asset folder:** `public/assets/sprites/enemies/sprinter/`
+
+### Future Archetype Templates
+
+- **Heavy Bruiser:** Towering wide-shouldered arcade tough guy in a torn crimson jacket, suspenders, thick forearms, square jaw, steel-toed boots.
+- **Stage Boss (`96×96` cells):** Imposing 90s cartoon syndicate boss in a sharp pinstripe trench coat, tilted fedora, oversized dramatic silhouette, signature prop weapon.
+
+---
+
+## Quick Post-Processing Checklist
+
+1. Strip `#FF00FF` magenta background to clean transparency (no pink halo pixels).
+2. Downscale using **nearest-neighbor** only.
+3. Place each frame in a `64×64` cell with feet anchored at `(32, 60)`.
+4. Assemble into `sheet.png` matching the row order in [SPRITE_SPEC.md](SPRITE_SPEC.md).
+5. Drop into `public/assets/sprites/...` and preview with `npm run dev` (press `H` for hitbox overlay).

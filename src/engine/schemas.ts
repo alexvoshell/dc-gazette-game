@@ -1,0 +1,150 @@
+import type { ActorState } from './types';
+
+export interface BodySpec {
+  width: number;
+  height: number;
+  depth: number;
+}
+
+export interface AttackSpec {
+  duration: number;
+  activeStart: number;
+  activeEnd: number;
+  cooldown: number;
+  damage: number;
+  rangeX: number;
+  hitboxHeight: number;
+  depthTolerance: number;
+  knockbackX: number;
+}
+
+export interface FallbackPalette {
+  torso: string;
+  legs: string;
+  skin: string;
+  accent: string;
+  weapon?: string;
+}
+
+export interface SpriteAssetSpec {
+  /** Path served from public/ (e.g. /assets/sprites/characters/street-hero/sheet.png) */
+  sheetUrl: string;
+  /** Optional HUD / character-select portrait path */
+  portraitUrl?: string;
+  /** Animation map ID registered in src/render/animationMaps/ */
+  animationMap: string;
+  /** Frame cell size in pixels */
+  frameWidth: number;
+  frameHeight: number;
+  /** Foot anchor inside each frame cell (from top-left) */
+  anchorX: number;
+  anchorY: number;
+}
+
+export interface CharacterDef {
+  id: string;
+  displayName: string;
+  description: string;
+  maxHp: number;
+  walkSpeedX: number;
+  walkSpeedY: number;
+  jumpVelocity: number;
+  hurtDuration: number;
+  hurtKnockbackX: number;
+  invulnDuration: number;
+  body: BodySpec;
+  primaryAttack: AttackSpec;
+  sprite: SpriteAssetSpec;
+  fallbackPalette: FallbackPalette;
+}
+
+export interface EnemyDef {
+  id: string;
+  displayName: string;
+  description: string;
+  maxHp: number;
+  walkSpeedX: number;
+  walkSpeedY: number;
+  engageDistanceX: number;
+  preferredOffsetX: number;
+  hurtDuration: number;
+  scoreValue: number;
+  body: BodySpec;
+  primaryAttack: AttackSpec;
+  sprite: SpriteAssetSpec;
+  fallbackPalette: FallbackPalette;
+}
+
+export interface EnemySpawnDef {
+  id: string;
+  enemyId: string;
+  x: number;
+  y: number;
+}
+
+export interface LevelPalette {
+  skyTop: string;
+  skyMid: string;
+  skyBottom: string;
+  farSkyline: string;
+  midBuilding: string;
+  midTrim: string;
+  midWindow: string;
+  midAwning: string;
+  midDoor: string;
+  sidewalk: string;
+  curb: string;
+  street: string;
+  laneStripe: string;
+  foregroundCurb: string;
+}
+
+export interface StageLayersSpec {
+  skyUrl?: string;
+  farUrl?: string;
+  midUrl?: string;
+  groundUrl?: string;
+}
+
+export interface LevelDef {
+  id: string;
+  displayName: string;
+  description: string;
+  stageWidth: number;
+  playfield: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  };
+  playerStart: {
+    x: number;
+    y: number;
+  };
+  spawns: EnemySpawnDef[];
+  layers: StageLayersSpec;
+  fallbackPalette: LevelPalette;
+}
+
+export interface GameContent {
+  defaultCharacterId: string;
+  defaultLevelId: string;
+  stageOrder: readonly string[];
+  characters: Readonly<Record<string, CharacterDef>>;
+  enemies: Readonly<Record<string, EnemyDef>>;
+  levels: Readonly<Record<string, LevelDef>>;
+}
+
+export interface AnimationClip {
+  row: number;
+  frames: number;
+  fps: number;
+  loop: boolean;
+}
+
+export interface AnimationMapDef {
+  id: string;
+  frameWidth: number;
+  frameHeight: number;
+  clips: Record<ActorState, AnimationClip>;
+}

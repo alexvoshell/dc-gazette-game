@@ -1,0 +1,52 @@
+# Artist Handoff Guide
+
+Welcome! This folder contains everything needed to generate, format, and drop art directly into **DC Gazette Game** — an early-90s arcade belt-scroller (`320×224` virtual screen, _The Simpsons_ / _TMNT: Turtles in Time_ style).
+
+## Start Here
+
+1. Read [SPRITE_SPEC.md](SPRITE_SPEC.md) for exact pixel sizes, anchors, and sprite sheet rows.
+2. Copy prompts from [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) to generate heroes and enemies.
+3. Copy prompts from [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) to generate stage parallax layers, props, and pickups.
+4. Drop finished PNGs into `public/assets/` using the exact filenames below.
+
+## Delivery Checklist (Drop-In Paths)
+
+### Characters & Enemies
+
+| ID            | Role                  | Required Files                                                                                                          | Status                   |
+| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `street-hero` | Playable starter hero | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png` | Needed (fallback active) |
+| `brawler`     | Standard melee enemy  | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active) |
+| `sprinter`    | Fast flanker enemy    | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active) |
+
+### Levels
+
+| ID                  | Stage                   | Optional / Recommended Layer Files                                                                                                                                                                              | Status                   |
+| ------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `stage-01-downtown` | Stage 1: Downtown Strip | `public/assets/stages/stage-01-downtown/sky.png`<br>`public/assets/stages/stage-01-downtown/far.png`<br>`public/assets/stages/stage-01-downtown/mid.png`<br>`public/assets/stages/stage-01-downtown/ground.png` | Needed (fallback active) |
+
+### Shared Extras (Future Milestones)
+
+- `public/assets/sprites/props/` — Destructible street props (trash cans, crates, newsstands) & pickups
+- `public/assets/sprites/ui/` — Flashing `"GO!"` arrow, HUD icons, title logo
+
+## How to Preview Your Art Live
+
+The game automatically loads any PNG placed at the paths above and seamlessly falls back to colored placeholder silhouettes for anything not yet delivered.
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173` and refresh after replacing a PNG:
+
+- Press **`H`** to toggle hitbox/hurtbox debug boxes so you can check foot alignment and punch reach.
+- Walk left and right to verify horizontal flipping (`facing = -1`) and parallax scrolling rates.
+
+## Adding a Brand-New Character or Level
+
+You don't need to touch engine code to propose new roster entries:
+
+1. Pick a short lowercase kebab-case ID (e.g., `reporter-max`, `stage-02-subway`).
+2. Deliver the PNGs into `public/assets/sprites/characters/<id>/` (or `enemies/<id>/`, `stages/<id>/`).
+3. Share a short brief (name, speed/HP feel, color palette, attack description) so a developer can add one data file under `src/content/` and register it.

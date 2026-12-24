@@ -25,7 +25,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/engine/**/*.ts'],
+    files: ['src/engine/**/*.ts', 'src/content/**/*.ts'],
     languageOptions: {
       globals: {
         ...globals.es2022,

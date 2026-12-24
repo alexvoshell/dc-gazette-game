@@ -55,20 +55,28 @@ _(Use `npm run test:watch` to re-run tests automatically while editing.)_
 
 ## Documentation
 
+- [docs/ARTIST_HANDOFF.md](docs/ARTIST_HANDOFF.md) — Start-here guide & delivery checklist for artists
+- [docs/SPRITE_SPEC.md](docs/SPRITE_SPEC.md) — Pixel dimensions, `64×64` sprite sheet rows, anchors, and style spec
+- [docs/CHARACTER_PROMPTS.md](docs/CHARACTER_PROMPTS.md) — Reusable image prompts for heroes, enemies, and poses
+- [docs/LEVEL_PROMPTS.md](docs/LEVEL_PROMPTS.md) — Parallax stage layer specs, prop/pickup prompts, and stage briefs
 - [docs/GDD.md](docs/GDD.md) — Game design document (concept, core loop, mechanics, roadmap)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Engine architecture, 2.5D coordinates, input abstraction
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Engine architecture, content registry, 2.5D coordinates, input abstraction
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Branching, testing, and collaboration workflow
 - [AGENTS.md](AGENTS.md) — Repo conventions for AI-assisted development
 
 ## Project Structure
 
 ```text
+public/assets/   Drop-in PNG sprite sheets, portraits, and parallax stage layers
 src/
-  engine/   Headless 2.5D simulation (zero DOM/browser dependencies)
-  input/    Browser input adapters (keyboard now; touch/gamepad ready)
-  render/   Thin HTML5 Canvas 2D pixel renderer
-  main.ts   Wires input, fixed-timestep loop, simulation, and renderer
+  engine/        Headless 2.5D simulation, schemas, and registry (zero DOM/browser deps)
+  content/       Data-only characters, enemies, and levels (validated by unit tests)
+  input/         Browser input adapters (keyboard now; touch/gamepad ready)
+  render/        Thin HTML5 Canvas 2D renderer, sprite slicer, and fallback asset loader
+  main.ts        Wires input, fixed-timestep loop, content, simulation, and renderer
 tests/
-  engine/   Fast deterministic Vitest unit tests
-docs/       Design, architecture, and contributor documentation
+  engine/        Fast deterministic Vitest engine tests
+  content/       Schema, bounds, and spawn validation tests
+  render/        Pure sprite-frame indexing tests
+docs/            Design, architecture, contributor, and artist handoff documentation
 ```

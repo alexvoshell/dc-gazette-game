@@ -61,3 +61,12 @@ Keyboard / (future Touch or Gamepad)
 ```
 
 All adapters emit the same `RawInput` structure so adding mobile controls or multiple local players only requires new adapters.
+
+## Data-Driven Content & Asset Fallback
+
+Characters, enemies, and levels are defined as pure TypeScript objects in `src/content/` conforming to interfaces in `src/engine/schemas.ts`:
+
+- **Engine schemas & registry:** `src/engine/schemas.ts` and `src/engine/registry.ts` define `CharacterDef`, `EnemyDef`, `LevelDef`, and `GameContent`.
+- **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, spawn bounds, and unique IDs in Node.
+- **Asset drop-in (`public/assets/`):** `BrowserAssetLoader` (`src/render/assetLoader.ts`) preloads PNG sprite sheets and stage parallax layers. If a file is missing, it returns `null` and `canvasRenderer.ts` automatically falls back to palette silhouettes and procedural parallax so gameplay never blocks on art.
+- **Adding content:** Add a file in `src/content/{characters,enemies,levels}/`, register it in that folder's `index.ts`, and drop matching PNGs in `public/assets/`. See [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) and [SPRITE_SPEC.md](SPRITE_SPEC.md).

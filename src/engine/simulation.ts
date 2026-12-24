@@ -14,24 +14,150 @@ import {
   STAGE_WIDTH,
   VIRTUAL_WIDTH,
 } from './constants';
+import { getCharacterDef, getEnemyDef, getLevelDef } from './registry';
+import type { CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
 import type { Enemy, GameState, InputFrame, Player } from './types';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function createPlayer(): Player {
+const DEFAULT_FALLBACK_CHARACTER: CharacterDef = {
+  id: 'default-hero',
+  displayName: 'Hero',
+  description: 'Default fallback hero definition.',
+  maxHp: PLAYER_CONFIG.maxHp,
+  walkSpeedX: PLAYER_CONFIG.walkSpeedX,
+  walkSpeedY: PLAYER_CONFIG.walkSpeedY,
+  jumpVelocity: PLAYER_CONFIG.jumpVelocity,
+  hurtDuration: PLAYER_CONFIG.hurtDuration,
+  hurtKnockbackX: PLAYER_CONFIG.hurtKnockbackX,
+  invulnDuration: PLAYER_CONFIG.invulnDuration,
+  body: {
+    width: PLAYER_CONFIG.bodyWidth,
+    height: PLAYER_CONFIG.bodyHeight,
+    depth: PLAYER_CONFIG.depth,
+  },
+  primaryAttack: {
+    duration: PLAYER_CONFIG.attackDuration,
+    activeStart: PLAYER_CONFIG.attackActiveStart,
+    activeEnd: PLAYER_CONFIG.attackActiveEnd,
+    cooldown: PLAYER_CONFIG.attackCooldown,
+    damage: PLAYER_CONFIG.attackDamage,
+    rangeX: PLAYER_CONFIG.attackRangeX,
+    hitboxHeight: 18,
+    depthTolerance: PLAYER_CONFIG.attackDepthTolerance,
+    knockbackX: ENEMY_CONFIG.hurtKnockbackX,
+  },
+  sprite: {
+    sheetUrl: '',
+    animationMap: 'standard64',
+    frameWidth: 64,
+    frameHeight: 64,
+    anchorX: 32,
+    anchorY: 60,
+  },
+  fallbackPalette: {
+    torso: '#f2c12e',
+    legs: '#294e87',
+    skin: '#f0c29e',
+    accent: '#e63946',
+  },
+};
+
+const DEFAULT_FALLBACK_ENEMY: EnemyDef = {
+  id: 'brawler',
+  displayName: 'Brawler',
+  description: 'Default fallback enemy definition.',
+  maxHp: ENEMY_CONFIG.maxHp,
+  walkSpeedX: ENEMY_CONFIG.walkSpeedX,
+  walkSpeedY: ENEMY_CONFIG.walkSpeedY,
+  engageDistanceX: 260,
+  preferredOffsetX: 28,
+  hurtDuration: ENEMY_CONFIG.hurtDuration,
+  scoreValue: ENEMY_CONFIG.scoreValue,
+  body: {
+    width: ENEMY_CONFIG.bodyWidth,
+    height: ENEMY_CONFIG.bodyHeight,
+    depth: ENEMY_CONFIG.depth,
+  },
+  primaryAttack: {
+    duration: ENEMY_CONFIG.attackDuration,
+    activeStart: ENEMY_CONFIG.attackActiveStart,
+    activeEnd: ENEMY_CONFIG.attackActiveEnd,
+    cooldown: ENEMY_CONFIG.attackCooldown,
+    damage: ENEMY_CONFIG.attackDamage,
+    rangeX: ENEMY_CONFIG.attackRangeX,
+    hitboxHeight: 16,
+    depthTolerance: ENEMY_CONFIG.attackDepthTolerance,
+    knockbackX: PLAYER_CONFIG.hurtKnockbackX,
+  },
+  sprite: {
+    sheetUrl: '',
+    animationMap: 'standard64',
+    frameWidth: 64,
+    frameHeight: 64,
+    anchorX: 32,
+    anchorY: 60,
+  },
+  fallbackPalette: {
+    torso: '#9b3fbf',
+    legs: '#2d2d3a',
+    skin: '#d6b097',
+    accent: '#141418',
+  },
+};
+
+const DEFAULT_FALLBACK_LEVEL: LevelDef = {
+  id: 'default-stage',
+  displayName: 'Default Street',
+  description: 'Default fallback level.',
+  stageWidth: STAGE_WIDTH,
+  playfield: { ...PLAYFIELD },
+  playerStart: { x: 68, y: 174 },
+  spawns: [
+    { id: 'enemy-1', enemyId: 'brawler', x: 210, y: 166 },
+    { id: 'enemy-2', enemyId: 'brawler', x: 265, y: 192 },
+    { id: 'enemy-3', enemyId: 'brawler', x: 420, y: 160 },
+    { id: 'enemy-4', enemyId: 'brawler', x: 520, y: 186 },
+  ],
+  layers: {},
+  fallbackPalette: {
+    skyTop: '#1c1842',
+    skyMid: '#47285d',
+    skyBottom: '#c85a3b',
+    farSkyline: '#261e4b',
+    midBuilding: '#6f3e3b',
+    midTrim: '#4e292b',
+    midWindow: '#f2c96b',
+    midAwning: '#d94d42',
+    midDoor: '#2b5f8e',
+    sidewalk: '#9aa0a6',
+    curb: '#676d74',
+    street: '#3b3f47',
+    laneStripe: '#e7c64d',
+    foregroundCurb: '#24272c',
+  },
+};
+
+export interface CreateGameStateOptions {
+  characterId?: string;
+  levelId?: string;
+}
+
+function createPlayer(def: CharacterDef, x: number, y: number): Player {
   return {
     id: 'player-1',
-    x: 68,
-    y: 174,
+    characterId: def.id,
+    x,
+    y,
     z: 0,
     vx: 0,
     vy: 0,
     vz: 0,
     facing: 1,
-    hp: PLAYER_CONFIG.maxHp,
-    maxHp: PLAYER_CONFIG.maxHp,
+    hp: def.maxHp,
+    maxHp: def.maxHp,
     state: 'idle',
     stateTimer: 0,
     attackCooldown: 0,
@@ -41,10 +167,10 @@ function createPlayer(): Player {
   };
 }
 
-function createEnemy(id: string, x: number, y: number): Enemy {
+function createEnemy(id: string, def: EnemyDef, x: number, y: number): Enemy {
   return {
     id,
-    kind: 'brawler',
+    kind: def.id,
     x,
     y,
     z: 0,
@@ -52,8 +178,8 @@ function createEnemy(id: string, x: number, y: number): Enemy {
     vy: 0,
     vz: 0,
     facing: -1,
-    hp: ENEMY_CONFIG.maxHp,
-    maxHp: ENEMY_CONFIG.maxHp,
+    hp: def.maxHp,
+    maxHp: def.maxHp,
     state: 'idle',
     stateTimer: 0,
     attackCooldown: 0.4,
@@ -62,24 +188,45 @@ function createEnemy(id: string, x: number, y: number): Enemy {
   };
 }
 
-export function createGameState(): GameState {
+function resolveCharacter(content: GameContent | undefined, characterId: string): CharacterDef {
+  return content ? getCharacterDef(content, characterId) : DEFAULT_FALLBACK_CHARACTER;
+}
+
+function resolveEnemy(content: GameContent | undefined, enemyId: string): EnemyDef {
+  return content ? getEnemyDef(content, enemyId) : DEFAULT_FALLBACK_ENEMY;
+}
+
+function resolveLevel(content: GameContent | undefined, levelId: string): LevelDef {
+  return content ? getLevelDef(content, levelId) : DEFAULT_FALLBACK_LEVEL;
+}
+
+export function createGameState(
+  content?: GameContent,
+  options: CreateGameStateOptions = {},
+): GameState {
+  const level = content
+    ? resolveLevel(content, options.levelId ?? content.defaultLevelId)
+    : DEFAULT_FALLBACK_LEVEL;
+  const character = content
+    ? resolveCharacter(content, options.characterId ?? content.defaultCharacterId)
+    : DEFAULT_FALLBACK_CHARACTER;
+
   return {
     tick: 0,
     elapsed: 0,
     paused: false,
-    stageWidth: STAGE_WIDTH,
+    levelId: level.id,
+    stageWidth: level.stageWidth,
+    playfield: { ...level.playfield },
     cameraX: 0,
     score: 0,
     hitstopTimer: 0,
     shakeTimer: 0,
     shakeIntensity: 0,
-    player: createPlayer(),
-    enemies: [
-      createEnemy('enemy-1', 210, 166),
-      createEnemy('enemy-2', 265, 192),
-      createEnemy('enemy-3', 420, 160),
-      createEnemy('enemy-4', 520, 186),
-    ],
+    player: createPlayer(character, level.playerStart.x, level.playerStart.y),
+    enemies: level.spawns.map((spawn) =>
+      createEnemy(spawn.id, resolveEnemy(content, spawn.enemyId), spawn.x, spawn.y),
+    ),
   };
 }
 
@@ -88,7 +235,13 @@ function triggerShake(state: GameState, intensity: number): void {
   state.shakeTimer = Math.max(state.shakeTimer, 0.14);
 }
 
-function updatePlayer(player: Player, input: InputFrame, dt: number): void {
+function updatePlayer(
+  player: Player,
+  def: CharacterDef,
+  playfield: GameState['playfield'],
+  input: InputFrame,
+  dt: number,
+): void {
   player.animTime += dt;
   player.attackCooldown = Math.max(0, player.attackCooldown - dt);
   player.invulnTimer = Math.max(0, player.invulnTimer - dt);
@@ -103,7 +256,7 @@ function updatePlayer(player: Player, input: InputFrame, dt: number): void {
   if (player.state === 'hurt') {
     player.x += player.vx * dt;
     player.vx *= 0.85;
-    if (player.stateTimer >= PLAYER_CONFIG.hurtDuration) {
+    if (player.stateTimer >= def.hurtDuration) {
       player.state = player.z > 0 ? 'jump' : 'idle';
       player.stateTimer = 0;
       player.vx = 0;
@@ -111,10 +264,10 @@ function updatePlayer(player: Player, input: InputFrame, dt: number): void {
   } else if (player.state === 'attack') {
     player.vx = 0;
     player.vy = 0;
-    if (player.stateTimer >= PLAYER_CONFIG.attackDuration) {
+    if (player.stateTimer >= def.primaryAttack.duration) {
       player.state = player.z > 0 ? 'jump' : 'idle';
       player.stateTimer = 0;
-      player.attackCooldown = PLAYER_CONFIG.attackCooldown;
+      player.attackCooldown = def.primaryAttack.cooldown;
       player.attackHasHit = false;
     }
   } else {
@@ -122,8 +275,8 @@ function updatePlayer(player: Player, input: InputFrame, dt: number): void {
     const normX = moveMagnitude > 1 ? input.moveX / moveMagnitude : input.moveX;
     const normY = moveMagnitude > 1 ? input.moveY / moveMagnitude : input.moveY;
 
-    player.vx = normX * PLAYER_CONFIG.walkSpeedX;
-    player.vy = normY * PLAYER_CONFIG.walkSpeedY;
+    player.vx = normX * def.walkSpeedX;
+    player.vy = normY * def.walkSpeedY;
 
     if (normX > 0.05) player.facing = 1;
     if (normX < -0.05) player.facing = -1;
@@ -138,7 +291,7 @@ function updatePlayer(player: Player, input: InputFrame, dt: number): void {
       player.vx = 0;
       player.vy = 0;
     } else if (input.jumpPressed && player.z === 0) {
-      player.vz = PLAYER_CONFIG.jumpVelocity;
+      player.vz = def.jumpVelocity;
       player.state = 'jump';
       player.stateTimer = 0;
     } else if (player.z === 0) {
@@ -160,11 +313,17 @@ function updatePlayer(player: Player, input: InputFrame, dt: number): void {
     }
   }
 
-  player.x = clamp(player.x, PLAYFIELD.minX, PLAYFIELD.maxX);
-  player.y = clamp(player.y, PLAYFIELD.minY, PLAYFIELD.maxY);
+  player.x = clamp(player.x, playfield.minX, playfield.maxX);
+  player.y = clamp(player.y, playfield.minY, playfield.maxY);
 }
 
-function updateEnemy(enemy: Enemy, player: Player, dt: number): void {
+function updateEnemy(
+  enemy: Enemy,
+  def: EnemyDef,
+  player: Player,
+  playfield: GameState['playfield'],
+  dt: number,
+): void {
   enemy.animTime += dt;
   enemy.attackCooldown = Math.max(0, enemy.attackCooldown - dt);
   enemy.stateTimer += dt;
@@ -176,23 +335,23 @@ function updateEnemy(enemy: Enemy, player: Player, dt: number): void {
   if (enemy.state === 'hurt') {
     enemy.x += enemy.vx * dt;
     enemy.vx *= 0.84;
-    if (enemy.stateTimer >= ENEMY_CONFIG.hurtDuration) {
+    if (enemy.stateTimer >= def.hurtDuration) {
       enemy.state = 'idle';
       enemy.stateTimer = 0;
       enemy.vx = 0;
     }
-    enemy.x = clamp(enemy.x, PLAYFIELD.minX, PLAYFIELD.maxX);
-    enemy.y = clamp(enemy.y, PLAYFIELD.minY, PLAYFIELD.maxY);
+    enemy.x = clamp(enemy.x, playfield.minX, playfield.maxX);
+    enemy.y = clamp(enemy.y, playfield.minY, playfield.maxY);
     return;
   }
 
   if (enemy.state === 'attack') {
     enemy.vx = 0;
     enemy.vy = 0;
-    if (enemy.stateTimer >= ENEMY_CONFIG.attackDuration) {
+    if (enemy.stateTimer >= def.primaryAttack.duration) {
       enemy.state = 'idle';
       enemy.stateTimer = 0;
-      enemy.attackCooldown = ENEMY_CONFIG.attackCooldown;
+      enemy.attackCooldown = def.primaryAttack.cooldown;
       enemy.attackHasHit = false;
     }
     return;
@@ -208,19 +367,17 @@ function updateEnemy(enemy: Enemy, player: Player, dt: number): void {
   const absX = Math.abs(dx);
   const absY = Math.abs(dy);
 
-  // Only engage once the enemy is reasonably close to the player
-  if (absX > 260) {
+  if (absX > def.engageDistanceX) {
     enemy.state = 'idle';
     return;
   }
 
   enemy.facing = dx >= 0 ? 1 : -1;
 
-  const targetOffsetX = enemy.facing * -28;
+  const targetOffsetX = enemy.facing * -def.preferredOffsetX;
   const desiredDx = player.x + targetOffsetX - enemy.x;
   const inStrikeRange =
-    absX <= ENEMY_CONFIG.attackRangeX + ENEMY_CONFIG.bodyWidth &&
-    absY <= ENEMY_CONFIG.attackDepthTolerance;
+    absX <= def.primaryAttack.rangeX + def.body.width && absY <= def.primaryAttack.depthTolerance;
 
   if (inStrikeRange && enemy.attackCooldown <= 0) {
     enemy.state = 'attack';
@@ -233,37 +390,41 @@ function updateEnemy(enemy: Enemy, player: Player, dt: number): void {
   let moveY = 0;
 
   if (Math.abs(desiredDx) > 4) {
-    moveX = Math.sign(desiredDx) * ENEMY_CONFIG.walkSpeedX;
+    moveX = Math.sign(desiredDx) * def.walkSpeedX;
   }
   if (absY > 4) {
-    moveY = Math.sign(dy) * ENEMY_CONFIG.walkSpeedY;
+    moveY = Math.sign(dy) * def.walkSpeedY;
   }
 
   enemy.x += moveX * dt;
   enemy.y += moveY * dt;
   enemy.state = moveX !== 0 || moveY !== 0 ? 'walk' : 'idle';
 
-  enemy.x = clamp(enemy.x, PLAYFIELD.minX, PLAYFIELD.maxX);
-  enemy.y = clamp(enemy.y, PLAYFIELD.minY, PLAYFIELD.maxY);
+  enemy.x = clamp(enemy.x, playfield.minX, playfield.maxX);
+  enemy.y = clamp(enemy.y, playfield.minY, playfield.maxY);
 }
 
-function resolveCombat(state: GameState): void {
+function resolveCombat(
+  state: GameState,
+  playerDef: CharacterDef,
+  content: GameContent | undefined,
+): void {
   const { player, enemies } = state;
 
-  // Player attacks enemies
-  const playerAttackBox = getPlayerAttackBox(player);
+  const playerAttackBox = getPlayerAttackBox(player, playerDef.body, playerDef.primaryAttack);
   if (playerAttackBox && !player.attackHasHit) {
     for (const enemy of enemies) {
       if (enemy.state === 'defeated') continue;
-      if (boxesOverlap2D5(playerAttackBox, getEnemyHurtBox(enemy))) {
-        enemy.hp = Math.max(0, enemy.hp - PLAYER_CONFIG.attackDamage);
+      const enemyDef = resolveEnemy(content, enemy.kind);
+      if (boxesOverlap2D5(playerAttackBox, getEnemyHurtBox(enemy, enemyDef.body))) {
+        enemy.hp = Math.max(0, enemy.hp - playerDef.primaryAttack.damage);
         enemy.attackHasHit = false;
         enemy.stateTimer = 0;
-        enemy.vx = player.facing * ENEMY_CONFIG.hurtKnockbackX;
+        enemy.vx = player.facing * playerDef.primaryAttack.knockbackX;
 
         if (enemy.hp <= 0) {
           enemy.state = 'defeated';
-          state.score += ENEMY_CONFIG.scoreValue;
+          state.score += enemyDef.scoreValue;
         } else {
           enemy.state = 'hurt';
         }
@@ -276,20 +437,20 @@ function resolveCombat(state: GameState): void {
     }
   }
 
-  // Enemies attack player
   if (player.state === 'defeated' || player.invulnTimer > 0) {
     return;
   }
 
-  const playerHurtBox = getPlayerHurtBox(player);
+  const playerHurtBox = getPlayerHurtBox(player, playerDef.body);
   for (const enemy of enemies) {
     if (enemy.state === 'defeated' || enemy.attackHasHit) continue;
-    const attackBox = getEnemyAttackBox(enemy);
+    const enemyDef = resolveEnemy(content, enemy.kind);
+    const attackBox = getEnemyAttackBox(enemy, enemyDef.body, enemyDef.primaryAttack);
     if (attackBox && boxesOverlap2D5(attackBox, playerHurtBox)) {
-      player.hp = Math.max(0, player.hp - ENEMY_CONFIG.attackDamage);
+      player.hp = Math.max(0, player.hp - enemyDef.primaryAttack.damage);
       player.stateTimer = 0;
-      player.invulnTimer = PLAYER_CONFIG.invulnDuration;
-      player.vx = enemy.facing * PLAYER_CONFIG.hurtKnockbackX;
+      player.invulnTimer = playerDef.invulnDuration;
+      player.vx = enemy.facing * enemyDef.primaryAttack.knockbackX;
       player.state = player.hp <= 0 ? 'defeated' : 'hurt';
 
       enemy.attackHasHit = true;
@@ -304,11 +465,15 @@ function updateCamera(state: GameState): void {
   const targetCameraX = state.player.x - VIRTUAL_WIDTH * 0.38;
   const maxCameraX = Math.max(0, state.stageWidth - VIRTUAL_WIDTH);
   const clamped = clamp(targetCameraX, 0, maxCameraX);
-  // Classic belt-scroller bias: smoothly follow player along stage
   state.cameraX += (clamped - state.cameraX) * 0.14;
 }
 
-export function stepSimulation(state: GameState, input: InputFrame, dt: number): void {
+export function stepSimulation(
+  state: GameState,
+  input: InputFrame,
+  dt: number,
+  content?: GameContent,
+): void {
   if (input.pausePressed) {
     state.paused = !state.paused;
   }
@@ -325,18 +490,18 @@ export function stepSimulation(state: GameState, input: InputFrame, dt: number):
     state.shakeIntensity = Math.max(0, state.shakeIntensity - COMBAT_FEEL.shakeDecay * dt);
   }
 
-  // Hitstop freezes motion briefly while preserving screen shake
   if (state.hitstopTimer > 0) {
     state.hitstopTimer = Math.max(0, state.hitstopTimer - dt);
     return;
   }
 
-  updatePlayer(state.player, input, dt);
+  const playerDef = resolveCharacter(content, state.player.characterId);
+  updatePlayer(state.player, playerDef, state.playfield, input, dt);
 
   for (const enemy of state.enemies) {
-    updateEnemy(enemy, state.player, dt);
+    updateEnemy(enemy, resolveEnemy(content, enemy.kind), state.player, state.playfield, dt);
   }
 
-  resolveCombat(state);
+  resolveCombat(state, playerDef, content);
   updateCamera(state);
 }

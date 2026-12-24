@@ -1,8 +1,10 @@
+import { GAME_CONTENT } from './content';
 import { FIXED_DT, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from './engine/constants';
 import { InputTracker } from './engine/input';
 import { advanceTimestep, createTimestepState } from './engine/loop';
 import { createGameState, stepSimulation } from './engine/simulation';
 import { KeyboardInputAdapter } from './input/keyboard';
+import { BrowserAssetLoader } from './render/assetLoader';
 import { renderGame } from './render/canvasRenderer';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
@@ -21,7 +23,10 @@ const renderCtx: CanvasRenderingContext2D = ctx;
 
 let showHitboxes = false;
 
-const state = createGameState();
+const state = createGameState(GAME_CONTENT);
+const assetLoader = new BrowserAssetLoader();
+assetLoader.preloadContent(GAME_CONTENT, state.levelId, state.player.characterId);
+
 const timestep = createTimestepState();
 const inputTracker = new InputTracker();
 const keyboard = new KeyboardInputAdapter({
@@ -41,10 +46,14 @@ function frame(now: number): void {
   const steps = advanceTimestep(timestep, deltaSeconds, FIXED_DT);
   for (let i = 0; i < steps; i += 1) {
     const inputFrame = inputTracker.update(keyboard.read());
-    stepSimulation(state, inputFrame, FIXED_DT);
+    stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
   }
 
-  renderGame(renderCtx, state, { showHitboxes });
+  renderGame(renderCtx, state, {
+    showHitboxes,
+    content: GAME_CONTENT,
+    assets: assetLoader,
+  });
   requestAnimationFrame(frame);
 }
 
