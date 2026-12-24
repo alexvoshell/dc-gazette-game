@@ -1,0 +1,80 @@
+export type Facing = 1 | -1;
+
+export type ActorState = 'idle' | 'walk' | 'jump' | 'attack' | 'hurt' | 'defeated';
+
+export interface Box2D5 {
+  x: number;
+  y: number;
+  z: number;
+  width: number;
+  height: number;
+  depth: number;
+}
+
+export interface Player {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  facing: Facing;
+  hp: number;
+  maxHp: number;
+  state: ActorState;
+  stateTimer: number;
+  attackCooldown: number;
+  attackHasHit: boolean;
+  invulnTimer: number;
+  animTime: number;
+}
+
+export interface Enemy {
+  id: string;
+  kind: 'brawler';
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  facing: Facing;
+  hp: number;
+  maxHp: number;
+  state: ActorState;
+  stateTimer: number;
+  attackCooldown: number;
+  attackHasHit: boolean;
+  animTime: number;
+}
+
+export interface RawInput {
+  moveX: number;
+  moveY: number;
+  attack: boolean;
+  jump: boolean;
+  special: boolean;
+  pause: boolean;
+}
+
+export interface InputFrame extends RawInput {
+  attackPressed: boolean;
+  jumpPressed: boolean;
+  specialPressed: boolean;
+  pausePressed: boolean;
+}
+
+export interface GameState {
+  tick: number;
+  elapsed: number;
+  paused: boolean;
+  stageWidth: number;
+  cameraX: number;
+  score: number;
+  hitstopTimer: number;
+  shakeTimer: number;
+  shakeIntensity: number;
+  player: Player;
+  enemies: Enemy[];
+}

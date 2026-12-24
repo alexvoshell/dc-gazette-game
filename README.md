@@ -1,0 +1,74 @@
+# DC Gazette Game
+
+An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer.
+
+## Quick Start
+
+Requires Node.js `>=20`.
+
+**Install dependencies (first time only):**
+
+```bash
+npm install
+```
+
+**Start the dev server (play locally):**
+
+```bash
+npm run dev
+```
+
+Then open the local URL printed in the terminal (by default `http://localhost:5173`).
+
+**Run unit tests:**
+
+```bash
+npm test
+```
+
+_(Use `npm run test:watch` to re-run tests automatically while editing.)_
+
+## Scripts
+
+| Command                | Description                                      |
+| ---------------------- | ------------------------------------------------ |
+| `npm run dev`          | Start the Vite dev server                        |
+| `npm run build`        | Typecheck and build production bundle to `dist/` |
+| `npm run preview`      | Preview the production build locally             |
+| `npm test`             | Run Vitest unit tests once                       |
+| `npm run test:watch`   | Run Vitest in watch mode                         |
+| `npm run typecheck`    | Run TypeScript compiler checks (`tsc --noEmit`)  |
+| `npm run lint`         | Lint source and tests with ESLint                |
+| `npm run format`       | Format files with Prettier                       |
+| `npm run format:check` | Check formatting without modifying files         |
+
+## Controls (Prototype)
+
+| Action          | Keys                          |
+| --------------- | ----------------------------- |
+| Move            | Arrow keys or `WASD`          |
+| Attack          | `Z` or `J`                    |
+| Jump            | `X`, `K`, or `Space`          |
+| Special         | `C` or `L` (placeholder hook) |
+| Pause           | `P` or `Enter`                |
+| Toggle hitboxes | `H`                           |
+
+## Documentation
+
+- [docs/GDD.md](docs/GDD.md) — Game design document (concept, core loop, mechanics, roadmap)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Engine architecture, 2.5D coordinates, input abstraction
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Branching, testing, and collaboration workflow
+- [AGENTS.md](AGENTS.md) — Repo conventions for AI-assisted development
+
+## Project Structure
+
+```text
+src/
+  engine/   Headless 2.5D simulation (zero DOM/browser dependencies)
+  input/    Browser input adapters (keyboard now; touch/gamepad ready)
+  render/   Thin HTML5 Canvas 2D pixel renderer
+  main.ts   Wires input, fixed-timestep loop, simulation, and renderer
+tests/
+  engine/   Fast deterministic Vitest unit tests
+docs/       Design, architecture, and contributor documentation
+```
