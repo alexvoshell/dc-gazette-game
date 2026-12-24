@@ -89,6 +89,13 @@ Prepend this block to every pose prompt:
 
 ### Enemies
 
+#### `street-tough` (heavy neighborhood grunt)
+
+- **`[CHARACTER]`:** Athletic neighborhood tough in a red and navy basketball jersey, loose dark teal pants, red-and-navy baseball cap, chain, and high-top sneakers.
+- **`[PALETTE]`:** Burgundy jersey (`#963D4A`), navy accents (`#2C4264`), dark teal pants (`#27313C`), warm brown skin (`#BB835F`), gold jewelry (`#DCA953`).
+- **Asset folder:** `public/assets/sprites/enemies/street-tough/`
+- **Current status:** Delivered MVP sheet built from standing, walking, and punching poses; rebuild with `scripts/build_sprite_sheet.py --move-checkerboard --clear-white-pockets` to remove the walk checkerboard and enclosed white background gaps.
+
 #### `brawler` (standard melee grunt)
 
 - **`[CHARACTER]`:** Bulky 90s street punk grunt wearing a sleeveless vest, dark sunglasses, spiky hair, fingerless gloves, cargo pants, and heavy combat boots.

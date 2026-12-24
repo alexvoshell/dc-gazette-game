@@ -11,6 +11,7 @@ public/assets/
     enemies/
       brawler/          sheet.png (64x64 grid)
       sprinter/         sheet.png (64x64 grid)
+      street-tough/     sheet.png (64x64 grid), portrait.png (64x64)
     props/              destructible props & pickups
     ui/                 GO! arrow, HUD icons, title emblem
   stages/
@@ -20,7 +21,7 @@ public/assets/
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
 
-Use `scripts/build_stage_layers.py` to crop and key the supplied source paintings into the four Night Market layers. Use `scripts/build_sprite_sheet.py` to rebuild Lars' sheet from idle, move, and attack pose images.
+Use `scripts/build_stage_layers.py` to crop and key the supplied source paintings into the four Night Market layers. Use `scripts/build_sprite_sheet.py` to rebuild character or enemy sheets from idle, move, and attack pose images; add `--move-checkerboard` when the move pose uses a gray checkerboard and `--clear-white-pockets` when flat white background gaps are enclosed by the pose.
 
 ## Guides & Specs
 

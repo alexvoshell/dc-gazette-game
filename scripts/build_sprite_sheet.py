@@ -208,6 +208,32 @@ def remove_border_background(img: Image, tolerance: int = 38) -> Image:
     return out
 
 
+def remove_checkerboard_background(img: Image) -> Image:
+    """Remove the neutral gray checkerboard used in some generated pose images."""
+    out: Image = []
+    for row in img:
+        out_row: List[Pixel] = []
+        for r, g, b, a in row:
+            spread = max(r, g, b) - min(r, g, b)
+            value = (r + g + b) // 3
+            checker_gray = spread <= 30 and value >= 178
+            out_row.append((0, 0, 0, 0) if checker_gray else (r, g, b, a))
+        out.append(out_row)
+    return out
+
+
+def remove_white_pockets(img: Image) -> Image:
+    """Clear flat white areas enclosed by a pose, such as between legs and arms."""
+    return [
+        [
+            (0, 0, 0, 0) if min(r, g, b) >= 245 else px
+            for px in row
+            for r, g, b, _ in (px,)
+        ]
+        for row in img
+    ]
+
+
 def alpha_bbox(img: Image) -> Tuple[int, int, int, int]:
     h = len(img)
     w = len(img[0])
@@ -374,6 +400,8 @@ def build_sheet(
     attack_path: str,
     out_dir: str,
     preview_path: str | None = None,
+    move_checkerboard: bool = False,
+    clear_white_pockets: bool = False,
 ) -> None:
     cell = 64
     cols = 6
@@ -382,8 +410,18 @@ def build_sheet(
     anchor_y = 60
 
     idle_raw = remove_border_background(load_png(idle_path))
-    move_raw = remove_border_background(load_png(move_path))
+    move_source = load_png(move_path)
+    move_raw = (
+        remove_checkerboard_background(move_source)
+        if move_checkerboard
+        else remove_border_background(move_source)
+    )
     attack_raw = remove_border_background(load_png(attack_path))
+
+    if clear_white_pockets:
+        idle_raw = remove_white_pockets(idle_raw)
+        move_raw = remove_white_pockets(move_raw)
+        attack_raw = remove_white_pockets(attack_raw)
 
     idle_crop = crop(idle_raw, *alpha_bbox(idle_raw))
     move_crop = crop(move_raw, *alpha_bbox(move_raw))
@@ -469,8 +507,26 @@ def main() -> None:
     parser.add_argument("--attack", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--preview", default=None)
+    parser.add_argument(
+        "--move-checkerboard",
+        action="store_true",
+        help="Remove a neutral checkerboard background from the move pose.",
+    )
+    parser.add_argument(
+        "--clear-white-pockets",
+        action="store_true",
+        help="Clear enclosed flat-white background areas from pose images.",
+    )
     args = parser.parse_args()
-    build_sheet(args.idle, args.move, args.attack, args.out_dir, args.preview)
+    build_sheet(
+        args.idle,
+        args.move,
+        args.attack,
+        args.out_dir,
+        args.preview,
+        args.move_checkerboard,
+        args.clear_white_pockets,
+    )
 
 
 if __name__ == "__main__":

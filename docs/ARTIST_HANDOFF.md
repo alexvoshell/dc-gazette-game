@@ -13,12 +13,13 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 
 ### Characters & Enemies
 
-| ID            | Role                  | Required Files                                                                                                          | Status                                          |
-| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `lars`        | Playable default hero | `public/assets/sprites/characters/lars/sheet.png`<br>`public/assets/sprites/characters/lars/portrait.png`               | **Delivered** (MVP sheet; dedicated punch pose) |
-| `street-hero` | Playable starter hero | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png` | Needed (fallback active)                        |
-| `brawler`     | Standard melee enemy  | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active)                        |
-| `sprinter`    | Fast flanker enemy    | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active)                        |
+| ID             | Role                     | Required Files                                                                                                          | Status                                          |
+| -------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `lars`         | Playable default hero    | `public/assets/sprites/characters/lars/sheet.png`<br>`public/assets/sprites/characters/lars/portrait.png`               | **Delivered** (MVP sheet; dedicated punch pose) |
+| `street-hero`  | Playable starter hero    | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png` | Needed (fallback active)                        |
+| `brawler`      | Standard melee enemy     | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active)                        |
+| `sprinter`     | Fast flanker enemy       | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active)                        |
+| `street-tough` | Heavy neighborhood grunt | `public/assets/sprites/enemies/street-tough/sheet.png`<br>`public/assets/sprites/enemies/street-tough/portrait.png`     | **Delivered** (MVP sheet; Night Market spawn)   |
 
 ### Levels
 
