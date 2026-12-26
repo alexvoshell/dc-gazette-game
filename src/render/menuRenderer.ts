@@ -1,0 +1,295 @@
+import { PLAYFIELD, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
+import type { MenuFlow } from '../engine/menu';
+import {
+  availableCharactersFor,
+  isCharacterAvailableForLevel,
+  listCharacters,
+  listLevels,
+} from '../engine/registry';
+import type { CharacterDef, GameContent } from '../engine/schemas';
+import type { AssetStore } from './assetLoader';
+import { getAnimationMap } from './animationMaps';
+import { drawStageLayers } from './canvasRenderer';
+import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
+
+/**
+ * Canvas renderers for the pre-game menu screens (splash, level select,
+ * hero select). Read-only: they only draw from MenuFlow, GameContent, and
+ * loaded assets. Animation effects are driven by `flow.tick` so every
+ * screen stays deterministic.
+ */
+
+/** Ambient parallax drift in virtual pixels per fixed tick (~24 px/s). */
+const DRIFT_PER_TICK = 0.4;
+
+/** Blink period in fixed ticks (1s on/off at 60 Hz). */
+const BLINK_TICKS = 30;
+
+function menuCameraX(flow: MenuFlow): number {
+  return flow.tick * DRIFT_PER_TICK;
+}
+
+function isBlinkOn(flow: MenuFlow): boolean {
+  return Math.floor(flow.tick / BLINK_TICKS) % 2 === 0;
+}
+
+function drawDimOverlay(ctx: CanvasRenderingContext2D, alpha: number): void {
+  ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+  ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+}
+
+function drawTitle(ctx: CanvasRenderingContext2D, text: string, y: number): void {
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, VIRTUAL_WIDTH / 2, y);
+  ctx.textAlign = 'left';
+}
+
+function drawMenuHint(ctx: CanvasRenderingContext2D, flow: MenuFlow, text: string): void {
+  if (!isBlinkOn(flow)) return;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.font = 'bold 6px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT - 8);
+  ctx.textAlign = 'left';
+}
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/**
+ * Splash screen: the default (showcase) stage parallax slowly drifting,
+ * with the game title and a blinking start prompt.
+ */
+export function renderSplash(
+  ctx: CanvasRenderingContext2D,
+  flow: MenuFlow,
+  content: GameContent,
+  assets: AssetStore | undefined,
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  const level = content.levels[content.defaultLevelId] ?? null;
+  drawStageLayers(ctx, {
+    level,
+    cameraX: menuCameraX(flow),
+    playfield: level?.playfield ?? PLAYFIELD,
+    assets,
+  });
+  drawDimOverlay(ctx, 0.45);
+
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText('DC GAZETTE', VIRTUAL_WIDTH / 2, 64);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 7px monospace';
+  ctx.fillText('A 90s ARCADE BELT-SCROLLER', VIRTUAL_WIDTH / 2, 80);
+
+  if (isBlinkOn(flow)) {
+    ctx.fillStyle = '#35d07f';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText('PRESS Z OR SPACE TO START', VIRTUAL_WIDTH / 2, 128);
+  }
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.font = '6px monospace';
+  ctx.fillText('ARROWS MOVE - Z ATTACK - X JUMP - C BACK', VIRTUAL_WIDTH / 2, 200);
+  ctx.textAlign = 'left';
+}
+
+/**
+ * Level select: rows for every stage in stage order. The background shows
+ * the currently highlighted stage's own parallax layers as a live preview.
+ */
+export function renderLevelSelect(
+  ctx: CanvasRenderingContext2D,
+  flow: MenuFlow,
+  content: GameContent,
+  assets: AssetStore | undefined,
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  const levels = listLevels(content);
+  const selected = content.levels[flow.levelId] ?? levels[0] ?? null;
+
+  drawStageLayers(ctx, {
+    level: selected,
+    cameraX: menuCameraX(flow),
+    playfield: selected?.playfield ?? PLAYFIELD,
+    assets,
+  });
+  drawDimOverlay(ctx, 0.55);
+  drawTitle(ctx, 'SELECT STAGE', 24);
+
+  const rowHeight = 34;
+  const top = 40;
+  const barWidth = 272;
+  const barX = (VIRTUAL_WIDTH - barWidth) / 2;
+
+  levels.forEach((level, index) => {
+    const y = top + index * rowHeight;
+    const isSelected = level.id === flow.levelId;
+
+    ctx.fillStyle = isSelected ? 'rgba(242, 193, 46, 0.18)' : 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(barX, y, barWidth, rowHeight - 6);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeRect(barX + 0.5, y + 0.5, barWidth - 1, rowHeight - 7);
+
+    if (isSelected) {
+      const arrowX = barX - 12;
+      const arrowY = y + (rowHeight - 6) / 2;
+      ctx.fillStyle = '#35d07f';
+      ctx.beginPath();
+      ctx.moveTo(arrowX, arrowY - 4);
+      ctx.lineTo(arrowX + 6, arrowY);
+      ctx.lineTo(arrowX, arrowY + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.75)';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(truncate(level.displayName.toUpperCase(), 22), barX + 10, y + 12);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.font = '6px monospace';
+    ctx.fillText(truncate(level.description, 50), barX + 10, y + 22);
+
+    const heroes = availableCharactersFor(content, level.id).length;
+    ctx.fillStyle = '#35d07f';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${heroes} HERO${heroes === 1 ? '' : 'S'}`, barX + barWidth - 8, y + 12);
+    ctx.textAlign = 'left';
+  });
+
+  drawMenuHint(ctx, flow, 'Z: NEXT   C: BACK');
+}
+
+/**
+ * Hero select: the full roster as portrait cards. Characters not available
+ * for the selected level are dimmed with a LOCKED tag (and skipped by the
+ * menu flow); the selected hero gets a highlighted frame.
+ */
+export function renderHeroSelect(
+  ctx: CanvasRenderingContext2D,
+  flow: MenuFlow,
+  content: GameContent,
+  assets: AssetStore | undefined,
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  const level = content.levels[flow.levelId] ?? null;
+  const characters = listCharacters(content);
+
+  drawStageLayers(ctx, {
+    level,
+    cameraX: menuCameraX(flow),
+    playfield: level?.playfield ?? PLAYFIELD,
+    assets,
+  });
+  drawDimOverlay(ctx, 0.6);
+  drawTitle(ctx, 'SELECT HERO', 24);
+
+  const cellWidth = 76;
+  const totalWidth = cellWidth * characters.length;
+  const startX = (VIRTUAL_WIDTH - totalWidth) / 2;
+
+  characters.forEach((character, index) => {
+    const available = isCharacterAvailableForLevel(content, flow.levelId, character.id);
+    const isSelected = character.id === flow.characterId;
+    const x = startX + index * cellWidth;
+
+    ctx.save();
+    if (!available) {
+      ctx.globalAlpha = 0.35;
+    }
+
+    const boxX = x + (cellWidth - 56) / 2;
+    const boxY = 44;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.fillRect(boxX - 2, boxY - 2, 60, 60);
+
+    ctx.lineWidth = isSelected ? 2 : 1;
+    ctx.strokeStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.3)';
+    ctx.strokeRect(boxX + 0.5, boxY + 0.5, 59, 59);
+
+    drawCharacterPortrait(ctx, character, assets, boxX, boxY, 56);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isSelected ? '#f2c12e' : '#ffffff';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillText(truncate(character.displayName.toUpperCase(), 14), x + cellWidth / 2, 120);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.font = '6px monospace';
+    ctx.fillText(`HP ${character.maxHp}  SPD ${character.walkSpeedX}`, x + cellWidth / 2, 130);
+
+    if (!available) {
+      ctx.fillStyle = '#ff4d4d';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText('LOCKED', x + cellWidth / 2, 142);
+    }
+    ctx.restore();
+  });
+
+  ctx.textAlign = 'left';
+  drawMenuHint(ctx, flow, 'Z: FIGHT   C: BACK');
+}
+
+/**
+ * Draws a character into a square card: delivered portrait if present,
+ * else the idle sheet frame, else a palette silhouette.
+ */
+function drawCharacterPortrait(
+  ctx: CanvasRenderingContext2D,
+  character: CharacterDef,
+  assets: AssetStore | undefined,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const portrait = assets?.getImage(character.sprite.portraitUrl) ?? null;
+  if (portrait) {
+    ctx.drawImage(portrait, x, y, size, size);
+    return;
+  }
+
+  const sheet = assets?.getImage(character.sprite.sheetUrl) ?? null;
+  const animMap = getAnimationMap(character.sprite.animationMap);
+  if (sheet && animMap) {
+    const frame = resolveSpriteFrame(animMap, 'idle', 0);
+    const scale = size / character.sprite.frameWidth;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    drawSpriteFrame(
+      ctx,
+      sheet,
+      frame,
+      character.sprite,
+      character.sprite.anchorX,
+      character.sprite.anchorY,
+      1,
+    );
+    ctx.restore();
+    return;
+  }
+
+  const palette = character.fallbackPalette;
+  const cx = x + size / 2;
+  ctx.fillStyle = palette.skin;
+  ctx.fillRect(cx - 8, y + 6, 16, 14);
+  ctx.fillStyle = palette.torso;
+  ctx.fillRect(cx - 12, y + 20, 24, 18);
+  ctx.fillStyle = palette.legs;
+  ctx.fillRect(cx - 10, y + 38, 8, 14);
+  ctx.fillRect(cx + 2, y + 38, 8, 14);
+}

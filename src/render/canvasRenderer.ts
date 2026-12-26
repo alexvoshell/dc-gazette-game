@@ -60,16 +60,25 @@ function drawTiledLayer(
   }
 }
 
-function drawBackground(
+export interface StageLayersOptions {
+  level: LevelDef | null;
+  cameraX: number;
+  playfield: { minY: number; maxY: number };
+  assets?: AssetStore;
+}
+
+/**
+ * Draws a stage's parallax background (image layers when available,
+ * procedural palette fallback otherwise). Exported so menu screens can
+ * reuse stage art, e.g. the splash screen background.
+ */
+export function drawStageLayers(
   ctx: CanvasRenderingContext2D,
-  state: GameState,
-  level: LevelDef | null,
-  assets: AssetStore | undefined,
+  { level, cameraX, playfield, assets }: StageLayersOptions,
 ): void {
   const p = level?.fallbackPalette ?? DEFAULT_LEVEL_PALETTE;
-  const minY = state.playfield.minY;
-  const maxY = state.playfield.maxY;
-  const cameraX = state.cameraX;
+  const minY = playfield.minY;
+  const maxY = playfield.maxY;
 
   const skyImg = assets?.getImage(level?.layers.skyUrl) ?? null;
   if (skyImg) {
@@ -141,6 +150,20 @@ function drawBackground(
     ctx.fillStyle = p.foregroundCurb;
     ctx.fillRect(0, maxY + 2, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - maxY - 2);
   }
+}
+
+function drawBackground(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  level: LevelDef | null,
+  assets: AssetStore | undefined,
+): void {
+  drawStageLayers(ctx, {
+    level,
+    cameraX: state.cameraX,
+    playfield: state.playfield,
+    assets,
+  });
 }
 
 function drawShadow(ctx: CanvasRenderingContext2D, screenX: number, y: number, z: number): void {
