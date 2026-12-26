@@ -150,13 +150,19 @@ export function renderLevelSelect(
     playfield: selected?.playfield ?? PLAYFIELD,
     assets,
   });
-  drawDimOverlay(ctx, 0.55);
-  drawTitle(ctx, 'SELECT STAGE', 24);
+  // Keep the list on the left so the selected stage remains visible on the right.
+  const panelWidth = 176;
+  ctx.fillStyle = 'rgba(12, 15, 25, 0.94)';
+  ctx.fillRect(0, 0, panelWidth, VIRTUAL_HEIGHT);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('SELECT STAGE', 12, 22);
 
   const rowHeight = 34;
-  const top = 40;
-  const barWidth = 272;
-  const barX = (VIRTUAL_WIDTH - barWidth) / 2;
+  const top = 32;
+  const barWidth = 152;
+  const barX = 16;
 
   levels.forEach((level, index) => {
     const y = top + index * rowHeight;
@@ -183,21 +189,23 @@ export function renderLevelSelect(
 
     ctx.fillStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.75)';
     ctx.font = 'bold 8px monospace';
-    ctx.fillText(truncate(level.displayName.toUpperCase(), 22), barX + 10, y + 12);
+    ctx.fillText(truncate(level.displayName.toUpperCase(), 27), barX + 6, y + 11);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
     ctx.font = '6px monospace';
-    ctx.fillText(truncate(level.description, 50), barX + 10, y + 22);
-
-    const heroes = availableCharactersFor(content, level.id).length;
-    ctx.fillStyle = '#35d07f';
-    ctx.font = 'bold 6px monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${heroes} HERO${heroes === 1 ? '' : 'S'}`, barX + barWidth - 8, y + 12);
-    ctx.textAlign = 'left';
+    ctx.fillText(truncate(level.description, 37), barX + 6, y + 22);
   });
 
-  drawMenuHint(ctx, flow, 'Z: NEXT   C: BACK');
+  ctx.fillStyle = 'rgba(12, 15, 25, 0.8)';
+  ctx.fillRect(panelWidth + 6, 6, 82, 14);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 6px monospace';
+  ctx.fillText('STAGE PREVIEW', panelWidth + 12, 15);
+  if (isBlinkOn(flow)) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.font = 'bold 6px monospace';
+    ctx.fillText('Z: NEXT   C: BACK', 16, VIRTUAL_HEIGHT - 9);
+  }
 }
 
 /**

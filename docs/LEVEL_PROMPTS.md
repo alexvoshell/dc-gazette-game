@@ -92,7 +92,7 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 
 ### `stage-03-maduro-compound` — Stage 3: Maduro Compound
 
-- **Assets:** Delivered `sky.png`, `far.png`, `mid.png`, and `ground.png` in `public/assets/stages/stage-03-maduro-compound/`. The layers show a rainy mountain skyline, compound buildings, the perimeter gate, and the wet roadway.
+- **Assets:** Delivered `sky.png`, `far.png`, `mid.png`, and `ground.png` in `public/assets/stages/stage-03-maduro-compound/`. The layers show a rainy mountain skyline, compound buildings, the perimeter gate, and the wet roadway. The ground uses the dedicated street painting, cropped to remove the wall above the sidewalk and tiled horizontally. To replace only the street, run `python3 scripts/build_maduro_layers.py --ground path/to/street.png --out-dir public/assets/stages/stage-03-maduro-compound`.
 - **Mood:** Rainy night with a dark mountain skyline, fortified buildings and a reflective roadway.
 - **Roster:** Commando is the only selectable hero. Use the Night Market enemy pool, which omits Brawler and Sprinter, with wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy of the current track at `public/assets/stages/stage-03-maduro-compound/music.mp3`, starting at five seconds. Replace this file when the Compound song is ready.

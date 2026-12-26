@@ -26,6 +26,12 @@ When asked to pull another developer's changes and put ours on top, preserve the
 4. If the intended behaviors genuinely conflict and cannot both work, explain the tradeoff and ask for a decision. Otherwise resolve routine conflicts and continue.
 5. Verify both features with the full check suite and focused tests for their interaction. Review the final diff and report any intentional compromises. Do not force-push or discard work without explicit authorization.
 
+## Keeping the Repository Ready
+
+Keep changes focused and the working tree clean as work progresses. Review `git status` and the diff at natural stopping points, update affected documentation, and run the full checks after meaningful changes. Aim to leave a coherent, verified set of changes ready to commit whenever possible. Commit when requested or authorized.
+
+When actively debugging with other developers, humans, or agents, preserve the shared working state and coordinate before committing. Leave necessary work in progress intact, explain what remains, and return to a clean, verified state when the investigation permits.
+
 ## Verification Commands
 
 Run after meaningful code changes and complete it before every commit:

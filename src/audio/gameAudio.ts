@@ -3,6 +3,7 @@ export class GameAudio {
   private readonly context: AudioContext | null;
   private readonly musicGain: GainNode | null;
   private readonly effectGain: GainNode | null;
+  private readonly healthGain: GainNode | null;
   private musicUrl: string | undefined;
   private musicBuffer: AudioBuffer | null = null;
   private punchBuffer: AudioBuffer | null = null;
@@ -41,6 +42,9 @@ export class GameAudio {
       this.effectGain = context.createGain();
       this.effectGain.gain.value = 0.3;
       this.effectGain.connect(output);
+      this.healthGain = context.createGain();
+      this.healthGain.gain.value = 0.75;
+      this.healthGain.connect(output);
       void this.load('/assets/audio/punch-impact.wav').then((buffer) => {
         this.punchBuffer = buffer;
       });
@@ -53,6 +57,7 @@ export class GameAudio {
     } else {
       this.musicGain = null;
       this.effectGain = null;
+      this.healthGain = null;
     }
 
     button.addEventListener('click', () => {
@@ -118,19 +123,22 @@ export class GameAudio {
   }
 
   playHealthPickup(): void {
-    this.playEffect(this.healthPickupBuffer);
+    this.playEffect(this.healthPickupBuffer, undefined, this.healthGain);
   }
 
-  private playEffect(buffer: AudioBuffer | null, duration?: number): void {
+  private playEffect(
+    buffer: AudioBuffer | null,
+    duration?: number,
+    gain: GainNode | null = this.effectGain,
+  ): void {
     const context = this.context;
-    if (!this.active || !context || context.state !== 'running' || !buffer || !this.effectGain)
-      return;
+    if (!this.active || !context || context.state !== 'running' || !buffer || !gain) return;
     const source = context.createBufferSource();
     source.buffer = buffer;
     if (duration !== undefined && duration > 0) {
       source.playbackRate.value = buffer.duration / duration;
     }
-    source.connect(this.effectGain);
+    source.connect(gain);
     source.onended = () => source.disconnect();
     source.start();
   }

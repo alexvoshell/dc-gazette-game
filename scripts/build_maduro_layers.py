@@ -35,16 +35,21 @@ def prepare(source, target, top, bottom, band_height, canvas_height, keyed, thre
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for layer in ("sky", "far", "mid", "ground", "out-dir"):
-        parser.add_argument(f"--{layer}", required=True)
+    for layer in ("sky", "far", "mid", "ground"):
+        parser.add_argument(f"--{layer}")
+    parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
+    if not any((args.sky, args.far, args.mid, args.ground)):
+        parser.error("provide at least one layer image")
     os.makedirs(args.out_dir, exist_ok=True)
     for name, top, bottom, band_height, canvas_height, keyed in (
         ("sky", 0.015, 0.985, 132, 132, False),
         ("far", 0, 0.86, 76, 132, True),
         ("mid", 0.43, 0.86, 44, 132, True),
-        ("ground", 0.75, 1, 100, 100, True),
+        ("ground", 0.04, 1, 100, 100, False),
     ):
+        if not getattr(args, name):
+            continue
         prepare(
             getattr(args, name), os.path.join(args.out_dir, f"{name}.png"),
             top, bottom, band_height, canvas_height, keyed, 180 if name == "ground" else 220,
