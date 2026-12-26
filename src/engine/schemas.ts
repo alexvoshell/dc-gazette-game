@@ -122,6 +122,12 @@ export interface LevelDef {
     y: number;
   };
   spawns: EnemySpawnDef[];
+  /**
+   * Character IDs playable in this level. When omitted, every character in
+   * the game is available. When present, the list must be non-empty and must
+   * reference known characters (validated in tests/content).
+   */
+  availableCharacterIds?: readonly string[];
   layers: StageLayersSpec;
   fallbackPalette: LevelPalette;
 }

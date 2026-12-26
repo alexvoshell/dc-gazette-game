@@ -35,3 +35,28 @@ export function listEnemies(content: GameContent): EnemyDef[] {
 export function listLevels(content: GameContent): LevelDef[] {
   return content.stageOrder.map((id) => getLevelDef(content, id));
 }
+
+/**
+ * Whether a character can be played in a level. Levels without an
+ * `availableCharacterIds` whitelist allow every character in the game.
+ */
+export function isCharacterAvailableForLevel(
+  content: GameContent,
+  levelId: string,
+  characterId: string,
+): boolean {
+  const level = content.levels[levelId];
+  if (!level) return false;
+  if (!level.availableCharacterIds) return true;
+  return level.availableCharacterIds.includes(characterId);
+}
+
+/**
+ * Characters playable in a level, in registry order. May be empty for
+ * invalid content (an empty whitelist); content tests prevent that.
+ */
+export function availableCharactersFor(content: GameContent, levelId: string): CharacterDef[] {
+  return listCharacters(content).filter((character) =>
+    isCharacterAvailableForLevel(content, levelId, character.id),
+  );
+}

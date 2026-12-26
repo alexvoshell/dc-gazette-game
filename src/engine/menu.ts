@@ -1,0 +1,161 @@
+import type { GameContent } from './schemas';
+import type { InputFrame } from './types';
+import { availableCharactersFor, listLevels } from './registry';
+
+/**
+ * Headless pre-game menu flow. The reducer is pure and deterministic:
+ * it only reads the current flow, the incoming input frame, and the
+ * content registry. The app layer (src/main.ts) calls it once per
+ * fixed timestep while a menu screen is active and reacts to the
+ * returned `start` request to build a gameplay `GameState`.
+ *
+ * Screen graph:
+ *
+ *   splash -> levelSelect -> heroSelect -> (start)
+ *      ^          ^              |
+ *      +---(back)--+---(back)----+
+ */
+
+export type MenuScreen = 'splash' | 'levelSelect' | 'heroSelect';
+
+export interface MenuFlow {
+  screen: MenuScreen;
+  /** Fixed steps advanced so far; drives deterministic render effects (blink, drift). */
+  tick: number;
+  /** Currently selected level ID (stable across heroSelect). */
+  levelId: string;
+  /** Currently selected character ID; always available for `levelId`. */
+  characterId: string;
+  /** Previous frame's moveY for rising-edge navigation. */
+  prevMoveY: number;
+}
+
+/** Set on the frame the player confirms heroSelect. */
+export interface MenuStartRequest {
+  characterId: string;
+  levelId: string;
+}
+
+export interface AdvanceMenuResult {
+  flow: MenuFlow;
+  start?: MenuStartRequest;
+}
+
+/**
+ * Hero selected when a level is confirmed: the game-wide default if it is
+ * available for the level, otherwise the first available character in
+ * registry order, otherwise the game-wide default (invalid content guard).
+ */
+export function defaultHeroForLevel(content: GameContent, levelId: string): string {
+  const available = availableCharactersFor(content, levelId);
+  if (available.some((character) => character.id === content.defaultCharacterId)) {
+    return content.defaultCharacterId;
+  }
+  return available[0]?.id ?? content.defaultCharacterId;
+}
+
+/** Item at a wrap-around index (handles negatives); undefined for empty lists. */
+function atWrapped<T>(items: readonly T[], index: number): T | undefined {
+  if (items.length === 0) return undefined;
+  const length = items.length;
+  return items[((index % length) + length) % length];
+}
+
+export function createMenuFlow(content: GameContent): MenuFlow {
+  const levels = listLevels(content);
+  const levelId = levels[0]?.id ?? content.defaultLevelId;
+  return {
+    screen: 'splash',
+    tick: 0,
+    levelId,
+    characterId: defaultHeroForLevel(content, levelId),
+    prevMoveY: 0,
+  };
+}
+
+/**
+ * Advances the menu flow by one fixed step.
+ *
+ * Controls (via InputFrame):
+ * - confirm: attackPressed OR jumpPressed (Z/J/X/Space/Enter)
+ * - back: specialPressed (C/L)
+ * - navigate: rising edges of moveY (arrows/WASD), wrapping around
+ */
+export function advanceMenuFlow(
+  flow: MenuFlow,
+  input: InputFrame,
+  content: GameContent,
+): AdvanceMenuResult {
+  const tick = flow.tick + 1;
+  const levels = listLevels(content);
+
+  const downPressed = input.moveY > 0 && flow.prevMoveY <= 0;
+  const upPressed = input.moveY < 0 && flow.prevMoveY >= 0;
+  const confirmPressed = input.attackPressed || input.jumpPressed;
+  const backPressed = input.specialPressed;
+
+  let screen = flow.screen;
+  let levelId = flow.levelId;
+  let characterId = flow.characterId;
+  let start: MenuStartRequest | undefined;
+
+  if (screen === 'splash') {
+    if (confirmPressed) {
+      screen = 'levelSelect';
+    }
+  } else if (screen === 'levelSelect') {
+    if (levels.length > 1) {
+      const index = Math.max(
+        0,
+        levels.findIndex((level) => level.id === levelId),
+      );
+      if (upPressed) {
+        const target = atWrapped(levels, index - 1);
+        if (target) levelId = target.id;
+      } else if (downPressed) {
+        const target = atWrapped(levels, index + 1);
+        if (target) levelId = target.id;
+      }
+    }
+
+    if (backPressed) {
+      screen = 'splash';
+    } else if (confirmPressed) {
+      screen = 'heroSelect';
+      characterId = defaultHeroForLevel(content, levelId);
+    }
+  } else {
+    const available = availableCharactersFor(content, levelId);
+    if (available.length > 1) {
+      const index = Math.max(
+        0,
+        available.findIndex((character) => character.id === characterId),
+      );
+      if (upPressed) {
+        const target = atWrapped(available, index - 1);
+        if (target) characterId = target.id;
+      } else if (downPressed) {
+        const target = atWrapped(available, index + 1);
+        if (target) characterId = target.id;
+      }
+    }
+
+    if (backPressed) {
+      screen = 'levelSelect';
+    } else if (confirmPressed && available.some((character) => character.id === characterId)) {
+      start = { characterId, levelId };
+    }
+  }
+
+  return {
+    flow: {
+      ...flow,
+      tick,
+      screen,
+      levelId,
+      characterId,
+      prevMoveY: input.moveY,
+    },
+    start,
+  };
+}

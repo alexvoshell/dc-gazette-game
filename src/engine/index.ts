@@ -2,6 +2,7 @@ export * from './combat';
 export * from './constants';
 export * from './input';
 export * from './loop';
+export * from './menu';
 export * from './registry';
 export * from './schemas';
 export * from './simulation';

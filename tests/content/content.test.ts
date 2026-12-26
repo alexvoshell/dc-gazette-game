@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_CONTENT } from '../../src/content';
 import {
+  availableCharactersFor,
   getCharacterDef,
   getEnemyDef,
   getLevelDef,
@@ -76,6 +77,21 @@ describe('content registry integrity', () => {
         expect(spawn.y).toBeGreaterThanOrEqual(level.playfield.minY);
         expect(spawn.y).toBeLessThanOrEqual(level.playfield.maxY);
       }
+    }
+  });
+
+  it('validates level character whitelists reference known characters with at least one hero', () => {
+    const characterIds = Object.keys(GAME_CONTENT.characters);
+
+    for (const level of listLevels(GAME_CONTENT)) {
+      if (level.availableCharacterIds) {
+        expect(level.availableCharacterIds.length).toBeGreaterThan(0);
+        for (const id of level.availableCharacterIds) {
+          expect(characterIds).toContain(id);
+        }
+      }
+
+      expect(availableCharactersFor(GAME_CONTENT, level.id).length).toBeGreaterThan(0);
     }
   });
 
