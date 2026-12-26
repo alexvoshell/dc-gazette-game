@@ -14,6 +14,7 @@ import {
   STAGE_WIDTH,
   VIRTUAL_WIDTH,
 } from './constants';
+import { getHealthCrateBox, HEALTH_CRATE_HITS, hitHealthCrate } from './healthCrates';
 import { getCharacterDef, getEnemyDef, getLevelDef } from './registry';
 import type { CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
 import type { Enemy, GameState, InputFrame, Player } from './types';
@@ -234,10 +235,25 @@ export function createGameState(
     shakeIntensity: 0,
     player: createPlayer(character, level.playerStart.x, level.playerStart.y),
     enemies: [],
+    healthCrates: [],
   };
 
+  spawnHealthCrates(state, level, 0);
   state.enemies = createWaveEnemies(state, level, content, 0);
   return state;
+}
+
+function spawnHealthCrates(state: GameState, level: LevelDef, completedWaves: number): void {
+  for (const crate of level.healthCrates ?? []) {
+    if (crate.afterWave !== completedWaves) continue;
+    state.healthCrates.push({
+      id: crate.id,
+      x: clamp(state.player.x + crate.offsetX, state.playfield.minX, state.playfield.maxX),
+      y: clamp(crate.y, state.playfield.minY, state.playfield.maxY),
+      hitsRemaining: HEALTH_CRATE_HITS,
+      revealTimer: 0,
+    });
+  }
 }
 
 function nextRandom(state: GameState): number {
@@ -472,6 +488,12 @@ function resolveCombat(
 
   const playerAttackBox = getPlayerAttackBox(player, playerDef.body, playerDef.primaryAttack);
   if (playerAttackBox && !player.attackHasHit) {
+    const crate = state.healthCrates
+      .filter(
+        (item) =>
+          item.hitsRemaining > 0 && boxesOverlap2D5(playerAttackBox, getHealthCrateBox(item)),
+      )
+      .sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
     const targets =
       playerDef.primaryAttack.targeting === 'first-in-line'
         ? enemies
@@ -482,6 +504,7 @@ function resolveCombat(
       if (enemy.state === 'defeated') continue;
       const enemyDef = resolveEnemy(content, enemy.kind);
       if (boxesOverlap2D5(playerAttackBox, getEnemyHurtBox(enemy, enemyDef.body))) {
+        if (crate && Math.abs(crate.x - player.x) < Math.abs(enemy.x - player.x)) break;
         enemy.hp = Math.max(0, enemy.hp - playerDef.primaryAttack.damage);
         enemy.attackHasHit = false;
         enemy.stateTimer = 0;
@@ -501,10 +524,13 @@ function resolveCombat(
         break;
       }
     }
-  }
-
-  if (player.state === 'defeated' || player.invulnTimer > 0) {
-    return;
+    if (crate && !player.attackHasHit) {
+      hitHealthCrate(crate, player);
+      player.attackHasHit = true;
+      state.combatHitCount += 1;
+      state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
+      triggerShake(state, COMBAT_FEEL.hitShakeIntensity);
+    }
   }
 
   const playerHurtBox = getPlayerHurtBox(player, playerDef.body);
@@ -512,7 +538,12 @@ function resolveCombat(
     if (enemy.state === 'defeated' || enemy.attackHasHit) continue;
     const enemyDef = resolveEnemy(content, enemy.kind);
     const attackBox = getEnemyAttackBox(enemy, enemyDef.body, enemyDef.primaryAttack);
-    if (attackBox && boxesOverlap2D5(attackBox, playerHurtBox)) {
+    if (
+      attackBox &&
+      player.state !== 'defeated' &&
+      player.invulnTimer <= 0 &&
+      boxesOverlap2D5(attackBox, playerHurtBox)
+    ) {
       player.hp = Math.max(0, player.hp - enemyDef.primaryAttack.damage);
       player.stateTimer = 0;
       player.invulnTimer = playerDef.invulnDuration;
@@ -523,7 +554,19 @@ function resolveCombat(
       state.combatHitCount += 1;
       state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
       triggerShake(state, COMBAT_FEEL.hitShakeIntensity);
-      break;
+      continue;
+    }
+    if (attackBox) {
+      const crate = state.healthCrates.find(
+        (item) => item.hitsRemaining > 0 && boxesOverlap2D5(attackBox, getHealthCrateBox(item)),
+      );
+      if (crate) {
+        hitHealthCrate(crate, enemy);
+        enemy.attackHasHit = true;
+        state.combatHitCount += 1;
+        state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
+        triggerShake(state, COMBAT_FEEL.hitShakeIntensity);
+      }
     }
   }
 }
@@ -561,9 +604,9 @@ function advanceWaveIfCleared(state: GameState, content: GameContent | undefined
 
   state.waveIndex = nextWaveIndex;
   state.awaitingWaveAdvance = false;
-  state.enemies.push(
-    ...createWaveEnemies(state, resolveLevel(content, state.levelId), content, nextWaveIndex),
-  );
+  const level = resolveLevel(content, state.levelId);
+  spawnHealthCrates(state, level, nextWaveIndex);
+  state.enemies.push(...createWaveEnemies(state, level, content, nextWaveIndex));
 }
 
 export function stepSimulation(
@@ -582,6 +625,9 @@ export function stepSimulation(
 
   state.tick += 1;
   state.elapsed += dt;
+  for (const crate of state.healthCrates) {
+    crate.revealTimer = Math.max(0, crate.revealTimer - dt);
+  }
 
   if (state.shakeTimer > 0) {
     state.shakeTimer = Math.max(0, state.shakeTimer - dt);

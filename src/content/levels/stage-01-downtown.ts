@@ -9,6 +9,10 @@ export const stage01Downtown: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
+  healthCrates: [
+    { id: 'downtown-crate-1', afterWave: 2, offsetX: 48, y: 186 },
+    { id: 'downtown-crate-2', afterWave: 3, offsetX: 48, y: 158 },
+  ],
   enemyPool: Object.keys(ENEMY_REGISTRY),
   waveSizes: [2, 2, 2, 2],
   layers: {

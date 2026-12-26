@@ -116,6 +116,8 @@ export interface LevelDef {
     x: number;
     y: number;
   };
+  /** Crates appear near the player after the specified number of waves. */
+  healthCrates?: readonly { id: string; afterWave: number; offsetX: number; y: number }[];
   /** Enemy IDs selected randomly for each wave. */
   enemyPool: readonly string[];
   /** Number of enemies in each wave. */

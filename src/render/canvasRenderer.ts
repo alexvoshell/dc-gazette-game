@@ -13,7 +13,8 @@ import type {
   LevelDef,
   LevelPalette,
 } from '../engine/schemas';
-import type { Box2D5, Enemy, GameState, Player } from '../engine/types';
+import type { Box2D5, Enemy, GameState, HealthCrate, Player } from '../engine/types';
+import { HEALTH_CRATE_HITS, HEALTH_CRATE_REVEAL_SECONDS } from '../engine/healthCrates';
 import { getAnimationMap } from './animationMaps';
 import type { AssetStore } from './assetLoader';
 import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
@@ -25,7 +26,47 @@ export interface RenderOptions {
 }
 
 type RenderActor =
-  { kind: 'player'; y: number; data: Player } | { kind: 'enemy'; y: number; data: Enemy };
+  | { kind: 'player'; y: number; data: Player }
+  | { kind: 'enemy'; y: number; data: Enemy }
+  | { kind: 'crate'; y: number; data: HealthCrate };
+
+function drawHealthCrate(
+  ctx: CanvasRenderingContext2D,
+  crate: HealthCrate,
+  cameraX: number,
+  assets: AssetStore | undefined,
+): void {
+  const x = Math.round(crate.x - cameraX);
+  const y = Math.round(crate.y);
+  const pose =
+    crate.hitsRemaining === 0
+      ? 'broken'
+      : crate.hitsRemaining < HEALTH_CRATE_HITS
+        ? 'damaged'
+        : 'intact';
+  const image = assets?.getImage(`/assets/sprites/props/health-crate/${pose}.png`);
+  if (image) {
+    ctx.drawImage(image, x - 24, y - 38);
+  } else if (crate.hitsRemaining > 0) {
+    ctx.fillStyle = '#765036';
+    ctx.fillRect(x - 15, y - 25, 30, 25);
+    ctx.strokeStyle = '#382719';
+    ctx.strokeRect(x - 15, y - 25, 30, 25);
+  }
+
+  if (crate.revealTimer > 0) {
+    // The item is credited to the breaking actor immediately.
+    const kitY = y - 18 - Math.round((HEALTH_CRATE_REVEAL_SECONDS - crate.revealTimer) * 5);
+    ctx.fillStyle = '#34343b';
+    ctx.fillRect(x - 5, kitY, 10, 12);
+    ctx.fillStyle = '#72d889';
+    ctx.fillRect(x - 4, kitY + 3, 8, 8);
+    ctx.fillStyle = '#c4f4bc';
+    ctx.fillRect(x - 3, kitY + 4, 2, 5);
+    ctx.fillStyle = '#a8b5a9';
+    ctx.fillRect(x - 3, kitY - 2, 6, 3);
+  }
+}
 
 const DEFAULT_LEVEL_PALETTE: LevelPalette = {
   skyTop: '#1c1842',
@@ -474,6 +515,7 @@ export function renderGame(
   const actors: RenderActor[] = [
     { kind: 'player', y: state.player.y, data: state.player },
     ...state.enemies.map((enemy) => ({ kind: 'enemy' as const, y: enemy.y, data: enemy })),
+    ...state.healthCrates.map((crate) => ({ kind: 'crate' as const, y: crate.y, data: crate })),
   ];
 
   actors.sort((a, b) => a.y - b.y);
@@ -481,9 +523,11 @@ export function renderGame(
   for (const actor of actors) {
     if (actor.kind === 'player') {
       drawPlayer(ctx, actor.data, state.cameraX, playerDef, assets);
-    } else {
+    } else if (actor.kind === 'enemy') {
       const enemyDef = content ? getEnemyDef(content, actor.data.kind) : null;
       drawEnemy(ctx, actor.data, state.cameraX, enemyDef, assets);
+    } else {
+      drawHealthCrate(ctx, actor.data, state.cameraX, assets);
     }
   }
 

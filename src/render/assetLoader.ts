@@ -56,6 +56,11 @@ export class BrowserAssetLoader implements AssetStore {
       this.preload(level.layers.farUrl);
       this.preload(level.layers.midUrl);
       this.preload(level.layers.groundUrl);
+      if (level.healthCrates?.length) {
+        for (const pose of ['intact', 'damaged', 'broken']) {
+          this.preload(`/assets/sprites/props/health-crate/${pose}.png`);
+        }
+      }
     }
   }
 }

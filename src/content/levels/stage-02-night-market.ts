@@ -9,6 +9,10 @@ export const stage02NightMarket: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
+  healthCrates: [
+    { id: 'market-crate-1', afterWave: 2, offsetX: 48, y: 158 },
+    { id: 'market-crate-2', afterWave: 3, offsetX: 48, y: 190 },
+  ],
   enemyPool: Object.keys(ENEMY_REGISTRY),
   waveSizes: [1, 2, 3, 3],
   layers: {

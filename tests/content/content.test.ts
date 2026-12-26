@@ -57,7 +57,7 @@ describe('content registry integrity', () => {
     }
   });
 
-  it('validates every level has in-bounds playerStart, unique spawn IDs, and known enemies', () => {
+  it('validates level bounds, enemy pools, waves, and crate schedules', () => {
     for (const level of listLevels(GAME_CONTENT)) {
       expect(level.stageWidth).toBeGreaterThan(0);
       expect(level.playfield.minX).toBeLessThan(level.playfield.maxX);
@@ -75,6 +75,16 @@ describe('content registry integrity', () => {
       for (const waveSize of level.waveSizes) {
         expect(Number.isInteger(waveSize)).toBe(true);
         expect(waveSize).toBeGreaterThan(0);
+      }
+      const crates = level.healthCrates ?? [];
+      expect(new Set(crates.map((crate) => crate.id)).size).toBe(crates.length);
+      for (const crate of crates) {
+        expect(Number.isInteger(crate.afterWave)).toBe(true);
+        expect(crate.afterWave).toBeGreaterThanOrEqual(0);
+        expect(crate.afterWave).toBeLessThan(level.waveSizes.length);
+        expect(Number.isFinite(crate.offsetX)).toBe(true);
+        expect(crate.y).toBeGreaterThanOrEqual(level.playfield.minY);
+        expect(crate.y).toBeLessThanOrEqual(level.playfield.maxY);
       }
     }
   });

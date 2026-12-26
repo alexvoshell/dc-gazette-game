@@ -51,6 +51,14 @@ export interface Enemy {
   animTime: number;
 }
 
+export interface HealthCrate {
+  id: string;
+  x: number;
+  y: number;
+  hitsRemaining: number;
+  revealTimer: number;
+}
+
 export interface RawInput {
   moveX: number;
   moveY: number;
@@ -94,4 +102,5 @@ export interface GameState {
   shakeIntensity: number;
   player: Player;
   enemies: Enemy[];
+  healthCrates: HealthCrate[];
 }

@@ -9,7 +9,8 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 1. Scroll along a 2.5D street stage from left to right.
 2. Fight waves of enemies using positioning (X/Y lane alignment), jumping (Z height), and primary attacks. Commando’s magic wave hits the first eligible enemy ahead within range.
 3. Defeat each enemy wave, move forward to bring on the next wave, and choose a hero for the next stage after victory. Stages loop after the final win.
-4. Rack up score and survive with limited HP (and future lives/continues/pickups).
+4. Break health crates in two hits to restore up to 35 HP to the actor who breaks them.
+5. Rack up score and survive with limited HP (and future lives/continues).
 
 ## Coordinate Feel & Arcade Juice
 

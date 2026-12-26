@@ -35,7 +35,8 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 
 ### Shared Extras (Future Milestones)
 
-- `public/assets/sprites/props/` — Destructible street props (trash cans, crates, newsstands) & pickups
+- `public/assets/sprites/props/health-crate/` — Delivered `intact.png`, `damaged.png`, `broken.png` at 48×40 with ground anchor (24, 38).
+- `public/assets/sprites/props/` — Other destructible street props and pickups
 - `public/assets/sprites/ui/` — Flashing `"GO!"` arrow, HUD icons, title logo
 
 ## How to Preview Your Art Live

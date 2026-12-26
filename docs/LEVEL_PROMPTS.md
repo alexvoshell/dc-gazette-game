@@ -51,6 +51,8 @@ Replace **`[THEME]`** with the stage brief below (or a new stage idea).
 
 ## Props & Pickups (`public/assets/sprites/props/`)
 
+Both stages contain two health crates, appearing after waves two and three. Each takes two hits and restores up to 35 HP to the actor who breaks it. The delivered crate poses live in `public/assets/sprites/props/health-crate/`.
+
 Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no baked ground shadow:
 
 ### Destructible Prop
