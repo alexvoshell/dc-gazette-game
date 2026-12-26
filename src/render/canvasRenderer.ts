@@ -324,6 +324,27 @@ function drawBoxOverlay(
   ctx.strokeRect(left + 0.5, top + 0.5, box.width, box.height);
 }
 
+function drawEnemyTypeLabel(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  name: string,
+  cameraX: number,
+): void {
+  const x = Math.round(enemy.x - cameraX);
+  const y = Math.round(enemy.y - enemy.z + 9);
+
+  ctx.save();
+  ctx.font = 'bold 6px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const width = ctx.measureText(name).width;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+  ctx.fillRect(x - width / 2 - 2, y - 4, width + 4, 8);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(name, x, y);
+  ctx.restore();
+}
+
 function drawHud(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -431,6 +452,7 @@ export function renderGame(
       drawBoxOverlay(ctx, getEnemyHurtBox(enemy, enemyDef?.body), state.cameraX, '#ff595e');
       const eAtk = getEnemyAttackBox(enemy, enemyDef?.body, enemyDef?.primaryAttack);
       if (eAtk) drawBoxOverlay(ctx, eAtk, state.cameraX, '#ff9f1c');
+      drawEnemyTypeLabel(ctx, enemy, enemyDef?.displayName ?? enemy.kind, state.cameraX);
     }
   }
 
