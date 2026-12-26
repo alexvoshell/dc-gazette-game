@@ -93,3 +93,7 @@ tests/
   render/        Pure sprite-frame indexing tests
 docs/            Design, architecture, contributor, and artist handoff documentation
 ```
+
+## License
+
+The project is available under the [MIT License](LICENSE). Third-party names, artwork, and other material remain subject to their respective rights.

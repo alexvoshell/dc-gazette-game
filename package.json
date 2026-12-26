@@ -2,6 +2,7 @@
   "name": "dc-gazette-game",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Early-90s arcade belt-scroller web game with a headless, unit-tested 2.5D TypeScript engine.",
   "type": "module",
   "engines": {
