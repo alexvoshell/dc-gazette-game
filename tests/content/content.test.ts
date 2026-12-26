@@ -130,9 +130,10 @@ describe('content registry integrity', () => {
       new Set(
         listEnemies(GAME_CONTENT)
           .map((enemy) => enemy.id)
-          .filter((id) => id !== 'sprinter'),
+          .filter((id) => id !== 'brawler' && id !== 'sprinter'),
       ),
     );
+    expect(nightMarket.enemyPool).not.toContain('brawler');
     expect(nightMarket.enemyPool).not.toContain('sprinter');
     expect(nightMarket?.waveSizes).toEqual([1, 2, 3, 3]);
     expect(compound.displayName).toBe('Stage 3: Maduro Compound');
@@ -149,6 +150,7 @@ describe('content registry integrity', () => {
     expect(compound.layers.midUrl).toBeNull();
     expect(compound.layers.groundUrl).toBe(nightMarket.layers.groundUrl);
     expect(compound.enemyPool).toEqual(nightMarket.enemyPool);
+    expect(compound.enemyPool).not.toContain('brawler');
     expect(compound.enemyPool).not.toContain('sprinter');
     expect(compound.waveSizes).toEqual([2, 3, 4, 4]);
   });
