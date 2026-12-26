@@ -9,12 +9,15 @@ public/assets/
     punch-impact.wav    trimmed combat impact effect
     commando-attack.wav Commando magic-wave attack effect (0.4 seconds)
     health-pickup.wav   supplied health sound at 1.5× speed
+  cutscenes/
+    night-market-complete.mp4  Night Market completion video
   sprites/
     characters/
       lars/             sheet.png (64x64 grid, delivered), portrait.png (64x64)
       commando/         sheet.png (64x64 grid), portrait.png (64x64, magic-box poses)
       street-hero/      sheet.png (64x64 grid), portrait.png (32x32)
     enemies/
+      guard-commander/  sheet.png (64x64 grid), portrait.png (64x64)
       maduro-guard/     sheet.png (64x64 grid), portrait.png (64x64)
       brawler/          sheet.png (64x64 grid)
       sprinter/         sheet.png (64x64 grid)

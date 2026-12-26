@@ -13,19 +13,20 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 
 ### Characters & Enemies
 
-| ID             | Role                     | Required Files                                                                                                          | Status                                           |
-| -------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `lars`         | Playable default hero    | `public/assets/sprites/characters/lars/sheet.png`<br>`public/assets/sprites/characters/lars/portrait.png`               | **Delivered** (MVP sheet; dedicated punch pose)  |
-| `street-hero`  | Playable starter hero    | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png` | Needed (fallback active)                         |
-| `brawler`      | Standard melee enemy     | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active)                         |
-| `sprinter`     | Fast flanker enemy       | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active)                         |
-| `street-tough` | Heavy neighborhood grunt | `public/assets/sprites/enemies/street-tough/sheet.png`<br>`public/assets/sprites/enemies/street-tough/portrait.png`     | **Delivered** (MVP sheet; Night Market spawn)    |
-| `gang-banger`  | Mobile melee fighter     | `public/assets/sprites/enemies/gang-banger/sheet.png`<br>`public/assets/sprites/enemies/gang-banger/portrait.png`       | **Delivered** (MVP sheet; Night Market spawn)    |
-| `rudo`         | Agile kick fighter       | `public/assets/sprites/enemies/rudo/sheet.png`<br>`public/assets/sprites/enemies/rudo/portrait.png`                     | **Delivered** (MVP sheet; Night Market spawn)    |
-| `gordo`        | Heavy kick fighter       | `public/assets/sprites/enemies/gordo/sheet.png`<br>`public/assets/sprites/enemies/gordo/portrait.png`                   | **Delivered** (MVP sheet; Night Market spawn)    |
-| `maduro-guard` | Compound guard           | `public/assets/sprites/enemies/maduro-guard/sheet.png`<br>`public/assets/sprites/enemies/maduro-guard/portrait.png`     | **Delivered** (MVP sheet; Maduro stages)         |
-| `jeva`         | Mobile melee fighter     | `public/assets/sprites/enemies/jeva/sheet.png`<br>`public/assets/sprites/enemies/jeva/portrait.png`                     | **Delivered** (MVP sheet; Night Market spawn)    |
-| `commando`     | Magic-wave hero          | `public/assets/sprites/characters/commando/sheet.png`<br>`public/assets/sprites/characters/commando/portrait.png`       | **Delivered** (MVP sheet; magic-box attack pose) |
+| ID                | Role                     | Required Files                                                                                                            | Status                                           |
+| ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `lars`            | Playable default hero    | `public/assets/sprites/characters/lars/sheet.png`<br>`public/assets/sprites/characters/lars/portrait.png`                 | **Delivered** (MVP sheet; dedicated punch pose)  |
+| `street-hero`     | Playable starter hero    | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png`   | Needed (fallback active)                         |
+| `brawler`         | Standard melee enemy     | `public/assets/sprites/enemies/brawler/sheet.png`                                                                         | Needed (fallback active)                         |
+| `sprinter`        | Fast flanker enemy       | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                        | Needed (fallback active)                         |
+| `street-tough`    | Heavy neighborhood grunt | `public/assets/sprites/enemies/street-tough/sheet.png`<br>`public/assets/sprites/enemies/street-tough/portrait.png`       | **Delivered** (MVP sheet; Night Market spawn)    |
+| `gang-banger`     | Mobile melee fighter     | `public/assets/sprites/enemies/gang-banger/sheet.png`<br>`public/assets/sprites/enemies/gang-banger/portrait.png`         | **Delivered** (MVP sheet; Night Market spawn)    |
+| `rudo`            | Agile kick fighter       | `public/assets/sprites/enemies/rudo/sheet.png`<br>`public/assets/sprites/enemies/rudo/portrait.png`                       | **Delivered** (MVP sheet; Night Market spawn)    |
+| `gordo`           | Heavy kick fighter       | `public/assets/sprites/enemies/gordo/sheet.png`<br>`public/assets/sprites/enemies/gordo/portrait.png`                     | **Delivered** (MVP sheet; Night Market spawn)    |
+| `guard-commander` | Senior compound guard    | `public/assets/sprites/enemies/guard-commander/sheet.png`<br>`public/assets/sprites/enemies/guard-commander/portrait.png` | **Delivered** (MVP sheet; Maduro stages)         |
+| `maduro-guard`    | Compound guard           | `public/assets/sprites/enemies/maduro-guard/sheet.png`<br>`public/assets/sprites/enemies/maduro-guard/portrait.png`       | **Delivered** (MVP sheet; Maduro stages)         |
+| `jeva`            | Mobile melee fighter     | `public/assets/sprites/enemies/jeva/sheet.png`<br>`public/assets/sprites/enemies/jeva/portrait.png`                       | **Delivered** (MVP sheet; Night Market spawn)    |
+| `commando`        | Magic-wave hero          | `public/assets/sprites/characters/commando/sheet.png`<br>`public/assets/sprites/characters/commando/portrait.png`         | **Delivered** (MVP sheet; magic-box attack pose) |
 
 ### Levels
 

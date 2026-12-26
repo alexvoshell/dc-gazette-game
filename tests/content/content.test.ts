@@ -124,7 +124,7 @@ describe('content registry integrity', () => {
       new Set(
         listEnemies(GAME_CONTENT)
           .map((enemy) => enemy.id)
-          .filter((id) => id !== 'maduro-guard'),
+          .filter((id) => id !== 'maduro-guard' && id !== 'guard-commander'),
       ),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
@@ -136,6 +136,7 @@ describe('content registry integrity', () => {
       new Set(['gang-banger', 'gordo', 'jeva', 'rudo', 'street-tough']),
     );
     expect(nightMarket.enemyPool).not.toContain('maduro-guard');
+    expect(nightMarket.enemyPool).not.toContain('guard-commander');
     expect(nightMarket?.waveSizes).toEqual([1, 2, 3, 3]);
     expect(compound.displayName).toBe('Stage 3: Maduro Compound');
     expect(compound.availableCharacterIds).toEqual(['commando']);
@@ -146,7 +147,7 @@ describe('content registry integrity', () => {
     ]);
     expect(compound.healthCrates).toHaveLength(2);
     expect(compound.healthCrates?.every((crate) => crate.afterWave >= 2)).toBe(true);
-    expect(compound.enemyPool).toEqual(['maduro-guard']);
+    expect(compound.enemyPool).toEqual(['maduro-guard', 'guard-commander']);
     expect(compound.enemyPool).not.toContain('brawler');
     expect(compound.enemyPool).not.toContain('sprinter');
     expect(compound.waveSizes).toEqual([2, 3, 4, 4]);
@@ -160,7 +161,7 @@ describe('content registry integrity', () => {
       expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
       expect(level.musicStartSeconds).toBe(5);
       expect(level.availableCharacterIds).toEqual(['commando']);
-      expect(level.enemyPool).toEqual(['maduro-guard']);
+      expect(level.enemyPool).toEqual(['maduro-guard', 'guard-commander']);
       expect(level.enemyPool.some((id) => nightMarket.enemyPool.includes(id))).toBe(false);
       expect(level.enemyPool).not.toContain('brawler');
       expect(level.enemyPool).not.toContain('sprinter');

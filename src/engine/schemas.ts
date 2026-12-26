@@ -134,6 +134,8 @@ export interface LevelDef {
   layers: StageLayersSpec;
   musicUrl?: string;
   musicStartSeconds?: number;
+  /** Optional video played after the final wave of this level. */
+  completionCutsceneUrl?: string;
   fallbackPalette: LevelPalette;
 }
 

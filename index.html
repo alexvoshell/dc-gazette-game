@@ -14,7 +14,25 @@
       </header>
 
       <div class="cabinet">
-        <canvas id="game-canvas" width="320" height="224" aria-label="Game screen"></canvas>
+        <canvas
+          id="game-canvas"
+          width="320"
+          height="224"
+          aria-label="Game screen"
+          tabindex="-1"
+        ></canvas>
+        <section id="cutscene" class="cutscene" aria-label="Stage cutscene" hidden>
+          <video
+            id="cutscene-video"
+            playsinline
+            preload="none"
+            aria-label="Night Market cutscene"
+          ></video>
+          <div class="cutscene-controls">
+            <button id="cutscene-play" type="button" hidden>Play cutscene</button>
+            <button id="cutscene-skip" type="button">Skip cutscene</button>
+          </div>
+        </section>
       </div>
 
       <footer class="controls" aria-label="Keyboard controls">

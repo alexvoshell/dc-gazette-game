@@ -96,6 +96,13 @@ Prepend this block to every pose prompt:
 
 ### Enemies
 
+#### `guard-commander` (senior compound guard)
+
+- **`[CHARACTER]`:** Senior guard in olive camouflage, a peaked tan cap, dark utility belt and black boots.
+- **`[PALETTE]`:** Olive camouflage (`#455338`), dark olive (`#343D2A`), tan (`#A18B64`), warm skin (`#BB835F`).
+- **Asset folder:** `public/assets/sprites/enemies/guard-commander/`
+- **Current status:** MVP sheet built from the supplied standing, running and attack poses. Appears in the Maduro stages only.
+
 #### `maduro-guard` (compound guard)
 
 - **`[CHARACTER]`:** Upright guard in an olive camouflage uniform, green beret, dark utility belt and black boots.

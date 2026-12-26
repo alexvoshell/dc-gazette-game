@@ -2,6 +2,7 @@ import { PLAYFIELD, STAGE_WIDTH } from '../../engine/constants';
 import type { LevelDef } from '../../engine/schemas';
 import { ENEMY_REGISTRY } from '../enemies';
 import { maduroGuardEnemy } from '../enemies/maduro-guard';
+import { guardCommanderEnemy } from '../enemies/guard-commander';
 
 export const stage01Downtown: LevelDef = {
   id: 'stage-01-downtown',
@@ -17,7 +18,9 @@ export const stage01Downtown: LevelDef = {
   ],
   musicUrl: '/assets/stages/stage-01-downtown/music.mp3',
   musicStartSeconds: 5,
-  enemyPool: Object.keys(ENEMY_REGISTRY).filter((id) => id !== maduroGuardEnemy.id),
+  enemyPool: Object.keys(ENEMY_REGISTRY).filter(
+    (id) => id !== maduroGuardEnemy.id && id !== guardCommanderEnemy.id,
+  ),
   waveSizes: [2, 2, 2, 2],
   layers: {
     skyUrl: '/assets/stages/stage-01-downtown/sky.png',

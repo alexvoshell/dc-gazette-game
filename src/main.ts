@@ -1,4 +1,5 @@
 import { GameAudio } from './audio/gameAudio';
+import { CutscenePlayer } from './cutscene/cutscenePlayer';
 import { GAME_CONTENT } from './content';
 import { FIXED_DT, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from './engine/constants';
 import { InputTracker } from './engine/input';
@@ -29,6 +30,23 @@ const renderCtx: CanvasRenderingContext2D = ctx;
 const musicButton = document.querySelector<HTMLButtonElement>('#music-toggle');
 if (!musicButton) throw new Error('Missing #music-toggle element.');
 const audio = new GameAudio(musicButton);
+const cutscenePanel = document.querySelector<HTMLElement>('#cutscene');
+const cutsceneVideo = document.querySelector<HTMLVideoElement>('#cutscene-video');
+const cutscenePlay = document.querySelector<HTMLButtonElement>('#cutscene-play');
+const cutsceneSkip = document.querySelector<HTMLButtonElement>('#cutscene-skip');
+if (!cutscenePanel || !cutsceneVideo || !cutscenePlay || !cutsceneSkip) {
+  throw new Error('Missing cutscene controls.');
+}
+const cutscene = new CutscenePlayer(
+  cutscenePanel,
+  cutsceneVideo,
+  cutscenePlay,
+  cutsceneSkip,
+  () => {
+    inputTracker.reset();
+    canvas.focus({ preventScroll: true });
+  },
+);
 let menuFlow = createMenuFlow(GAME_CONTENT);
 let state: GameState | null = null;
 let showHitboxes = false;
@@ -108,11 +126,13 @@ function frame(now: number): void {
         audio.playPunch();
       }
       if (state.stageCleared) {
+        const cutsceneUrl = GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl;
         state = null;
         menuFlow = enterStageWon(menuFlow);
         inputTracker.reset();
+        if (cutsceneUrl) cutscene.start(cutsceneUrl);
       }
-    } else {
+    } else if (!cutscene.active) {
       const result = advanceMenuFlow(menuFlow, inputFrame, GAME_CONTENT);
       if (result.flow.levelId !== menuFlow.levelId) selectMusic(result.flow.levelId);
       menuFlow = result.flow;
