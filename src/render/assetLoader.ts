@@ -20,7 +20,7 @@ export class BrowserAssetLoader implements AssetStore {
     return loaded ?? null;
   }
 
-  preload(url: string | undefined): void {
+  preload(url: string | null | undefined): void {
     if (!url || this.images.has(url) || this.pending.has(url) || this.failed.has(url)) {
       return;
     }

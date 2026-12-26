@@ -6,6 +6,7 @@ export const stage02NightMarket: LevelDef = {
   id: 'stage-02-night-market',
   displayName: 'Stage 2: Night Market',
   description: 'A neighborhood market street beneath a glowing violet city skyline.',
+  availableCharacterIds: ['lars'],
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
@@ -13,7 +14,7 @@ export const stage02NightMarket: LevelDef = {
     { id: 'market-crate-1', afterWave: 2, offsetX: 48, y: 158 },
     { id: 'market-crate-2', afterWave: 3, offsetX: 48, y: 190 },
   ],
-  enemyPool: Object.keys(ENEMY_REGISTRY),
+  enemyPool: Object.keys(ENEMY_REGISTRY).filter((enemyId) => enemyId !== 'sprinter'),
   waveSizes: [1, 2, 3, 3],
   layers: {
     skyUrl: '/assets/stages/stage-02-night-market/sky.png',

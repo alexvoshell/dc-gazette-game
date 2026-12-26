@@ -121,7 +121,12 @@ export function renderStageWon(
   drawTitle(ctx, 'YOU WON!', 92);
 
   const nextLevelId = nextLevelAfter(content, flow.levelId);
-  drawMenuHint(ctx, flow, nextLevelId ? 'NEXT: CHOOSE YOUR HERO' : 'RETURNING TO TITLE');
+  const nextHint = nextLevelId
+    ? availableCharactersFor(content, nextLevelId).length === 1
+      ? 'NEXT: STARTING STAGE'
+      : 'NEXT: CHOOSE YOUR HERO'
+    : 'RETURNING TO TITLE';
+  drawMenuHint(ctx, flow, nextHint);
 }
 
 /**

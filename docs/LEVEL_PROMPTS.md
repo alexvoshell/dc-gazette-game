@@ -51,7 +51,7 @@ Replace **`[THEME]`** with the stage brief below (or a new stage idea).
 
 ## Props & Pickups (`public/assets/sprites/props/`)
 
-Both stages contain two health crates, appearing after waves two and three. Each takes two hits and restores up to 35 HP to the actor who breaks it. The delivered crate poses live in `public/assets/sprites/props/health-crate/`.
+All three stages contain at most two health crates, appearing after wave two and wave three. Each takes two hits and restores up to 35 HP to the actor who breaks it. The delivered crate poses live in `public/assets/sprites/props/health-crate/`.
 
 Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no baked ground shadow:
 
@@ -69,7 +69,7 @@ Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no bake
 
 ### `stage-01-downtown` — Demo Stage: Downtown Strip
 
-Both current stages include every enemy type and allow every hero. Enemy waves draw from the full roster before repeating types.
+Downtown includes every enemy type. Night Market is Lars-only and omits Sprinter from its enemy pool. Enemy waves draw from the stage roster before repeating types.
 
 - **Folder:** `public/assets/stages/stage-01-downtown/`
 - **`[THEME]`:** Vibrant dusk 1990s city avenue — purple-to-amber sunset sky (`#1C1842` → `#47285D` → `#C85A3B`), indigo city skyline, red-brick storefronts with glowing yellow windows, red awnings, blue doors, a corner newsstand and diner sign, concrete sidewalk, dark slate asphalt with dashed golden center lane line (`#E7C64D`).
@@ -85,11 +85,19 @@ Both current stages include every enemy type and allow every hero. Enemy waves d
 - **Music:** `public/assets/audio/night-market.mp3` starts and loops from the 5-second position during play.
 - **Recommended props:** kiosk papers, trash cans, and street crates; pickups: coffee cup or wrapped snack.
 
+### `stage-03-maduro-compound` — Stage 3: Maduro Compound
+
+- **Assets:** Reuse `sky.png`, `far.png`, and `ground.png` from `stage-02-night-market`; omit the midground layer so the distant skyline dominates the scene.
+- **Mood:** Near-black navy and deep violet night sky with a restrained red horizon and the distant indigo skyline exposed.
+- **Roster:** Commando is the only selectable hero. Use the Night Market enemy pool, which omits Sprinter, with wave sizes `2, 3, 4, 4`.
+- **Music:** Reuse the Night Market loop until this stage gets a dedicated track.
+- **Health crates:** Two crates appear after waves two and three, matching the Night Market schedule.
+
 ### Ideas for Next Stages (Copy Template Below)
 
 - `stage-02-newsroom` — Late-night print shop & buzzing newsroom floor (fluorescent greens/ambers, rolling paper drums, desks in midground).
-- `stage-03-subway` — Gritty tiled underground Metro platform (teal/slate tiles, arched beams, train tracks along bottom edge, warning stripe curb).
-- `stage-04-rooftop` — Windy midnight rooftop showdown above the glowing city skyline (neon billboards, AC units, water towers).
+- `stage-04-subway` — Gritty tiled underground Metro platform (teal/slate tiles, arched beams, train tracks along bottom edge, warning stripe curb).
+- `stage-05-rooftop` — Windy midnight rooftop showdown above the glowing city skyline (neon billboards, AC units, water towers).
 
 ---
 

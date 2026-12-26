@@ -19,20 +19,27 @@ function setup() {
 }
 
 describe('health crates', () => {
-  it('spawns exactly two crates per stage, after waves two and three', () => {
+  it('spawns each stage’s scheduled crates after their configured waves', () => {
     const input = new InputTracker().update(createEmptyRawInput());
     for (const levelId of GAME_CONTENT.stageOrder) {
       const state = createGameState(GAME_CONTENT, { levelId });
-      expect(state.healthCrates).toHaveLength(0);
+      const scheduledCrates = GAME_CONTENT.levels[levelId]!.healthCrates ?? [];
+      expect(state.healthCrates).toHaveLength(
+        scheduledCrates.filter((crate) => crate.afterWave === 0).length,
+      );
       for (let completed = 1; completed <= 3; completed += 1) {
         for (const enemy of state.enemies) enemy.state = 'defeated';
         stepSimulation(state, input, 0, GAME_CONTENT);
         state.player.x = state.waveAdvanceX;
         stepSimulation(state, input, 0, GAME_CONTENT);
         expect(state.waveIndex).toBe(completed);
-        expect(state.healthCrates).toHaveLength(completed - 1);
+        expect(state.healthCrates).toHaveLength(
+          scheduledCrates.filter((crate) => crate.afterWave <= completed).length,
+        );
       }
-      expect(new Set(state.healthCrates.map((crate) => crate.id)).size).toBe(2);
+      expect(new Set(state.healthCrates.map((crate) => crate.id)).size).toBe(
+        scheduledCrates.length,
+      );
     }
   });
 

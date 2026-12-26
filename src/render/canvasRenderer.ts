@@ -146,27 +146,30 @@ export function drawStageLayers(
     }
   }
 
-  const midImg = assets?.getImage(level?.layers.midUrl) ?? null;
-  if (midImg) {
-    drawTiledLayer(ctx, midImg, cameraX, 0.65, 0, minY);
-  } else {
-    const midOffset = -(cameraX * 0.65) % 128;
-    for (let x = midOffset - 128; x < VIRTUAL_WIDTH + 128; x += 128) {
-      const bx = Math.round(x);
-      ctx.fillStyle = p.midBuilding;
-      ctx.fillRect(bx, 74, 120, 52);
-      ctx.fillStyle = p.midTrim;
-      ctx.fillRect(bx, 70, 120, 6);
+  const midUrl = level?.layers.midUrl;
+  const midImg = assets?.getImage(midUrl ?? undefined) ?? null;
+  if (midUrl !== null) {
+    if (midImg) {
+      drawTiledLayer(ctx, midImg, cameraX, 0.65, 0, minY);
+    } else {
+      const midOffset = -(cameraX * 0.65) % 128;
+      for (let x = midOffset - 128; x < VIRTUAL_WIDTH + 128; x += 128) {
+        const bx = Math.round(x);
+        ctx.fillStyle = p.midBuilding;
+        ctx.fillRect(bx, 74, 120, 52);
+        ctx.fillStyle = p.midTrim;
+        ctx.fillRect(bx, 70, 120, 6);
 
-      ctx.fillStyle = p.midWindow;
-      ctx.fillRect(bx + 12, 86, 22, 16);
-      ctx.fillRect(bx + 48, 86, 22, 16);
-      ctx.fillRect(bx + 84, 86, 22, 16);
+        ctx.fillStyle = p.midWindow;
+        ctx.fillRect(bx + 12, 86, 22, 16);
+        ctx.fillRect(bx + 48, 86, 22, 16);
+        ctx.fillRect(bx + 84, 86, 22, 16);
 
-      ctx.fillStyle = p.midDoor;
-      ctx.fillRect(bx + 44, 108, 30, 18);
-      ctx.fillStyle = p.midAwning;
-      ctx.fillRect(bx + 40, 105, 38, 5);
+        ctx.fillStyle = p.midDoor;
+        ctx.fillRect(bx + 44, 108, 30, 18);
+        ctx.fillStyle = p.midAwning;
+        ctx.fillRect(bx + 40, 105, 38, 5);
+      }
     }
   }
 

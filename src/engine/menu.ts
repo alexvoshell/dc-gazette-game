@@ -137,8 +137,13 @@ export function advanceMenuFlow(
     if (backPressed) {
       screen = 'splash';
     } else if (confirmPressed) {
-      screen = 'heroSelect';
       characterId = defaultHeroForLevel(content, levelId);
+      const available = availableCharactersFor(content, levelId);
+      if (available.length === 1) {
+        start = { characterId, levelId };
+      } else {
+        screen = 'heroSelect';
+      }
     }
   } else if (screen === 'stageWon') {
     if (tick >= STAGE_WON_TICKS) {
@@ -147,6 +152,10 @@ export function advanceMenuFlow(
         screen = 'heroSelect';
         levelId = nextLevelId;
         characterId = defaultHeroForLevel(content, nextLevelId);
+        const available = availableCharactersFor(content, nextLevelId);
+        if (available.length === 1) {
+          start = { characterId, levelId };
+        }
       } else {
         screen = 'splash';
         levelId = content.stageOrder[0] ?? content.defaultLevelId;

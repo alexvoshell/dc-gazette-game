@@ -112,20 +112,45 @@ describe('content registry integrity', () => {
     }
   });
 
-  it('configures demo and Night Market enemy waves and hero availability', () => {
+  it('configures the demo, Night Market, and Maduro Compound stages', () => {
     const demoStage = getLevelDef(GAME_CONTENT, 'stage-01-downtown');
     const nightMarket = getLevelDef(GAME_CONTENT, 'stage-02-night-market');
+    const compound = getLevelDef(GAME_CONTENT, 'stage-03-maduro-compound');
 
     expect(demoStage?.displayName).toContain('Demo Stage');
     expect(new Set(demoStage?.enemyPool)).toEqual(
       new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
-    expect(nightMarket.availableCharacterIds).toBeUndefined();
+    expect(nightMarket.availableCharacterIds).toEqual(['lars']);
+    expect(availableCharactersFor(GAME_CONTENT, nightMarket.id).map((hero) => hero.id)).toEqual([
+      'lars',
+    ]);
     expect(new Set(nightMarket.enemyPool)).toEqual(
-      new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
+      new Set(
+        listEnemies(GAME_CONTENT)
+          .map((enemy) => enemy.id)
+          .filter((id) => id !== 'sprinter'),
+      ),
     );
+    expect(nightMarket.enemyPool).not.toContain('sprinter');
     expect(nightMarket?.waveSizes).toEqual([1, 2, 3, 3]);
+    expect(compound.displayName).toBe('Stage 3: Maduro Compound');
+    expect(compound.availableCharacterIds).toEqual(['commando']);
+    expect(defaultHeroForLevel(GAME_CONTENT, compound.id)).toBe('commando');
+    expect(compound.healthCrates).toEqual([
+      { id: 'compound-crate-1', afterWave: 2, offsetX: 48, y: 158 },
+      { id: 'compound-crate-2', afterWave: 3, offsetX: 48, y: 190 },
+    ]);
+    expect(compound.healthCrates).toHaveLength(2);
+    expect(compound.healthCrates?.every((crate) => crate.afterWave >= 2)).toBe(true);
+    expect(compound.layers.skyUrl).toBe(nightMarket.layers.skyUrl);
+    expect(compound.layers.farUrl).toBe(nightMarket.layers.farUrl);
+    expect(compound.layers.midUrl).toBeNull();
+    expect(compound.layers.groundUrl).toBe(nightMarket.layers.groundUrl);
+    expect(compound.enemyPool).toEqual(nightMarket.enemyPool);
+    expect(compound.enemyPool).not.toContain('sprinter');
+    expect(compound.waveSizes).toEqual([2, 3, 4, 4]);
   });
 
   it('offers the configured hero rosters and spawns every enemy type in each pool', () => {
@@ -136,10 +161,7 @@ describe('content registry integrity', () => {
       const availableIds = new Set(
         availableCharactersFor(GAME_CONTENT, level.id).map((hero) => hero.id),
       );
-      expect(availableIds).toEqual(heroIds);
-      expect(new Set(level.enemyPool)).toEqual(
-        new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
-      );
+      expect(availableIds).toEqual(new Set(level.availableCharacterIds ?? heroIds));
       expect(level.enemyPool.length).toBeGreaterThan(0);
       const state = createGameState(GAME_CONTENT, { levelId: level.id });
       const spawned = new Set<string>();

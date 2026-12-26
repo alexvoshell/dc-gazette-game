@@ -102,7 +102,7 @@ No TypeScript edits needed!
 1. **Pick a numbered lowercase kebab-case ID** (e.g., `stage-02-newsroom`).
 2. **Prepare parallax layer art (optional during prototyping):**
    - Follow the layer table and prompts in [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#stage-layer-stack--parallax-speeds).
-   - Place seamless horizontal PNGs in `public/assets/stages/<id>/`: `sky.png`, `far.png`, `mid.png`, and `ground.png`.
+   - Place seamless horizontal PNGs in `public/assets/stages/<id>/`: `sky.png`, `far.png`, `mid.png`, and `ground.png`. Set `layers.midUrl` to `null` when the stage should intentionally have no midground or procedural storefront fallback.
    - Keep the walkable street belt (`y = 132 .. 212`) readable so fighters pop against the ground.
 3. **Create the level definition** in `src/content/levels/<id>.ts` (copy [stage-01-downtown.ts](../src/content/levels/stage-01-downtown.ts) as a template):
    - Set `stageWidth` (multiples of `320` px work cleanly), `playfield`, `playerStart`, `enemyPool` (registered enemy IDs), `waveSizes` (positive enemy counts), `layers` URLs, and `fallbackPalette`.

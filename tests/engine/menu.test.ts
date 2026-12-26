@@ -299,6 +299,46 @@ describe('levelSelect navigation', () => {
     const result = advance(flow, frame({ attackPressed: true, attack: true }));
     expect(result.flow.characterId).toBe('bravo');
   });
+
+  it('starts a one-hero level directly without opening hero select', () => {
+    const flow = tapDown(tapDown(toLevelSelect(createMenuFlow(CONTENT))));
+    expect(flow.levelId).toBe('stage-c');
+
+    const result = advance(flow, frame({ attackPressed: true, attack: true }));
+    expect(result.flow.screen).toBe('levelSelect');
+    expect(result.start).toEqual({ characterId: 'bravo', levelId: 'stage-c' });
+  });
+
+  it('starts a one-hero next level directly after the stage-win pause', () => {
+    let flow = enterStageWon({
+      ...createMenuFlow(CONTENT),
+      screen: 'heroSelect',
+      levelId: 'stage-b',
+    });
+
+    for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
+      flow = advance(flow, frame()).flow;
+    }
+
+    const result = advance(flow, frame(), CONTENT);
+    expect(result.flow.screen).toBe('heroSelect');
+    expect(result.flow.levelId).toBe('stage-c');
+    expect(result.start).toEqual({ characterId: 'bravo', levelId: 'stage-c' });
+  });
+
+  it('starts the real Night Market directly with Lars', () => {
+    let flow = advance(
+      createMenuFlow(GAME_CONTENT),
+      frame({ attackPressed: true, attack: true }),
+      GAME_CONTENT,
+    ).flow;
+    flow = advance(flow, frame({ moveY: 1 }), GAME_CONTENT).flow;
+    flow = advance(flow, frame(), GAME_CONTENT).flow;
+    expect(flow.levelId).toBe('stage-02-night-market');
+
+    const result = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
+    expect(result.start).toEqual({ characterId: 'lars', levelId: 'stage-02-night-market' });
+  });
 });
 
 describe('heroSelect navigation', () => {

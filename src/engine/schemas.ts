@@ -97,7 +97,8 @@ export interface LevelPalette {
 export interface StageLayersSpec {
   skyUrl?: string;
   farUrl?: string;
-  midUrl?: string;
+  /** `null` suppresses both the image and procedural fallback midground. */
+  midUrl?: string | null;
   groundUrl?: string;
 }
 
