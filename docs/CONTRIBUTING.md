@@ -86,7 +86,7 @@ No TypeScript edits needed!
 3. **Create the enemy definition** in `src/content/enemies/<id>.ts` (copy [brawler.ts](../src/content/enemies/brawler.ts) or [sprinter.ts](../src/content/enemies/sprinter.ts) as a template):
    - Tune `maxHp`, `walkSpeedX`/`walkSpeedY`, `engageDistanceX`, `preferredOffsetX`, `scoreValue`, `body`, `primaryAttack`, `sprite`, and `fallbackPalette`.
 4. **Register it** in [src/content/enemies/index.ts](../src/content/enemies/index.ts) inside `ENEMY_REGISTRY`.
-5. **Spawn it in a level** by adding `{ id: '<unique-spawn-id>', enemyId: '<id>', x, y }` to a level's `spawns` array in `src/content/levels/`.
+5. **Spawn it in a level** by adding its ID to the intended level's `enemyPool` in `src/content/levels/`. Check other pools for broad registry-based selection before adding an exclusive enemy.
 6. **Update docs:**
    - Add the new enemy row to [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md#characters--enemies).
    - Add its brief and palette to [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md#enemies).

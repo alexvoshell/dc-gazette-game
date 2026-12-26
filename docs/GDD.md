@@ -12,7 +12,7 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 4. Break health crates in two hits to restore up to 35 HP to the actor who breaks them.
 5. Rack up score and survive with limited HP (and future lives/continues).
 
-Night Market is Lars-only. Maduro Compound, Maduro Chambers, and Maduro Bathroom are Commando-only stages with larger waves, night backdrops, and two health crates after waves two and three.
+Night Market is Lars-only. Maduro Compound, Maduro Chambers, and Maduro Bathroom are Commando-only stages with larger waves, night backdrops, and two health crates after waves two and three. Maduro Guard is exclusive to the Maduro stages, which exclude the Night Market roster.
 
 ## Coordinate Feel & Arcade Juice
 

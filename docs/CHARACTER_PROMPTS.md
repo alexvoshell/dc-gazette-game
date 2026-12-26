@@ -96,6 +96,13 @@ Prepend this block to every pose prompt:
 
 ### Enemies
 
+#### `maduro-guard` (compound guard)
+
+- **`[CHARACTER]`:** Upright guard in an olive camouflage uniform, green beret, dark utility belt and black boots.
+- **`[PALETTE]`:** Olive camouflage (`#455338`), dark olive (`#343D2A`), warm skin (`#BB835F`).
+- **Asset folder:** `public/assets/sprites/enemies/maduro-guard/`
+- **Current status:** MVP sheet built from the supplied standing, running and attack poses. The guard appears only in the Maduro stages.
+
 #### `jeva` (mobile melee fighter)
 
 - **`[CHARACTER]`:** Shaved-head street fighter wearing a dark green bomber jacket, fingerless gloves, camouflage cargo trousers and black boots.

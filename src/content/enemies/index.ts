@@ -2,6 +2,7 @@ import type { EnemyDef } from '../../engine/schemas';
 import { brawlerEnemy } from './brawler';
 import { gangBangerEnemy } from './gang-banger';
 import { gordoEnemy } from './gordo';
+import { maduroGuardEnemy } from './maduro-guard';
 import { jevaEnemy } from './jeva';
 import { rudoEnemy } from './rudo';
 import { sprinterEnemy } from './sprinter';
@@ -11,6 +12,7 @@ export const ENEMY_REGISTRY: Readonly<Record<string, EnemyDef>> = {
   [brawlerEnemy.id]: brawlerEnemy,
   [gangBangerEnemy.id]: gangBangerEnemy,
   [gordoEnemy.id]: gordoEnemy,
+  [maduroGuardEnemy.id]: maduroGuardEnemy,
   [jevaEnemy.id]: jevaEnemy,
   [rudoEnemy.id]: rudoEnemy,
   [sprinterEnemy.id]: sprinterEnemy,

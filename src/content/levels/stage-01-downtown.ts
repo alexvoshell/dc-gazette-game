@@ -1,11 +1,13 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../engine/constants';
 import type { LevelDef } from '../../engine/schemas';
 import { ENEMY_REGISTRY } from '../enemies';
+import { maduroGuardEnemy } from '../enemies/maduro-guard';
 
 export const stage01Downtown: LevelDef = {
   id: 'stage-01-downtown',
   displayName: 'Demo Stage: Downtown Strip',
-  description: 'A dusk city demo with every enemy type, set among brick storefronts and alleyways.',
+  description:
+    'A dusk city demo with neighborhood enemy types, set among brick storefronts and alleyways.',
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
@@ -15,7 +17,7 @@ export const stage01Downtown: LevelDef = {
   ],
   musicUrl: '/assets/stages/stage-01-downtown/music.mp3',
   musicStartSeconds: 5,
-  enemyPool: Object.keys(ENEMY_REGISTRY),
+  enemyPool: Object.keys(ENEMY_REGISTRY).filter((id) => id !== maduroGuardEnemy.id),
   waveSizes: [2, 2, 2, 2],
   layers: {
     skyUrl: '/assets/stages/stage-01-downtown/sky.png',

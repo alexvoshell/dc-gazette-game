@@ -15,6 +15,7 @@ public/assets/
       commando/         sheet.png (64x64 grid), portrait.png (64x64, magic-box poses)
       street-hero/      sheet.png (64x64 grid), portrait.png (32x32)
     enemies/
+      maduro-guard/     sheet.png (64x64 grid), portrait.png (64x64)
       brawler/          sheet.png (64x64 grid)
       sprinter/         sheet.png (64x64 grid)
       street-tough/     sheet.png (64x64 grid), portrait.png (64x64)

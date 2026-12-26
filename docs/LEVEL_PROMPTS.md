@@ -73,7 +73,7 @@ Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no bake
 
 ### `stage-01-downtown` — Demo Stage: Downtown Strip
 
-Downtown includes every enemy type. Night Market is Lars-only and omits Brawler and Sprinter from its enemy pool. Enemy waves draw from the stage roster before repeating types.
+Downtown includes the neighborhood enemy types. Night Market is Lars-only and uses Street Tough, Gang Banger, Rudo, Gordo, and Jeva. The three Maduro stages use only Maduro Guard. Enemy waves draw from the stage roster before repeating types.
 
 - **Folder:** `public/assets/stages/stage-01-downtown/`
 - **`[THEME]`:** Vibrant dusk 1990s city avenue — purple-to-amber sunset sky (`#1C1842` → `#47285D` → `#C85A3B`), indigo city skyline, red-brick storefronts with glowing yellow windows, red awnings, blue doors, a corner newsstand and diner sign, concrete sidewalk, dark slate asphalt with dashed golden center lane line (`#E7C64D`).
@@ -94,21 +94,21 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 
 - **Assets:** Delivered `sky.png`, `far.png`, `mid.png`, and `ground.png` in `public/assets/stages/stage-03-maduro-compound/`. The layers show a rainy mountain skyline, compound buildings, the perimeter gate, and the wet roadway. The ground uses the dedicated street painting, cropped to remove the wall above the sidewalk and tiled horizontally. To replace only the street, run `python3 scripts/build_maduro_layers.py --ground path/to/street.png --out-dir public/assets/stages/stage-03-maduro-compound`.
 - **Mood:** Rainy night with a dark mountain skyline, fortified buildings and a reflective roadway.
-- **Roster:** Commando is the only selectable hero. Use the Night Market enemy pool, which omits Brawler and Sprinter, with wave sizes `2, 3, 4, 4`.
+- **Roster:** Commando is the only selectable hero. Use Maduro Guard only, with wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy of the current track at `public/assets/stages/stage-03-maduro-compound/music.mp3`, starting at five seconds. Replace this file when the Compound song is ready.
 - **Health crates:** Two crates appear after waves two and three, matching the Night Market schedule.
 
 ### `stage-04-maduro-chambers` — Stage 4: Maduro Chambers
 
 - **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-04-maduro-chambers/`; replace each with Chambers artwork. Keep the midground omitted for the open compound look.
-- **Roster:** Commando only; use the Maduro enemy pool and wave sizes `2, 3, 4, 4`.
+- **Roster:** Commando only; use Maduro Guard only and wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy at `public/assets/stages/stage-04-maduro-chambers/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.
 
 ### `stage-05-maduro-bathroom` — Stage 5: Maduro Bathroom
 
 - **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-05-maduro-bathroom/`; replace each with Bathroom artwork. Keep the midground omitted for the open compound look.
-- **Roster:** Commando only; use the Maduro enemy pool and wave sizes `2, 3, 4, 4`.
+- **Roster:** Commando only; use Maduro Guard only and wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy at `public/assets/stages/stage-05-maduro-bathroom/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.
 

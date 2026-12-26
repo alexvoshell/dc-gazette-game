@@ -1,6 +1,5 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../engine/constants';
 import type { LevelDef } from '../../engine/schemas';
-import { ENEMY_REGISTRY } from '../enemies';
 
 export const stage02NightMarket: LevelDef = {
   id: 'stage-02-night-market',
@@ -26,9 +25,7 @@ export const stage02NightMarket: LevelDef = {
     { id: 'market-crate-1', afterWave: 2, offsetX: 48, y: 158 },
     { id: 'market-crate-2', afterWave: 3, offsetX: 48, y: 190 },
   ],
-  enemyPool: Object.keys(ENEMY_REGISTRY).filter(
-    (enemyId) => enemyId !== 'brawler' && enemyId !== 'sprinter',
-  ),
+  enemyPool: ['gang-banger', 'gordo', 'jeva', 'rudo', 'street-tough'],
   waveSizes: [1, 2, 3, 3],
   layers: {
     skyUrl: '/assets/stages/stage-02-night-market/sky.png',

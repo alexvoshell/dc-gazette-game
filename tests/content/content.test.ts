@@ -121,7 +121,11 @@ describe('content registry integrity', () => {
 
     expect(demoStage?.displayName).toContain('Demo Stage');
     expect(new Set(demoStage?.enemyPool)).toEqual(
-      new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
+      new Set(
+        listEnemies(GAME_CONTENT)
+          .map((enemy) => enemy.id)
+          .filter((id) => id !== 'maduro-guard'),
+      ),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
     expect(nightMarket.availableCharacterIds).toEqual(['lars']);
@@ -129,14 +133,9 @@ describe('content registry integrity', () => {
       'lars',
     ]);
     expect(new Set(nightMarket.enemyPool)).toEqual(
-      new Set(
-        listEnemies(GAME_CONTENT)
-          .map((enemy) => enemy.id)
-          .filter((id) => id !== 'brawler' && id !== 'sprinter'),
-      ),
+      new Set(['gang-banger', 'gordo', 'jeva', 'rudo', 'street-tough']),
     );
-    expect(nightMarket.enemyPool).not.toContain('brawler');
-    expect(nightMarket.enemyPool).not.toContain('sprinter');
+    expect(nightMarket.enemyPool).not.toContain('maduro-guard');
     expect(nightMarket?.waveSizes).toEqual([1, 2, 3, 3]);
     expect(compound.displayName).toBe('Stage 3: Maduro Compound');
     expect(compound.availableCharacterIds).toEqual(['commando']);
@@ -147,7 +146,7 @@ describe('content registry integrity', () => {
     ]);
     expect(compound.healthCrates).toHaveLength(2);
     expect(compound.healthCrates?.every((crate) => crate.afterWave >= 2)).toBe(true);
-    expect(compound.enemyPool).toEqual(nightMarket.enemyPool);
+    expect(compound.enemyPool).toEqual(['maduro-guard']);
     expect(compound.enemyPool).not.toContain('brawler');
     expect(compound.enemyPool).not.toContain('sprinter');
     expect(compound.waveSizes).toEqual([2, 3, 4, 4]);
@@ -161,7 +160,8 @@ describe('content registry integrity', () => {
       expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
       expect(level.musicStartSeconds).toBe(5);
       expect(level.availableCharacterIds).toEqual(['commando']);
-      expect(level.enemyPool).toEqual(compound.enemyPool);
+      expect(level.enemyPool).toEqual(['maduro-guard']);
+      expect(level.enemyPool.some((id) => nightMarket.enemyPool.includes(id))).toBe(false);
       expect(level.enemyPool).not.toContain('brawler');
       expect(level.enemyPool).not.toContain('sprinter');
       expect(level.waveSizes).toEqual([2, 3, 4, 4]);

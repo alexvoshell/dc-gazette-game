@@ -23,6 +23,7 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 | `gang-banger`  | Mobile melee fighter     | `public/assets/sprites/enemies/gang-banger/sheet.png`<br>`public/assets/sprites/enemies/gang-banger/portrait.png`       | **Delivered** (MVP sheet; Night Market spawn)    |
 | `rudo`         | Agile kick fighter       | `public/assets/sprites/enemies/rudo/sheet.png`<br>`public/assets/sprites/enemies/rudo/portrait.png`                     | **Delivered** (MVP sheet; Night Market spawn)    |
 | `gordo`        | Heavy kick fighter       | `public/assets/sprites/enemies/gordo/sheet.png`<br>`public/assets/sprites/enemies/gordo/portrait.png`                   | **Delivered** (MVP sheet; Night Market spawn)    |
+| `maduro-guard` | Compound guard           | `public/assets/sprites/enemies/maduro-guard/sheet.png`<br>`public/assets/sprites/enemies/maduro-guard/portrait.png`     | **Delivered** (MVP sheet; Maduro stages)         |
 | `jeva`         | Mobile melee fighter     | `public/assets/sprites/enemies/jeva/sheet.png`<br>`public/assets/sprites/enemies/jeva/portrait.png`                     | **Delivered** (MVP sheet; Night Market spawn)    |
 | `commando`     | Magic-wave hero          | `public/assets/sprites/characters/commando/sheet.png`<br>`public/assets/sprites/characters/commando/portrait.png`       | **Delivered** (MVP sheet; magic-box attack pose) |
 
