@@ -13,12 +13,12 @@ Early-90s arcade side-scrolling beat-'em-up web game (_The Simpsons_ / _TMNT_ st
 3. **Read-only renderer:** `src/render/` must never mutate `GameState`.
 4. **Input abstraction:** Adapters in `src/input/` must emit `RawInput` rather than mutating game state directly.
 5. **Determinism & tests:** Any new gameplay mechanic in `src/engine/` should have Vitest unit tests under `tests/engine/`. Any new character, enemy, or level in `src/content/` must pass validation in `tests/content/content.test.ts`.
-6. **All checks green before every commit:** Always run **every** verification command below (typecheck, ESLint, Prettier check, Vitest unit tests, and production build) and confirm zero errors or skipped tests before creating any Git commit.
+6. **Complete the full check suite before every commit:** Always try to run `npm run check` (or `make check` / `make test`) and wait for it to finish before committing. This must include typecheck, ESLint, Prettier check, all Vitest unit tests, and the production build. Commit only after the full suite completes with zero errors and no skipped tests; if it cannot be completed, resolve the blocker or report it instead of treating a partial run as passing.
 7. **Keep all documentation & cross-links up to date:** Whenever controls, mechanics, asset paths, sprite specs, characters, enemies, levels, or architecture change, update every affected doc and keep cross-links accurate.
 
 ## Verification Commands
 
-Run before every commit (and after meaningful code changes):
+Run after meaningful code changes and complete it before every commit:
 
 ```bash
 make test

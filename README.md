@@ -20,6 +20,12 @@ npm run dev
 
 Then open the local URL printed in the terminal (by default `http://localhost:5173`).
 
+## Live Demo
+
+After GitHub Pages is enabled for the repository, the game is published at
+[alexvoshell.github.io/dc-gazette-game](https://alexvoshell.github.io/dc-gazette-game/).
+Pushes to `main` build and deploy the site through [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+
 **Run unit tests (fast):**
 
 ```bash

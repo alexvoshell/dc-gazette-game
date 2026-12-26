@@ -35,7 +35,8 @@ export class BrowserAssetLoader implements AssetStore {
       this.pending.delete(url);
       this.failed.add(url);
     };
-    img.src = url;
+    const assetPath = url.replace(/^\/+/, '');
+    img.src = `${import.meta.env.BASE_URL}${assetPath}`;
   }
 
   preloadContent(content: GameContent, levelId: string, characterId: string): void {
