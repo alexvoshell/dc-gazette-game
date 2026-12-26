@@ -25,10 +25,10 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 
 ### Levels
 
-| ID                      | Stage                   | Optional / Recommended Layer Files                                                                                                                                                                                              | Status                        |
-| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `stage-01-downtown`     | Stage 1: Downtown Strip | `public/assets/stages/stage-01-downtown/sky.png`<br>`public/assets/stages/stage-01-downtown/far.png`<br>`public/assets/stages/stage-01-downtown/mid.png`<br>`public/assets/stages/stage-01-downtown/ground.png`                 | Needed (fallback active)      |
-| `stage-02-night-market` | Stage 2: Night Market   | `public/assets/stages/stage-02-night-market/sky.png`<br>`public/assets/stages/stage-02-night-market/far.png`<br>`public/assets/stages/stage-02-night-market/mid.png`<br>`public/assets/stages/stage-02-night-market/ground.png` | **Delivered** (default stage) |
+| ID                      | Stage                      | Optional / Recommended Layer Files                                                                                                                                                                                              | Status                        |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `stage-01-downtown`     | Demo Stage: Downtown Strip | `public/assets/stages/stage-01-downtown/sky.png`<br>`public/assets/stages/stage-01-downtown/far.png`<br>`public/assets/stages/stage-01-downtown/mid.png`<br>`public/assets/stages/stage-01-downtown/ground.png`                 | Needed (fallback active)      |
+| `stage-02-night-market` | Stage 2: Night Market      | `public/assets/stages/stage-02-night-market/sky.png`<br>`public/assets/stages/stage-02-night-market/far.png`<br>`public/assets/stages/stage-02-night-market/mid.png`<br>`public/assets/stages/stage-02-night-market/ground.png` | **Delivered** (default stage) |
 
 ### Shared Extras (Future Milestones)
 

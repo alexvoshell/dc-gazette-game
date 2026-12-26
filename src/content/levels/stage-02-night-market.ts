@@ -5,11 +5,11 @@ export const stage02NightMarket: LevelDef = {
   id: 'stage-02-night-market',
   displayName: 'Stage 2: Night Market',
   description: 'A neighborhood market street beneath a glowing violet city skyline.',
+  availableCharacterIds: ['lars'],
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
   spawns: [
-    { id: 's2-brawler-1', enemyId: 'brawler', x: 210, y: 166 },
     { id: 's2-sprinter-1', enemyId: 'sprinter', x: 272, y: 192 },
     { id: 's2-street-tough-1', enemyId: 'street-tough', x: 356, y: 178 },
     { id: 's2-gang-banger-1', enemyId: 'gang-banger', x: 420, y: 160 },

@@ -104,6 +104,18 @@ describe('content registry integrity', () => {
     }
   });
 
+  it('keeps the demo stage stocked with every enemy and Night Market Lars-only without brawlers', () => {
+    const demoStage = getLevelDef(GAME_CONTENT, 'stage-01-downtown');
+    const nightMarket = getLevelDef(GAME_CONTENT, 'stage-02-night-market');
+
+    expect(demoStage?.displayName).toContain('Demo Stage');
+    expect(new Set(demoStage?.spawns.map((spawn) => spawn.enemyId))).toEqual(
+      new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
+    );
+    expect(nightMarket?.availableCharacterIds).toEqual(['lars']);
+    expect(nightMarket?.spawns.some((spawn) => spawn.enemyId === 'brawler')).toBe(false);
+  });
+
   it('boots and steps simulation cleanly using GAME_CONTENT', () => {
     const state = createGameState(GAME_CONTENT);
     expect(state.player.characterId).toBe(GAME_CONTENT.defaultCharacterId);
