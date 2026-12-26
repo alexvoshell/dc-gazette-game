@@ -1,0 +1,8 @@
+characters: [lars]
+enemies:
+  - gang-banger
+  - gordo
+  - jeva
+  - rudo
+  - street-tough
+waves: [1, 2, 3, 3]

@@ -1,0 +1,10 @@
+# Omit characters to allow the full registered hero roster.
+enemies:
+  - brawler
+  - gang-banger
+  - gordo
+  - jeva
+  - rudo
+  - sprinter
+  - street-tough
+waves: [2, 2, 2, 2]

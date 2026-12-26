@@ -43,6 +43,8 @@ Until a PNG is placed here, the game automatically renders colored placeholder s
 
 Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3`. The current files are copies of `audio/night-market.mp3`; replace each stage copy independently as its new song is delivered. The browser loops the selected track during play and pauses it when the game is paused or the tab is hidden.
 
+Stage combat tuning lives in `src/content/levels/stages/<stage-id>/combat.yaml`; it is source content rather than a served art asset. See [Add a Level](../../docs/CONTRIBUTING.md#add-a-level) for the roster, enemy pool, and wave format.
+
 The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Commando’s attack uses `audio/commando-attack.wav`, a 0.4-second excerpt from the supplied clip. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
 
 Caracas Lead uses the standing and walking poses from the supplied references. Rebuild the sheet with `scripts/build_sprite_sheet.py`, using the standing reference for both idle and attack. Only the idle and walk rows are rendered.

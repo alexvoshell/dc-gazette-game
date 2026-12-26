@@ -1,9 +1,9 @@
 import type { LevelDef } from '../../engine/schemas';
-import { stage01Downtown } from './stage-01-downtown';
-import { stage02NightMarket } from './stage-02-night-market';
-import { stage03MaduroCompound } from './stage-03-maduro-compound';
-import { stage04MaduroChambers } from './stage-04-maduro-chambers';
-import { stage05MaduroBathroom } from './stage-05-maduro-bathroom';
+import { stage01Downtown } from './stages/stage-01-downtown';
+import { stage02NightMarket } from './stages/stage-02-night-market';
+import { stage03MaduroCompound } from './stages/stage-03-maduro-compound';
+import { stage04MaduroChambers } from './stages/stage-04-maduro-chambers';
+import { stage05MaduroBathroom } from './stages/stage-05-maduro-bathroom';
 
 export const DEFAULT_LEVEL_ID = stage02NightMarket.id;
 

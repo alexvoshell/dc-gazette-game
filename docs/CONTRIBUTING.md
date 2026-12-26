@@ -86,7 +86,7 @@ No TypeScript edits needed!
 3. **Create the enemy definition** in `src/content/enemies/<id>.ts` (copy [brawler.ts](../src/content/enemies/brawler.ts) or [sprinter.ts](../src/content/enemies/sprinter.ts) as a template):
    - Tune `maxHp`, `walkSpeedX`/`walkSpeedY`, `engageDistanceX`, `preferredOffsetX`, `scoreValue`, `body`, `primaryAttack`, `sprite`, and `fallbackPalette`.
 4. **Register it** in [src/content/enemies/index.ts](../src/content/enemies/index.ts) inside `ENEMY_REGISTRY`.
-5. **Spawn it in a level** by adding its ID to the intended level's `enemyPool` in `src/content/levels/`. Check other pools for broad registry-based selection before adding an exclusive enemy.
+5. **Spawn it in a level** by adding its ID to the intended stage's `enemies` list in `src/content/levels/stages/<stage-id>/combat.yaml`. Check other stage pools before adding an exclusive enemy.
 6. **Update docs:**
    - Add the new enemy row to [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md#characters--enemies).
    - Add its brief and palette to [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md#enemies).
@@ -104,20 +104,25 @@ No TypeScript edits needed!
    - Follow the layer table and prompts in [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#stage-layer-stack--parallax-speeds).
    - Place seamless horizontal PNGs in `public/assets/stages/<id>/`: `sky.png`, `far.png`, `mid.png`, and `ground.png`. Set `layers.midUrl` to `null` when the stage should intentionally have no midground or procedural storefront fallback.
    - Keep the walkable street belt (`y = 132 .. 212`) readable so fighters pop against the ground.
-3. **Create the level definition** in `src/content/levels/<id>.ts` (copy [stage-01-downtown.ts](../src/content/levels/stage-01-downtown.ts) as a template):
-   - Set `stageWidth` (multiples of `320` px work cleanly), `playfield`, `playerStart`, `enemyPool` (registered enemy IDs), `waveSizes` (positive enemy counts), `layers` URLs, and `fallbackPalette`.
-   - Keep the player start inside `playfield.minX..maxX` and `playfield.minY..maxY`. Enemies spawn in the playfield during each wave.
-   - Optionally set `availableCharacterIds` to whitelist which heroes are playable on this stage (the hero-select screen dims and locks out everyone else). Omit it to allow the full roster. If present, the list must be non-empty and reference registered character IDs.
-4. **Register it** in [src/content/levels/index.ts](../src/content/levels/index.ts):
+3. **Create the level definition** in `src/content/levels/stages/<id>/index.ts` (copy an existing stage module as a template). Keep layout, assets, music, crates, walkers, and palette data in TypeScript.
+4. **Create `combat.yaml` beside the stage module** to tune its roster and waves:
+   ```yaml
+   characters: [lars] # optional; omit to allow every registered hero
+   enemies: [gang-banger, gordo, jeva, rudo, street-tough]
+   waves: [1, 2, 3, 3] # enemy count for each wave
+   ```
+   `enemies` is the eligible enemy pool; each wave draws from it using the deterministic simulation. `waves` entries must be positive integers. Character and enemy IDs must match registered content.
+5. Keep the player start inside `playfield.minX..maxX` and `playfield.minY..maxY`. Enemies spawn in the playfield during each wave.
+6. **Register it** in [src/content/levels/index.ts](../src/content/levels/index.ts):
    - Add `[newLevel.id]: newLevel` to `LEVEL_REGISTRY`.
    - Add `newLevel.id` to `STAGE_ORDER` in progression order.
    - Optionally set `DEFAULT_LEVEL_ID` while testing the new stage directly.
-5. **Update docs:**
+7. **Update docs:**
    - Add the new stage row to [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md#levels).
    - Add its brief and palette to [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#ready-to-use-stage-briefs).
    - Add its folder path to [public/assets/README.md](../public/assets/README.md).
-6. **Verify:**
-   - `tests/content/content.test.ts` checks bounds, wave sizes, enemy pool references, hero whitelists, and `stageOrder`.
+8. **Verify:**
+   - `tests/content/content.test.ts` checks bounds, wave sizes, enemy pool references, hero whitelists, and stage registration.
    - Run all 5 verification commands listed in [Workflow](#workflow).
 
 ---

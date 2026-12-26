@@ -1,0 +1,5 @@
+characters: [commando]
+enemies:
+  - maduro-guard
+  - guard-commander
+waves: [2, 3, 4, 4]

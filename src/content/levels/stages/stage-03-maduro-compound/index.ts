@@ -1,9 +1,10 @@
-import { PLAYFIELD, STAGE_WIDTH } from '../../engine/constants';
-import type { LevelDef } from '../../engine/schemas';
-import { commando } from '../characters/commando';
-import { maduroGuardEnemy } from '../enemies/maduro-guard';
-import { guardCommanderEnemy } from '../enemies/guard-commander';
-import { stage02NightMarket } from './stage-02-night-market';
+import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
+import type { LevelDef } from '../../../../engine/schemas';
+import combatYaml from './combat.yaml?raw';
+import { parseStageCombatConfig } from '../../stageConfig';
+import { stage02NightMarket } from '../stage-02-night-market';
+
+const combat = parseStageCombatConfig(combatYaml, 'stage-03-maduro-compound');
 
 export const stage03MaduroCompound: LevelDef = {
   id: 'stage-03-maduro-compound',
@@ -16,9 +17,9 @@ export const stage03MaduroCompound: LevelDef = {
     { id: 'compound-crate-1', afterWave: 2, offsetX: 48, y: 158 },
     { id: 'compound-crate-2', afterWave: 3, offsetX: 48, y: 190 },
   ],
-  enemyPool: [maduroGuardEnemy.id, guardCommanderEnemy.id],
-  waveSizes: stage02NightMarket.waveSizes.map((size) => size + 1),
-  availableCharacterIds: [commando.id],
+  enemyPool: combat.enemies,
+  waveSizes: combat.waves,
+  ...(combat.characters ? { availableCharacterIds: combat.characters } : {}),
   layers: {
     skyUrl: '/assets/stages/stage-03-maduro-compound/sky.png',
     farUrl: '/assets/stages/stage-03-maduro-compound/far.png',
