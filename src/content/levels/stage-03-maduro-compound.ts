@@ -10,6 +10,18 @@ export const stage03MaduroCompound: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
+  backgroundWalkers: [
+    {
+      id: 'compound-caracas-lead',
+      sheetUrl: '/assets/sprites/background/caracas-lead/sheet.png',
+      minX: 205,
+      maxX: 360,
+      y: 130,
+      speed: 11,
+      scale: 0.68,
+      phaseSeconds: 1,
+    },
+  ],
   healthCrates: [
     { id: 'compound-crate-1', afterWave: 2, offsetX: 48, y: 158 },
     { id: 'compound-crate-2', afterWave: 3, offsetX: 48, y: 190 },

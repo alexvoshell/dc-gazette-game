@@ -49,9 +49,13 @@ Replace **`[THEME]`** with the stage brief below (or a new stage idea).
 
 ---
 
+## Background Walkers
+
+Caracas Lead walks along the sidewalk in all five stages. The character is decorative and never participates in combat. Background sheets live in `public/assets/sprites/background/`.
+
 ## Props & Pickups (`public/assets/sprites/props/`)
 
-All three stages contain at most two health crates, appearing after wave two and wave three. Each takes two hits and restores up to 35 HP to the actor who breaks it. The delivered crate poses live in `public/assets/sprites/props/health-crate/`.
+All five stages contain at most two health crates, appearing after wave two and wave three. Each takes two hits and restores up to 35 HP to the actor who breaks it. The delivered crate poses live in `public/assets/sprites/props/health-crate/`.
 
 Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no baked ground shadow:
 

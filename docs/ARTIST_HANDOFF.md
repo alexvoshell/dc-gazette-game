@@ -38,8 +38,9 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 
 Each stage folder also contains its own `music.mp3` placeholder copy of the current song. Replace that file independently as each new stage track is delivered.
 
-### Shared Extras (Future Milestones)
+### Shared Extras
 
+- `public/assets/sprites/background/caracas-lead/sheet.png` — Delivered decorative sidewalk walker, using idle and walk rows of the standard64 sheet.
 - `public/assets/sprites/props/health-crate/` — Delivered `intact.png`, `damaged.png`, `broken.png` at 48×40 with ground anchor (24, 38).
 - `public/assets/sprites/props/` — Other destructible street props and pickups
 - `public/assets/sprites/ui/` — Flashing `"GO!"` arrow, HUD icons, title logo

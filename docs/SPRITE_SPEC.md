@@ -40,6 +40,10 @@ Rows **6–10** are reserved for Milestone M1 (`11 × 64 = 704` px tall).
 
 For oversized stage bosses, use **`96 × 96` px** cells with foot anchor `(48, 90)` and the same row order above. Mention the cell size in the brief so we register a matching animation map.
 
+### Background Walkers
+
+Decorative walkers use the standard64 idle and walk rows. The renderer scales them to their sidewalk depth and never creates hitboxes.
+
 ### Health Crate Prop
 
 The three crate poses use transparent 48×40 PNGs with a ground anchor at (24, 38). The renderer briefly shows a green vial when the crate breaks. The crate art has no health marker overlay. See [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#props--pickups-publicassetsspritesprops).

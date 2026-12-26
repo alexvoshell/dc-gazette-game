@@ -15,6 +15,7 @@ import type {
 } from '../engine/schemas';
 import type { Box2D5, Enemy, GameState, HealthCrate, Player } from '../engine/types';
 import { HEALTH_CRATE_HITS, HEALTH_CRATE_REVEAL_SECONDS } from '../engine/healthCrates';
+import { sampleBackgroundWalker } from '../engine/backgroundWalkers';
 import { getAnimationMap } from './animationMaps';
 import type { AssetStore } from './assetLoader';
 import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
@@ -23,6 +24,35 @@ export interface RenderOptions {
   showHitboxes: boolean;
   content?: GameContent;
   assets?: AssetStore;
+}
+
+function drawBackgroundWalkers(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  level: LevelDef | null,
+  assets: AssetStore | undefined,
+): void {
+  const map = getAnimationMap('standard64');
+  if (!map) return;
+  for (const walker of level?.backgroundWalkers ?? []) {
+    const image = assets?.getImage(walker.sheetUrl);
+    if (!image) continue;
+    const pose = sampleBackgroundWalker(walker, state.elapsed);
+    const spec = {
+      sheetUrl: walker.sheetUrl,
+      animationMap: 'standard64',
+      frameWidth: 64,
+      frameHeight: 64,
+      anchorX: 32,
+      anchorY: 60,
+    };
+    const frame = resolveSpriteFrame(map, pose.walking ? 'walk' : 'idle', state.elapsed);
+    ctx.save();
+    ctx.translate(Math.round(pose.x - state.cameraX), Math.round(walker.y));
+    ctx.scale(walker.scale, walker.scale);
+    drawSpriteFrame(ctx, image, frame, spec, 0, 0, pose.facing);
+    ctx.restore();
+  }
 }
 
 type RenderActor =
@@ -514,6 +544,7 @@ export function renderGame(
   ctx.translate(shakeX, shakeY);
 
   drawBackground(ctx, state, levelDef, assets);
+  drawBackgroundWalkers(ctx, state, levelDef, assets);
 
   const actors: RenderActor[] = [
     { kind: 'player', y: state.player.y, data: state.player },

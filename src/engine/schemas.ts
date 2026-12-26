@@ -119,6 +119,8 @@ export interface LevelDef {
   };
   /** Crates appear near the player after the specified number of waves. */
   healthCrates?: readonly { id: string; afterWave: number; offsetX: number; y: number }[];
+  /** Decorative walkers on the sidewalk, separate from combat actors. */
+  backgroundWalkers?: readonly BackgroundWalkerDef[];
   /** Enemy IDs selected randomly for each wave. */
   enemyPool: readonly string[];
   /** Number of enemies in each wave. */
@@ -133,6 +135,17 @@ export interface LevelDef {
   musicUrl?: string;
   musicStartSeconds?: number;
   fallbackPalette: LevelPalette;
+}
+
+export interface BackgroundWalkerDef {
+  id: string;
+  sheetUrl: string;
+  minX: number;
+  maxX: number;
+  y: number;
+  speed: number;
+  scale: number;
+  phaseSeconds: number;
 }
 
 export interface GameContent {

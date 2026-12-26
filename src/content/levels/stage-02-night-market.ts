@@ -10,6 +10,18 @@ export const stage02NightMarket: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
+  backgroundWalkers: [
+    {
+      id: 'market-caracas-lead',
+      sheetUrl: '/assets/sprites/background/caracas-lead/sheet.png',
+      minX: 210,
+      maxX: 380,
+      y: 130,
+      speed: 12,
+      scale: 0.68,
+      phaseSeconds: 4,
+    },
+  ],
   healthCrates: [
     { id: 'market-crate-1', afterWave: 2, offsetX: 48, y: 158 },
     { id: 'market-crate-2', afterWave: 3, offsetX: 48, y: 190 },

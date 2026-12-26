@@ -21,6 +21,8 @@ public/assets/
       rudo/             sheet.png (64x64 grid), portrait.png (64x64)
       gordo/            sheet.png (64x64 grid), portrait.png (64x64)
       jeva/             sheet.png (64x64 grid), portrait.png (64x64)
+    background/         decorative walkers
+      caracas-lead/     sheet.png (64x64 grid, idle and walk rows)
     props/              destructible props & pickups
       health-crate/     intact.png, damaged.png, broken.png (48x40)
     ui/                 GO! arrow, HUD icons, title emblem
@@ -37,6 +39,8 @@ Until a PNG is placed here, the game automatically renders colored placeholder s
 Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3`. The current files are copies of `audio/night-market.mp3`; replace each stage copy independently as its new song is delivered. The browser loops the selected track during play and pauses it when the game is paused or the tab is hidden.
 
 The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Commando’s attack uses `audio/commando-attack.wav`, a 0.4-second excerpt from the supplied clip. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
+
+Caracas Lead uses the standing and walking poses from the supplied references. Rebuild the sheet with `scripts/build_sprite_sheet.py`, using the standing reference for both idle and attack. Only the idle and walk rows are rendered.
 
 Health crate poses can be rebuilt with `scripts/build_health_crates.py` using the supplied intact, damaged and broken PNGs. The renderer briefly shows a green vial when a crate breaks.
 

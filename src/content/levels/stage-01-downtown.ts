@@ -9,6 +9,18 @@ export const stage01Downtown: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
+  backgroundWalkers: [
+    {
+      id: 'downtown-caracas-lead',
+      sheetUrl: '/assets/sprites/background/caracas-lead/sheet.png',
+      minX: 125,
+      maxX: 285,
+      y: 130,
+      speed: 13,
+      scale: 0.68,
+      phaseSeconds: 2,
+    },
+  ],
   healthCrates: [
     { id: 'downtown-crate-1', afterWave: 2, offsetX: 48, y: 186 },
     { id: 'downtown-crate-2', afterWave: 3, offsetX: 48, y: 158 },
