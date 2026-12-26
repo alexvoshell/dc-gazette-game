@@ -9,6 +9,7 @@ import {
   listEnemies,
   listLevels,
 } from '../../src/engine/registry';
+import { defaultHeroForLevel } from '../../src/engine/menu';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
 import { FIXED_DT } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
@@ -92,6 +93,14 @@ describe('content registry integrity', () => {
       }
 
       expect(availableCharactersFor(GAME_CONTENT, level.id).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('resolves a default hero that is actually available for every level', () => {
+    for (const level of listLevels(GAME_CONTENT)) {
+      const hero = defaultHeroForLevel(GAME_CONTENT, level.id);
+      const available = availableCharactersFor(GAME_CONTENT, level.id);
+      expect(available.some((c) => c.id === hero)).toBe(true);
     }
   });
 

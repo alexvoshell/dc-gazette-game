@@ -151,8 +151,8 @@ function frame(partial: Partial<InputFrame> = {}): InputFrame {
   };
 }
 
-function advance(flow: MenuFlow, input: InputFrame) {
-  return advanceMenuFlow(flow, input, CONTENT);
+function advance(flow: MenuFlow, input: InputFrame, content: GameContent = CONTENT) {
+  return advanceMenuFlow(flow, input, content);
 }
 
 /**
@@ -205,6 +205,16 @@ describe('createMenuFlow', () => {
     expect(defaultHeroForLevel(CONTENT, 'stage-b')).toBe('alpha'); // default locked, first available
     expect(defaultHeroForLevel(CONTENT, 'stage-c')).toBe('bravo'); // single hero
   });
+
+  it('defaultHeroForLevel falls back to the global default when the roster is empty', () => {
+    // Invalid-content guard: whitelist references no known character.
+    const guarded: GameContent = {
+      ...CONTENT,
+      levels: { 'stage-b': makeLevel('stage-b', ['ghost']) },
+    };
+    expect(availableCharactersFor(guarded, 'stage-b')).toHaveLength(0);
+    expect(defaultHeroForLevel(guarded, 'stage-b')).toBe(CONTENT.defaultCharacterId);
+  });
 });
 
 describe('splash', () => {
@@ -254,6 +264,19 @@ describe('levelSelect navigation', () => {
     const result = advance(flow, frame({ specialPressed: true, special: true }));
     expect(result.flow.screen).toBe('splash');
     expect(result.start).toBeUndefined();
+  });
+
+  it('keeps the highlighted level after returning from splash', () => {
+    let flow = toLevelSelect(createMenuFlow(CONTENT));
+    flow = tapDown(flow); // stage-a -> stage-b
+    expect(flow.levelId).toBe('stage-b');
+
+    flow = advance(flow, frame({ specialPressed: true, special: true })).flow; // -> splash
+    expect(flow.screen).toBe('splash');
+
+    const resumed = advance(flow, frame({ attackPressed: true, attack: true })).flow;
+    expect(resumed.screen).toBe('levelSelect');
+    expect(resumed.levelId).toBe('stage-b');
   });
 
   it('confirms into hero select with the default hero for that level', () => {
@@ -310,6 +333,94 @@ describe('heroSelect navigation', () => {
     expect(result.start).toEqual({ characterId: 'alpha', levelId: 'stage-a' });
     expect(result.flow.characterId).toBe('alpha');
     expect(result.flow.levelId).toBe('stage-a');
+  });
+});
+
+describe('defensive edges', () => {
+  it('never emits a start request for a locked character', () => {
+    const flow = toHeroSelect('stage-b'); // alpha + charlie, bravo locked
+    // Force an invalid selection (bravo is locked on stage-b).
+    const corrupted: MenuFlow = { ...flow, characterId: 'bravo' };
+    const result = advance(corrupted, frame({ attackPressed: true, attack: true }));
+    expect(result.start).toBeUndefined();
+    expect(result.flow.screen).toBe('heroSelect');
+  });
+
+  it('does not move selection when the roster is empty (invalid content guard)', () => {
+    // A level whose whitelist references no known character -> zero available heroes.
+    const guarded: GameContent = {
+      ...CONTENT,
+      stageOrder: ['stage-a'],
+      levels: { 'stage-a': makeLevel('stage-a', ['ghost']) },
+    };
+    let flow = createMenuFlow(guarded);
+    // No available hero: initial selection falls back to the global default.
+    expect(flow.characterId).toBe(CONTENT.defaultCharacterId);
+
+    flow = advance(flow, frame({ attackPressed: true, attack: true }), guarded).flow; // -> levelSelect
+    flow = advance(flow, frame({ attackPressed: true, attack: true }), guarded).flow; // -> heroSelect
+    expect(flow.screen).toBe('heroSelect');
+    expect(flow.characterId).toBe(CONTENT.defaultCharacterId);
+
+    const held = advance(flow, frame({ moveY: 1 }), guarded).flow; // no roster -> no movement
+    const released = advance(held, frame(), guarded).flow;
+    expect(released.characterId).toBe(CONTENT.defaultCharacterId);
+  });
+
+  it('levelSelect does nothing with a single stage', () => {
+    const single: GameContent = {
+      ...CONTENT,
+      stageOrder: ['stage-a'],
+      levels: { 'stage-a': CONTENT.levels['stage-a']! },
+    };
+    const flow = advance(
+      createMenuFlow(single),
+      frame({ attackPressed: true, attack: true }),
+      single,
+    ).flow;
+    const held = advance(flow, frame({ moveY: 1 }), single).flow;
+    const released = advance(held, frame(), single).flow;
+    expect(released.levelId).toBe('stage-a');
+  });
+});
+
+describe('bookkeeping', () => {
+  it('increments tick and records prevMoveY every step', () => {
+    const flow = createMenuFlow(CONTENT);
+    const first = advance(flow, frame({ moveY: 1 })).flow;
+    expect(first.tick).toBe(1);
+    expect(first.prevMoveY).toBe(1);
+    const second = advance(first, frame({ moveY: 0 })).flow;
+    expect(second.tick).toBe(2);
+    expect(second.prevMoveY).toBe(0);
+  });
+});
+
+describe('registry availability helpers', () => {
+  it('isCharacterAvailableForLevel honors the whitelist and the all-characters default', () => {
+    expect(isCharacterAvailableForLevel(CONTENT, 'stage-a', 'alpha')).toBe(true);
+    expect(isCharacterAvailableForLevel(CONTENT, 'stage-b', 'alpha')).toBe(true);
+    expect(isCharacterAvailableForLevel(CONTENT, 'stage-b', 'bravo')).toBe(false);
+    expect(isCharacterAvailableForLevel(CONTENT, 'stage-c', 'bravo')).toBe(true);
+    expect(isCharacterAvailableForLevel(CONTENT, 'stage-c', 'alpha')).toBe(false);
+  });
+
+  it('isCharacterAvailableForLevel returns false for unknown level or character', () => {
+    expect(isCharacterAvailableForLevel(CONTENT, 'nope', 'alpha')).toBe(false);
+    expect(isCharacterAvailableForLevel(CONTENT, 'stage-a', 'ghost')).toBe(false);
+  });
+
+  it('availableCharactersFor preserves roster order and filters by level', () => {
+    expect(availableCharactersFor(CONTENT, 'stage-a').map((c) => c.id)).toEqual([
+      'alpha',
+      'bravo',
+      'charlie',
+    ]);
+    expect(availableCharactersFor(CONTENT, 'stage-b').map((c) => c.id)).toEqual([
+      'alpha',
+      'charlie',
+    ]);
+    expect(availableCharactersFor(CONTENT, 'stage-c').map((c) => c.id)).toEqual(['bravo']);
   });
 });
 

@@ -174,9 +174,12 @@ export function renderLevelSelect(
 }
 
 /**
- * Hero select: the full roster as portrait cards. Characters not available
- * for the selected level are dimmed with a LOCKED tag (and skipped by the
- * menu flow); the selected hero gets a highlighted frame.
+ * Hero select: the full roster as a vertical list so the up/down navigation
+ * lines up with the layout (same row style as level select). Characters not
+ * available for the selected level are dimmed with a LOCKED tag (and skipped
+ * by the menu flow); the selected hero gets a highlighted frame. If the
+ * roster grows taller than the screen, the list scrolls to keep the
+ * selection visible.
  */
 export function renderHeroSelect(
   ctx: CanvasRenderingContext2D,
@@ -198,49 +201,78 @@ export function renderHeroSelect(
   drawDimOverlay(ctx, 0.6);
   drawTitle(ctx, 'SELECT HERO', 24);
 
-  const cellWidth = 76;
-  const totalWidth = cellWidth * characters.length;
-  const startX = (VIRTUAL_WIDTH - totalWidth) / 2;
+  const rowHeight = 56;
+  const listTop = 40;
+  const listBottom = 196;
+  const viewport = listBottom - listTop;
+  const barX = 24;
+  const barWidth = 272;
+
+  const selectedIndex = Math.max(
+    0,
+    characters.findIndex((character) => character.id === flow.characterId),
+  );
+  const desired = selectedIndex * rowHeight - Math.floor((viewport - rowHeight) / 2);
+  const scroll = Math.min(
+    Math.max(desired, 0),
+    Math.max(0, characters.length * rowHeight - viewport),
+  );
 
   characters.forEach((character, index) => {
+    const y = listTop + index * rowHeight - scroll;
+    if (y + rowHeight <= listTop || y >= listBottom) return; // off-screen
+
     const available = isCharacterAvailableForLevel(content, flow.levelId, character.id);
     const isSelected = character.id === flow.characterId;
-    const x = startX + index * cellWidth;
 
     ctx.save();
     if (!available) {
       ctx.globalAlpha = 0.35;
     }
 
-    const boxX = x + (cellWidth - 56) / 2;
-    const boxY = 44;
+    ctx.fillStyle = isSelected ? 'rgba(242, 193, 46, 0.18)' : 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(barX, y, barWidth, rowHeight - 4);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeRect(barX + 0.5, y + 0.5, barWidth - 1, rowHeight - 5);
+
+    if (isSelected) {
+      const arrowX = barX - 12;
+      const arrowY = y + (rowHeight - 4) / 2;
+      ctx.fillStyle = '#35d07f';
+      ctx.beginPath();
+      ctx.moveTo(arrowX, arrowY - 4);
+      ctx.lineTo(arrowX + 6, arrowY);
+      ctx.lineTo(arrowX, arrowY + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const boxX = barX + 8;
+    const boxY = y + 2;
+    const size = 48;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-    ctx.fillRect(boxX - 2, boxY - 2, 60, 60);
+    ctx.fillRect(boxX - 1, boxY - 1, size + 2, size + 2);
+    drawCharacterPortrait(ctx, character, assets, boxX, boxY, size);
 
-    ctx.lineWidth = isSelected ? 2 : 1;
-    ctx.strokeStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.3)';
-    ctx.strokeRect(boxX + 0.5, boxY + 0.5, 59, 59);
-
-    drawCharacterPortrait(ctx, character, assets, boxX, boxY, 56);
-
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'left';
     ctx.fillStyle = isSelected ? '#f2c12e' : '#ffffff';
-    ctx.font = 'bold 7px monospace';
-    ctx.fillText(truncate(character.displayName.toUpperCase(), 14), x + cellWidth / 2, 120);
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(truncate(character.displayName.toUpperCase(), 20), boxX + size + 12, y + 20);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
     ctx.font = '6px monospace';
-    ctx.fillText(`HP ${character.maxHp}  SPD ${character.walkSpeedX}`, x + cellWidth / 2, 130);
+    ctx.fillText(`HP ${character.maxHp}  SPD ${character.walkSpeedX}`, boxX + size + 12, y + 32);
 
     if (!available) {
       ctx.fillStyle = '#ff4d4d';
       ctx.font = 'bold 7px monospace';
-      ctx.fillText('LOCKED', x + cellWidth / 2, 142);
+      ctx.fillText('LOCKED', boxX + size + 12, y + 44);
     }
     ctx.restore();
   });
 
-  ctx.textAlign = 'left';
   drawMenuHint(ctx, flow, 'Z: FIGHT   C: BACK');
 }
 

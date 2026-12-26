@@ -45,6 +45,8 @@ export function isCharacterAvailableForLevel(
   levelId: string,
   characterId: string,
 ): boolean {
+  // "Every character in the game" means every *known* character.
+  if (!content.characters[characterId]) return false;
   const level = content.levels[levelId];
   if (!level) return false;
   if (!level.availableCharacterIds) return true;
