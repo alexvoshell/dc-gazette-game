@@ -74,6 +74,7 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 - **Folder:** `public/assets/stages/stage-01-downtown/`
 - **`[THEME]`:** Vibrant dusk 1990s city avenue — purple-to-amber sunset sky (`#1C1842` → `#47285D` → `#C85A3B`), indigo city skyline, red-brick storefronts with glowing yellow windows, red awnings, blue doors, a corner newsstand and diner sign, concrete sidewalk, dark slate asphalt with dashed golden center lane line (`#E7C64D`).
 - **Stage width:** `960` px (repeats tiles smoothly 3× at `320` px wide).
+- **Music:** Placeholder copy of the current track at `public/assets/stages/stage-01-downtown/music.mp3`, starting at five seconds.
 - **Recommended props:** newspaper vending box, metal trash can, wooden crate; pickups: pizza slice, coffee cup.
 
 ### `stage-02-night-market` — Stage 2: Night Market
@@ -82,7 +83,7 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 - **`[THEME]`:** Dense neighborhood market street below a violet dusk skyline, with a distant indigo city silhouette, small storefronts and kiosko, and a calm dark asphalt lane.
 - **Stage width:** `960` px. The supplied wide paintings are reduced into parallax layers; the street source is cropped below the storefronts so buildings stay in the mid layer and the fight lane remains clear.
 - **Status:** Wired as the default stage. Source images can be reprocessed with `scripts/build_stage_layers.py` using the four source PNGs.
-- **Music:** `public/assets/audio/night-market.mp3` starts and loops from the 5-second position during play.
+- **Music:** `public/assets/stages/stage-02-night-market/music.mp3` starts and loops from the five-second position during play.
 - **Recommended props:** kiosk papers, trash cans, and street crates; pickups: coffee cup or wrapped snack.
 
 ### `stage-03-maduro-compound` — Stage 3: Maduro Compound
@@ -90,19 +91,21 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 - **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-03-maduro-compound/`; replace each with Compound artwork. Omit the midground layer so the distant skyline dominates the scene.
 - **Mood:** Near-black navy and deep violet night sky with a restrained red horizon and the distant indigo skyline exposed.
 - **Roster:** Commando is the only selectable hero. Use the Night Market enemy pool, which omits Brawler and Sprinter, with wave sizes `2, 3, 4, 4`.
-- **Music:** Reuse the Night Market loop until this stage gets a dedicated track.
+- **Music:** Placeholder copy of the current track at `public/assets/stages/stage-03-maduro-compound/music.mp3`, starting at five seconds. Replace this file when the Compound song is ready.
 - **Health crates:** Two crates appear after waves two and three, matching the Night Market schedule.
 
 ### `stage-04-maduro-chambers` — Stage 4: Maduro Chambers
 
 - **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-04-maduro-chambers/`; replace each with Chambers artwork. Keep the midground omitted for the open compound look.
 - **Roster:** Commando only; use the Maduro enemy pool and wave sizes `2, 3, 4, 4`.
+- **Music:** Placeholder copy at `public/assets/stages/stage-04-maduro-chambers/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.
 
 ### `stage-05-maduro-bathroom` — Stage 5: Maduro Bathroom
 
 - **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-05-maduro-bathroom/`; replace each with Bathroom artwork. Keep the midground omitted for the open compound look.
 - **Roster:** Commando only; use the Maduro enemy pool and wave sizes `2, 3, 4, 4`.
+- **Music:** Placeholder copy at `public/assets/stages/stage-05-maduro-bathroom/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.
 
 ### Ideas for Next Stages (Copy Template Below)

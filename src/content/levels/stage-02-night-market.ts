@@ -24,7 +24,7 @@ export const stage02NightMarket: LevelDef = {
     midUrl: '/assets/stages/stage-02-night-market/mid.png',
     groundUrl: '/assets/stages/stage-02-night-market/ground.png',
   },
-  musicUrl: '/assets/audio/night-market.mp3',
+  musicUrl: '/assets/stages/stage-02-night-market/music.mp3',
   musicStartSeconds: 5,
   fallbackPalette: {
     skyTop: '#061b43',

@@ -13,6 +13,8 @@ export const stage01Downtown: LevelDef = {
     { id: 'downtown-crate-1', afterWave: 2, offsetX: 48, y: 186 },
     { id: 'downtown-crate-2', afterWave: 3, offsetX: 48, y: 158 },
   ],
+  musicUrl: '/assets/stages/stage-01-downtown/music.mp3',
+  musicStartSeconds: 5,
   enemyPool: Object.keys(ENEMY_REGISTRY),
   waveSizes: [2, 2, 2, 2],
   layers: {

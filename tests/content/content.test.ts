@@ -158,6 +158,8 @@ describe('content registry integrity', () => {
       [bathroom, 'Stage 5: Maduro Bathroom'],
     ] as const) {
       expect(level.displayName).toBe(title);
+      expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
+      expect(level.musicStartSeconds).toBe(5);
       expect(level.availableCharacterIds).toEqual(['commando']);
       expect(level.enemyPool).toEqual(compound.enemyPool);
       expect(level.enemyPool).not.toContain('brawler');
@@ -179,6 +181,8 @@ describe('content registry integrity', () => {
     const input = new InputTracker().update(createEmptyRawInput());
 
     for (const level of listLevels(GAME_CONTENT)) {
+      expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
+      expect(level.musicStartSeconds).toBe(5);
       const availableIds = new Set(
         availableCharactersFor(GAME_CONTENT, level.id).map((hero) => hero.id),
       );

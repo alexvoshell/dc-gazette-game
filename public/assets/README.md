@@ -25,16 +25,16 @@ public/assets/
       health-crate/     intact.png, damaged.png, broken.png (48x40)
     ui/                 GO! arrow, HUD icons, title emblem
   stages/
-    stage-01-downtown/  sky.png, far.png, mid.png, ground.png
-    stage-02-night-market/ sky.png, far.png, mid.png, ground.png (default stage)
-    stage-03-maduro-compound/ sky.png, far.png, ground.png (placeholder copies; no midground)
-    stage-04-maduro-chambers/ sky.png, far.png, ground.png (placeholder copies; no midground)
-    stage-05-maduro-bathroom/ sky.png, far.png, ground.png (placeholder copies; no midground)
+    stage-01-downtown/  sky.png, far.png, mid.png, ground.png, music.mp3
+    stage-02-night-market/ sky.png, far.png, mid.png, ground.png, music.mp3 (default stage)
+    stage-03-maduro-compound/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
+    stage-04-maduro-chambers/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
+    stage-05-maduro-bathroom/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
 ```
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
 
-Level definitions may set `musicUrl` to a track in `audio/`. The browser loops the track during play and pauses it when the game is paused or the tab is hidden.
+Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3`. The current files are copies of `audio/night-market.mp3`; replace each stage copy independently as its new song is delivered. The browser loops the selected track during play and pauses it when the game is paused or the tab is hidden.
 
 The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Commando’s attack uses `audio/commando-attack.wav`, a 0.4-second excerpt from the supplied clip. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
 

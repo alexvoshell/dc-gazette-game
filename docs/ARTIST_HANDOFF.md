@@ -36,6 +36,8 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 | `stage-04-maduro-chambers` | Stage 4: Maduro Chambers   | `public/assets/stages/stage-04-maduro-chambers/sky.png`<br>`public/assets/stages/stage-04-maduro-chambers/far.png`<br>`public/assets/stages/stage-04-maduro-chambers/ground.png`                                                | Placeholder copies (midground omitted) |
 | `stage-05-maduro-bathroom` | Stage 5: Maduro Bathroom   | `public/assets/stages/stage-05-maduro-bathroom/sky.png`<br>`public/assets/stages/stage-05-maduro-bathroom/far.png`<br>`public/assets/stages/stage-05-maduro-bathroom/ground.png`                                                | Placeholder copies (midground omitted) |
 
+Each stage folder also contains its own `music.mp3` placeholder copy of the current song. Replace that file independently as each new stage track is delivered.
+
 ### Shared Extras (Future Milestones)
 
 - `public/assets/sprites/props/health-crate/` — Delivered `intact.png`, `damaged.png`, `broken.png` at 48×40 with ground anchor (24, 38).

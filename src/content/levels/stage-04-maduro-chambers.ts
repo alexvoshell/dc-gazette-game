@@ -10,6 +10,7 @@ export const stage04MaduroChambers: LevelDef = {
     { id: 'chambers-crate-1', afterWave: 2, offsetX: 48, y: 158 },
     { id: 'chambers-crate-2', afterWave: 3, offsetX: 48, y: 190 },
   ],
+  musicUrl: '/assets/stages/stage-04-maduro-chambers/music.mp3',
   layers: {
     skyUrl: '/assets/stages/stage-04-maduro-chambers/sky.png',
     farUrl: '/assets/stages/stage-04-maduro-chambers/far.png',

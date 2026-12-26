@@ -23,8 +23,8 @@ export const stage03MaduroCompound: LevelDef = {
     midUrl: null,
     groundUrl: '/assets/stages/stage-03-maduro-compound/ground.png',
   },
-  musicUrl: stage02NightMarket.musicUrl,
-  musicStartSeconds: stage02NightMarket.musicStartSeconds,
+  musicUrl: '/assets/stages/stage-03-maduro-compound/music.mp3',
+  musicStartSeconds: 5,
   fallbackPalette: {
     ...stage02NightMarket.fallbackPalette,
     skyTop: '#050b20',
