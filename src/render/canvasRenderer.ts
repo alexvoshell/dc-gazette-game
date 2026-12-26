@@ -151,6 +151,10 @@ export function drawStageLayers(
   const minY = playfield.minY;
   const maxY = playfield.maxY;
 
+  // The base remains visible where keyed ground art is transparent.
+  ctx.fillStyle = p.street;
+  ctx.fillRect(0, 124, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - 124);
+
   const skyImg = assets?.getImage(level?.layers.skyUrl) ?? null;
   if (skyImg) {
     drawTiledLayer(ctx, skyImg, cameraX, 0, 0, minY);

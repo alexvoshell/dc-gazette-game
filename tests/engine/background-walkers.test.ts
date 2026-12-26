@@ -24,9 +24,13 @@ describe('background walkers', () => {
     expect(sampleBackgroundWalker(walker, 5.8).x).toBeCloseTo(20);
   });
 
-  it('keeps decorative walkers on the sidewalk in each stage', () => {
+  it('keeps Caracas Lead on the Night Market sidewalk only', () => {
     for (const level of Object.values(GAME_CONTENT.levels)) {
-      expect(level.backgroundWalkers?.length).toBeGreaterThan(0);
+      if (level.id !== 'stage-02-night-market') {
+        expect(level.backgroundWalkers ?? []).toHaveLength(0);
+        continue;
+      }
+      expect(level.backgroundWalkers).toHaveLength(1);
       for (const walker of level.backgroundWalkers ?? []) {
         expect(walker.minX).toBeGreaterThanOrEqual(level.playfield.minX);
         expect(walker.maxX).toBeLessThanOrEqual(level.playfield.maxX);

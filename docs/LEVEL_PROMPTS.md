@@ -51,7 +51,7 @@ Replace **`[THEME]`** with the stage brief below (or a new stage idea).
 
 ## Background Walkers
 
-Caracas Lead walks along the sidewalk in all five stages. The character is decorative and never participates in combat. Background sheets live in `public/assets/sprites/background/`.
+Caracas Lead walks along the sidewalk in Night Market only. The character is decorative and never participates in combat. Background sheets live in `public/assets/sprites/background/`.
 
 ## Props & Pickups (`public/assets/sprites/props/`)
 
@@ -92,8 +92,8 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 
 ### `stage-03-maduro-compound` — Stage 3: Maduro Compound
 
-- **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-03-maduro-compound/`; replace each with Compound artwork. Omit the midground layer so the distant skyline dominates the scene.
-- **Mood:** Near-black navy and deep violet night sky with a restrained red horizon and the distant indigo skyline exposed.
+- **Assets:** Delivered `sky.png`, `far.png`, `mid.png`, and `ground.png` in `public/assets/stages/stage-03-maduro-compound/`. The layers show a rainy mountain skyline, compound buildings, the perimeter gate, and the wet roadway.
+- **Mood:** Rainy night with a dark mountain skyline, fortified buildings and a reflective roadway.
 - **Roster:** Commando is the only selectable hero. Use the Night Market enemy pool, which omits Brawler and Sprinter, with wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy of the current track at `public/assets/stages/stage-03-maduro-compound/music.mp3`, starting at five seconds. Replace this file when the Compound song is ready.
 - **Health crates:** Two crates appear after waves two and three, matching the Night Market schedule.

@@ -168,7 +168,7 @@ describe('content registry integrity', () => {
       expect(level.layers).toEqual({
         skyUrl: `/assets/stages/${level.id}/sky.png`,
         farUrl: `/assets/stages/${level.id}/far.png`,
-        midUrl: null,
+        midUrl: level.id === compound.id ? `/assets/stages/${level.id}/mid.png` : null,
         groundUrl: `/assets/stages/${level.id}/ground.png`,
       });
       expect(level.healthCrates).toHaveLength(2);

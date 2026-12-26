@@ -30,7 +30,7 @@ public/assets/
   stages/
     stage-01-downtown/  sky.png, far.png, mid.png, ground.png, music.mp3
     stage-02-night-market/ sky.png, far.png, mid.png, ground.png, music.mp3 (default stage)
-    stage-03-maduro-compound/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
+    stage-03-maduro-compound/ sky.png, far.png, mid.png, ground.png, music.mp3
     stage-04-maduro-chambers/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
     stage-05-maduro-bathroom/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
 ```
@@ -46,6 +46,8 @@ Caracas Lead uses the standing and walking poses from the supplied references. R
 The browser plays `audio/health-pickup.wav` when an actor actually gains health from a crate.
 
 Health crate poses can be rebuilt with `scripts/build_health_crates.py` using the supplied intact, damaged and broken PNGs. The renderer briefly shows a green vial when a crate breaks.
+
+Use `scripts/build_maduro_layers.py` to key and prepare the four supplied Compound paintings. It mirrors each tile for continuous scrolling.
 
 Use `scripts/build_stage_layers.py` to crop and key the supplied source paintings into the four Night Market layers. Use `scripts/build_sprite_sheet.py` to rebuild character or enemy sheets from idle, move, and attack pose images; add `--move-checkerboard` when the move pose uses a gray checkerboard and `--clear-white-pockets` when flat white background gaps are enclosed by the pose.
 
