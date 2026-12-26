@@ -81,6 +81,10 @@ export interface GameState {
   cameraX: number;
   score: number;
   combatHitCount: number;
+  waveIndex: number;
+  waveCount: number;
+  randomState: number;
+  stageCleared: boolean;
   hitstopTimer: number;
   shakeTimer: number;
   shakeIntensity: number;

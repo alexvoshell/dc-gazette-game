@@ -3,14 +3,19 @@ import { GAME_CONTENT } from './content';
 import { FIXED_DT, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from './engine/constants';
 import { InputTracker } from './engine/input';
 import { advanceTimestep, createTimestepState } from './engine/loop';
-import { advanceMenuFlow, createMenuFlow } from './engine/menu';
+import { advanceMenuFlow, createMenuFlow, enterStageWon } from './engine/menu';
 import { listCharacters, listLevels } from './engine/registry';
 import { createGameState, stepSimulation } from './engine/simulation';
 import type { GameState } from './engine/types';
 import { KeyboardInputAdapter } from './input/keyboard';
 import { BrowserAssetLoader } from './render/assetLoader';
 import { renderGame } from './render/canvasRenderer';
-import { renderHeroSelect, renderLevelSelect, renderSplash } from './render/menuRenderer';
+import {
+  renderHeroSelect,
+  renderLevelSelect,
+  renderSplash,
+  renderStageWon,
+} from './render/menuRenderer';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
 if (!canvas) throw new Error('Missing #game-canvas element.');
@@ -66,7 +71,11 @@ keyboard.attach(window);
 
 function startGame(characterId: string, levelId: string): void {
   assetLoader.preloadContent(GAME_CONTENT, levelId, characterId);
-  state = createGameState(GAME_CONTENT, { characterId, levelId });
+  state = createGameState(GAME_CONTENT, {
+    characterId,
+    levelId,
+    randomSeed: Math.floor(Math.random() * 0x1_0000_0000),
+  });
   // Drop the confirm keypress so it cannot trigger an attack on frame one.
   inputTracker.reset();
 }
@@ -84,6 +93,11 @@ function frame(now: number): void {
       const previousHits = state.combatHitCount;
       stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
       for (let hit = previousHits; hit < state.combatHitCount; hit += 1) audio.playPunch();
+      if (state.stageCleared) {
+        state = null;
+        menuFlow = enterStageWon(menuFlow);
+        inputTracker.reset();
+      }
     } else {
       const result = advanceMenuFlow(menuFlow, inputFrame, GAME_CONTENT);
       if (result.flow.levelId !== menuFlow.levelId) selectMusic(result.flow.levelId);
@@ -99,8 +113,10 @@ function frame(now: number): void {
     renderSplash(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   } else if (menuFlow.screen === 'levelSelect') {
     renderLevelSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
-  } else {
+  } else if (menuFlow.screen === 'heroSelect') {
     renderHeroSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
+  } else {
+    renderStageWon(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   }
   requestAnimationFrame(frame);
 }

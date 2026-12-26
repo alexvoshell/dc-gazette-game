@@ -67,22 +67,23 @@ All adapters emit the same `RawInput` structure so adding mobile controls or mul
 The app starts on a menu flow (not directly in combat):
 
 ```text
-splash -> levelSelect -> heroSelect -> (start)
-   ^          ^              |
-   +---(back)--+---(back)----+
+splash -> levelSelect -> heroSelect -> play -> stageWon
+   ^          ^                             |
+   +---(back)--+               next heroSelect / final splash
 ```
 
-- **`src/engine/menu.ts`** — pure, deterministic reducer: `advanceMenuFlow(flow, inputFrame, content)` returns the next `MenuFlow` plus an optional `start` request `{ characterId, levelId }`. Navigation uses rising edges of `moveY` (wrap-around); confirm = attack/jump edge; back = special edge. `MenuFlow.tick` advances each step and drives deterministic render effects (blink, parallax drift).
+- **`src/engine/menu.ts`** — pure, deterministic reducer: `advanceMenuFlow(flow, inputFrame, content)` returns the next `MenuFlow` plus an optional `start` request `{ characterId, levelId }`. Navigation uses rising edges of `moveY` (wrap-around); confirm = attack/jump edge; back = special edge. After a stage win, its timer leads to the next level's hero select, or back to the splash after the final level.
 - **Per-stage hero rosters:** `LevelDef.availableCharacterIds` whitelists which heroes are playable on a level (omitted = all heroes). `isCharacterAvailableForLevel` / `availableCharactersFor` in `src/engine/registry.ts` are the single source of truth (unknown levels or character IDs always report unavailable); the reducer never emits a hero that is locked out of the selected level, and confirming a level defaults to the game-wide default hero if available, else the first available hero.
-- **`src/render/menuRenderer.ts`** — read-only Canvas renderers for the three screens. The splash and select screens reuse `drawStageLayers` (extracted from the game renderer) with a slowly drifting `cameraX` derived from `flow.tick`; hero select renders the roster as vertical rows (matching the up/down navigation), each with the delivered portrait, an idle sheet frame, or a palette silhouette; locked heroes are dimmed + tagged, and the list scrolls to keep the selection visible.
-- **`src/main.ts`** — orchestrates: fixed-timestep ticks advance the menu flow while `state === null`, and the first `start` request builds the gameplay `GameState` (via `createGameState(content, { characterId, levelId })`), preloads the selected content, and resets the input tracker so the confirm keypress does not leak into gameplay.
+- **`src/render/menuRenderer.ts`** — read-only Canvas renderers for splash, level select, hero select, and stage-win screens. The screens reuse `drawStageLayers` with a slowly drifting `cameraX` derived from `flow.tick`; hero select renders vertical roster rows with portraits, idle frames, or palette silhouettes.
+- **`src/main.ts`** — orchestrates fixed-timestep menu and gameplay updates. It starts the seeded wave simulation from the selected hero and level, and moves to the stage-win flow when the final wave is cleared.
 
 ## Data-Driven Content & Asset Fallback
 
 Characters, enemies, and levels are defined as pure TypeScript objects in `src/content/` conforming to interfaces in `src/engine/schemas.ts`:
 
 - **Engine schemas & registry:** `src/engine/schemas.ts` and `src/engine/registry.ts` define `CharacterDef`, `EnemyDef`, `LevelDef`, and `GameContent`.
-- **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, spawn bounds, unique IDs, and per-level hero whitelists (`availableCharacterIds`) in Node.
+- **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, wave sizes, enemy pools, and per-level hero whitelists (`availableCharacterIds`) in Node.
+- **Enemy waves:** Each level defines an `enemyPool` and `waveSizes`. The headless simulation selects enemy types and lanes from a seeded random stream, spawns the next wave after the current one is defeated, and marks the stage clear after its final wave.
 - **Asset drop-in (`public/assets/`):** `BrowserAssetLoader` (`src/render/assetLoader.ts`) preloads PNG sprite sheets and stage parallax layers. If a file is missing, it returns `null` and `canvasRenderer.ts` automatically falls back to palette silhouettes and procedural parallax so gameplay never blocks on art.
 - **Level music:** A level can provide a `musicUrl` and `musicStartSeconds`. The browser player in `src/audio/gameAudio.ts` loops the music from that position and follows the game pause and tab visibility state.
 - **Combat sound:** The simulation increments `combatHitCount` when a hit lands. `GameAudio` plays the punch effect when that count changes and mixes it with the music through a shared output compressor.

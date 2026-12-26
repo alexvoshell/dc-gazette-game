@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GAME_CONTENT } from '../../src/content';
 import { ENEMY_CONFIG, FIXED_DT, PLAYER_CONFIG, PLAYFIELD } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
@@ -10,6 +11,51 @@ function makeFrame(overrides: Partial<RawInput> = {}) {
 }
 
 describe('stepSimulation', () => {
+  it('spawns and advances deterministic waves until the stage is clear', () => {
+    const state = createGameState(GAME_CONTENT, {
+      levelId: 'stage-01-downtown',
+      randomSeed: 1234,
+    });
+    const replay = createGameState(GAME_CONTENT, {
+      levelId: 'stage-01-downtown',
+      randomSeed: 1234,
+    });
+
+    expect(state.waveCount).toBe(4);
+    expect(state.waveIndex).toBe(0);
+    expect(state.enemies).toHaveLength(2);
+    expect(state.enemies.map((enemy) => enemy.kind)).toEqual(
+      replay.enemies.map((enemy) => enemy.kind),
+    );
+
+    for (let waveIndex = 0; waveIndex < state.waveCount; waveIndex += 1) {
+      expect(state.waveIndex).toBe(waveIndex);
+      expect(state.enemies).toHaveLength(2);
+      for (const enemy of state.enemies) enemy.state = 'defeated';
+
+      stepSimulation(state, makeFrame(), FIXED_DT, GAME_CONTENT);
+      expect(state.stageCleared).toBe(waveIndex === state.waveCount - 1);
+    }
+  });
+
+  it('uses the configured Night Market wave sizes and enemy pool', () => {
+    const state = createGameState(GAME_CONTENT, {
+      levelId: 'stage-02-night-market',
+      randomSeed: 4321,
+    });
+
+    expect(state.enemies).toHaveLength(2);
+    expect(
+      state.enemies.every((enemy) => ['street-tough', 'gang-banger', 'rudo'].includes(enemy.kind)),
+    ).toBe(true);
+
+    for (const enemy of state.enemies) enemy.state = 'defeated';
+    stepSimulation(state, makeFrame(), FIXED_DT, GAME_CONTENT);
+
+    expect(state.waveIndex).toBe(1);
+    expect(state.enemies).toHaveLength(3);
+  });
+
   it('moves the player right and updates facing', () => {
     const state = createGameState();
     const startX = state.player.x;

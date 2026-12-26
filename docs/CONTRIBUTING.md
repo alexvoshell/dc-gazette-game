@@ -105,8 +105,8 @@ No TypeScript edits needed!
    - Place seamless horizontal PNGs in `public/assets/stages/<id>/`: `sky.png`, `far.png`, `mid.png`, and `ground.png`.
    - Keep the walkable street belt (`y = 132 .. 212`) readable so fighters pop against the ground.
 3. **Create the level definition** in `src/content/levels/<id>.ts` (copy [stage-01-downtown.ts](../src/content/levels/stage-01-downtown.ts) as a template):
-   - Set `stageWidth` (multiples of `320` px work cleanly), `playfield`, `playerStart`, `spawns` (referencing registered `enemyId`s), `layers` URLs, and `fallbackPalette`.
-   - Keep `playerStart` and every spawn inside `playfield.minX..maxX` and `playfield.minY..maxY`.
+   - Set `stageWidth` (multiples of `320` px work cleanly), `playfield`, `playerStart`, `enemyPool` (registered enemy IDs), `waveSizes` (positive enemy counts), `layers` URLs, and `fallbackPalette`.
+   - Keep the player start inside `playfield.minX..maxX` and `playfield.minY..maxY`. Enemies spawn in the playfield during each wave.
    - Optionally set `availableCharacterIds` to whitelist which heroes are playable on this stage (the hero-select screen dims and locks out everyone else). Omit it to allow the full roster. If present, the list must be non-empty and reference registered character IDs.
 4. **Register it** in [src/content/levels/index.ts](../src/content/levels/index.ts):
    - Add `[newLevel.id]: newLevel` to `LEVEL_REGISTRY`.
@@ -117,7 +117,7 @@ No TypeScript edits needed!
    - Add its brief and palette to [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#ready-to-use-stage-briefs).
    - Add its folder path to [public/assets/README.md](../public/assets/README.md).
 6. **Verify:**
-   - `tests/content/content.test.ts` checks bounds, unique spawn IDs, valid enemy references, hero whitelists, and `stageOrder`.
+   - `tests/content/content.test.ts` checks bounds, wave sizes, enemy pool references, hero whitelists, and `stageOrder`.
    - Run all 5 verification commands listed in [Workflow](#workflow).
 
 ---

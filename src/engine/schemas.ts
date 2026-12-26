@@ -75,13 +75,6 @@ export interface EnemyDef {
   fallbackPalette: FallbackPalette;
 }
 
-export interface EnemySpawnDef {
-  id: string;
-  enemyId: string;
-  x: number;
-  y: number;
-}
-
 export interface LevelPalette {
   skyTop: string;
   skyMid: string;
@@ -121,7 +114,10 @@ export interface LevelDef {
     x: number;
     y: number;
   };
-  spawns: EnemySpawnDef[];
+  /** Enemy IDs selected randomly for each wave. */
+  enemyPool: readonly string[];
+  /** Number of enemies in each wave. */
+  waveSizes: readonly number[];
   /**
    * Character IDs playable in this level. When omitted, every character in
    * the game is available. When present, the list must be non-empty and must

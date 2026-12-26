@@ -9,11 +9,8 @@ export const stage02NightMarket: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
-  spawns: [
-    { id: 's2-street-tough-1', enemyId: 'street-tough', x: 356, y: 178 },
-    { id: 's2-gang-banger-1', enemyId: 'gang-banger', x: 420, y: 160 },
-    { id: 's2-rudo-1', enemyId: 'rudo', x: 520, y: 186 },
-  ],
+  enemyPool: ['street-tough', 'gang-banger', 'rudo'],
+  waveSizes: [2, 3, 4, 5],
   layers: {
     skyUrl: '/assets/stages/stage-02-night-market/sky.png',
     farUrl: '/assets/stages/stage-02-night-market/far.png',

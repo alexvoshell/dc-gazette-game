@@ -373,7 +373,11 @@ function drawHud(
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 7px monospace';
   const stageLabel = levelDef ? levelDef.displayName : 'STAGE 1';
-  ctx.fillText(`${stageLabel.toUpperCase()}  FOES ${remaining}`, 12, 34);
+  ctx.fillText(
+    `${stageLabel.toUpperCase()}  WAVE ${state.waveIndex + 1}/${state.waveCount}  FOES ${remaining}`,
+    12,
+    34,
+  );
 
   if (state.paused) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';

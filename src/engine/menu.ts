@@ -12,11 +12,15 @@ import { availableCharactersFor, listLevels } from './registry';
  * Screen graph:
  *
  *   splash -> levelSelect -> heroSelect -> (start)
- *      ^          ^              |
- *      +---(back)--+---(back)----+
+ *      ^          ^              |             |
+ *      +---(back)--+---(back)-----+  stageWon <-+
+ *                                        |
+ *                               next heroSelect or splash
  */
 
-export type MenuScreen = 'splash' | 'levelSelect' | 'heroSelect';
+export type MenuScreen = 'splash' | 'levelSelect' | 'heroSelect' | 'stageWon';
+
+export const STAGE_WON_TICKS = 180;
 
 export interface MenuFlow {
   screen: MenuScreen;
@@ -73,6 +77,10 @@ export function createMenuFlow(content: GameContent): MenuFlow {
   };
 }
 
+export function enterStageWon(flow: MenuFlow): MenuFlow {
+  return { ...flow, screen: 'stageWon', tick: 0, prevMoveY: 0 };
+}
+
 /**
  * Advances the menu flow by one fixed step.
  *
@@ -86,7 +94,7 @@ export function advanceMenuFlow(
   input: InputFrame,
   content: GameContent,
 ): AdvanceMenuResult {
-  const tick = flow.tick + 1;
+  let tick = flow.tick + 1;
   const levels = listLevels(content);
 
   const downPressed = input.moveY > 0 && flow.prevMoveY <= 0;
@@ -97,6 +105,7 @@ export function advanceMenuFlow(
   let screen = flow.screen;
   let levelId = flow.levelId;
   let characterId = flow.characterId;
+  let prevMoveY = input.moveY;
   let start: MenuStartRequest | undefined;
 
   if (screen === 'splash') {
@@ -123,6 +132,22 @@ export function advanceMenuFlow(
     } else if (confirmPressed) {
       screen = 'heroSelect';
       characterId = defaultHeroForLevel(content, levelId);
+    }
+  } else if (screen === 'stageWon') {
+    if (tick >= STAGE_WON_TICKS) {
+      const currentIndex = content.stageOrder.indexOf(levelId);
+      const nextLevelId = content.stageOrder[currentIndex + 1];
+      if (nextLevelId) {
+        screen = 'heroSelect';
+        levelId = nextLevelId;
+        characterId = defaultHeroForLevel(content, nextLevelId);
+      } else {
+        screen = 'splash';
+        levelId = content.stageOrder[0] ?? content.defaultLevelId;
+        characterId = defaultHeroForLevel(content, levelId);
+      }
+      tick = 0;
+      prevMoveY = 0;
     }
   } else {
     const available = availableCharactersFor(content, levelId);
@@ -154,7 +179,7 @@ export function advanceMenuFlow(
       screen,
       levelId,
       characterId,
-      prevMoveY: input.moveY,
+      prevMoveY,
     },
     start,
   };

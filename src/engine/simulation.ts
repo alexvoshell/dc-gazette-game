@@ -115,12 +115,8 @@ const DEFAULT_FALLBACK_LEVEL: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
-  spawns: [
-    { id: 'enemy-1', enemyId: 'brawler', x: 210, y: 166 },
-    { id: 'enemy-2', enemyId: 'brawler', x: 265, y: 192 },
-    { id: 'enemy-3', enemyId: 'brawler', x: 420, y: 160 },
-    { id: 'enemy-4', enemyId: 'brawler', x: 520, y: 186 },
-  ],
+  enemyPool: ['brawler'],
+  waveSizes: [2],
   layers: {},
   fallbackPalette: {
     skyTop: '#1c1842',
@@ -143,6 +139,7 @@ const DEFAULT_FALLBACK_LEVEL: LevelDef = {
 export interface CreateGameStateOptions {
   characterId?: string;
   levelId?: string;
+  randomSeed?: number;
 }
 
 function createPlayer(def: CharacterDef, x: number, y: number): Player {
@@ -211,7 +208,8 @@ export function createGameState(
     ? resolveCharacter(content, options.characterId ?? content.defaultCharacterId)
     : DEFAULT_FALLBACK_CHARACTER;
 
-  return {
+  const seed = (options.randomSeed ?? 1) >>> 0;
+  const state: GameState = {
     tick: 0,
     elapsed: 0,
     paused: false,
@@ -221,14 +219,54 @@ export function createGameState(
     cameraX: 0,
     score: 0,
     combatHitCount: 0,
+    waveIndex: 0,
+    waveCount: level.waveSizes.length,
+    randomState: seed === 0 ? 0x6d2b79f5 : seed,
+    stageCleared: false,
     hitstopTimer: 0,
     shakeTimer: 0,
     shakeIntensity: 0,
     player: createPlayer(character, level.playerStart.x, level.playerStart.y),
-    enemies: level.spawns.map((spawn) =>
-      createEnemy(spawn.id, resolveEnemy(content, spawn.enemyId), spawn.x, spawn.y),
-    ),
+    enemies: [],
   };
+
+  state.enemies = createWaveEnemies(state, level, content, 0);
+  return state;
+}
+
+function nextRandom(state: GameState): number {
+  let value = state.randomState;
+  value ^= value << 13;
+  value ^= value >>> 17;
+  value ^= value << 5;
+  state.randomState = value >>> 0;
+  return state.randomState / 0x1_0000_0000;
+}
+
+function createWaveEnemies(
+  state: GameState,
+  level: LevelDef,
+  content: GameContent | undefined,
+  waveIndex: number,
+): Enemy[] {
+  const count = level.waveSizes[waveIndex] ?? 0;
+  const span = Math.min(
+    Math.max(0, count - 1) * 48,
+    level.playfield.maxX - level.playfield.minX - 40,
+  );
+  const minCenter = level.playfield.minX + 20 + span / 2;
+  const maxCenter = level.playfield.maxX - 20 - span / 2;
+  const centerX = clamp(state.player.x + 170, minCenter, maxCenter);
+  const startX = centerX - span / 2;
+  const laneRange = level.playfield.maxY - level.playfield.minY;
+
+  return Array.from({ length: count }, (_, index) => {
+    const enemyId = level.enemyPool[Math.floor(nextRandom(state) * level.enemyPool.length)]!;
+    const x = count === 1 ? centerX : startX + (span * index) / (count - 1);
+    const y = level.playfield.minY + nextRandom(state) * laneRange;
+    const id = `${level.id}-wave-${waveIndex + 1}-enemy-${index + 1}`;
+    return createEnemy(id, resolveEnemy(content, enemyId), x, y);
+  });
 }
 
 function triggerShake(state: GameState, intensity: number): void {
@@ -471,6 +509,24 @@ function updateCamera(state: GameState): void {
   state.cameraX += (clamped - state.cameraX) * 0.14;
 }
 
+function advanceWaveIfCleared(state: GameState, content: GameContent | undefined): void {
+  if (state.enemies.some((enemy) => enemy.state !== 'defeated')) return;
+
+  const nextWaveIndex = state.waveIndex + 1;
+  if (nextWaveIndex >= state.waveCount) {
+    state.stageCleared = true;
+    return;
+  }
+
+  state.waveIndex = nextWaveIndex;
+  state.enemies = createWaveEnemies(
+    state,
+    resolveLevel(content, state.levelId),
+    content,
+    nextWaveIndex,
+  );
+}
+
 export function stepSimulation(
   state: GameState,
   input: InputFrame,
@@ -506,5 +562,6 @@ export function stepSimulation(
   }
 
   resolveCombat(state, playerDef, content);
+  advanceWaveIfCleared(state, content);
   updateCamera(state);
 }

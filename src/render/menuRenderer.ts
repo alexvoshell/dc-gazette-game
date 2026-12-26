@@ -102,6 +102,29 @@ export function renderSplash(
   ctx.textAlign = 'left';
 }
 
+/** Brief victory interstitial shown between completed levels. */
+export function renderStageWon(
+  ctx: CanvasRenderingContext2D,
+  flow: MenuFlow,
+  content: GameContent,
+  assets: AssetStore | undefined,
+): void {
+  ctx.imageSmoothingEnabled = false;
+  const level = content.levels[flow.levelId] ?? null;
+  drawStageLayers(ctx, {
+    level,
+    cameraX: menuCameraX(flow),
+    playfield: level?.playfield ?? PLAYFIELD,
+    assets,
+  });
+  drawDimOverlay(ctx, 0.6);
+  drawTitle(ctx, 'YOU WON!', 92);
+
+  const currentIndex = content.stageOrder.indexOf(flow.levelId);
+  const nextLevelId = content.stageOrder[currentIndex + 1];
+  drawMenuHint(ctx, flow, nextLevelId ? 'NEXT: CHOOSE YOUR HERO' : 'ALL STAGES COMPLETE');
+}
+
 /**
  * Level select: rows for every stage in stage order. The background shows
  * the currently highlighted stage's own parallax layers as a live preview.

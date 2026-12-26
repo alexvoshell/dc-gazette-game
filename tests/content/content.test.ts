@@ -67,16 +67,14 @@ describe('content registry integrity', () => {
       expect(level.playerStart.y).toBeGreaterThanOrEqual(level.playfield.minY);
       expect(level.playerStart.y).toBeLessThanOrEqual(level.playfield.maxY);
 
-      const seenSpawnIds = new Set<string>();
-      for (const spawn of level.spawns) {
-        expect(seenSpawnIds.has(spawn.id)).toBe(false);
-        seenSpawnIds.add(spawn.id);
-
-        expect(getEnemyDef(GAME_CONTENT, spawn.enemyId)).toBeDefined();
-        expect(spawn.x).toBeGreaterThanOrEqual(level.playfield.minX);
-        expect(spawn.x).toBeLessThanOrEqual(level.playfield.maxX);
-        expect(spawn.y).toBeGreaterThanOrEqual(level.playfield.minY);
-        expect(spawn.y).toBeLessThanOrEqual(level.playfield.maxY);
+      expect(level.enemyPool.length).toBeGreaterThan(0);
+      for (const enemyId of level.enemyPool) {
+        expect(getEnemyDef(GAME_CONTENT, enemyId)).toBeDefined();
+      }
+      expect(level.waveSizes.length).toBeGreaterThan(0);
+      for (const waveSize of level.waveSizes) {
+        expect(Number.isInteger(waveSize)).toBe(true);
+        expect(waveSize).toBeGreaterThan(0);
       }
     }
   });
@@ -104,17 +102,18 @@ describe('content registry integrity', () => {
     }
   });
 
-  it('keeps every enemy in the demo stage and restricts Night Market to Lars without brawlers or sprinters', () => {
+  it('configures demo and Night Market enemy waves and hero availability', () => {
     const demoStage = getLevelDef(GAME_CONTENT, 'stage-01-downtown');
     const nightMarket = getLevelDef(GAME_CONTENT, 'stage-02-night-market');
 
     expect(demoStage?.displayName).toContain('Demo Stage');
-    expect(new Set(demoStage?.spawns.map((spawn) => spawn.enemyId))).toEqual(
+    expect(new Set(demoStage?.enemyPool)).toEqual(
       new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
     );
+    expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
     expect(nightMarket?.availableCharacterIds).toEqual(['lars']);
-    expect(nightMarket?.spawns.some((spawn) => spawn.enemyId === 'brawler')).toBe(false);
-    expect(nightMarket?.spawns.some((spawn) => spawn.enemyId === 'sprinter')).toBe(false);
+    expect(nightMarket?.enemyPool).toEqual(['street-tough', 'gang-banger', 'rudo']);
+    expect(nightMarket?.waveSizes).toEqual([2, 3, 4, 5]);
   });
 
   it('boots and steps simulation cleanly using GAME_CONTENT', () => {

@@ -6,6 +6,8 @@ import {
   advanceMenuFlow,
   createMenuFlow,
   defaultHeroForLevel,
+  enterStageWon,
+  STAGE_WON_TICKS,
   type MenuFlow,
 } from '../../src/engine/menu';
 import { availableCharactersFor, isCharacterAvailableForLevel } from '../../src/engine/registry';
@@ -90,7 +92,8 @@ function makeLevel(id: string, availableCharacterIds?: readonly string[]): Level
     stageWidth: 960,
     playfield: { minX: 16, maxX: 944, minY: 132, maxY: 212 },
     playerStart: { x: 68, y: 174 },
-    spawns: [{ id: `${id}-spawn-1`, enemyId: 'grunt', x: 210, y: 170 }],
+    enemyPool: ['grunt'],
+    waveSizes: [2],
     ...(availableCharacterIds ? { availableCharacterIds } : {}),
     layers: {},
     fallbackPalette: {
@@ -333,6 +336,43 @@ describe('heroSelect navigation', () => {
     expect(result.start).toEqual({ characterId: 'alpha', levelId: 'stage-a' });
     expect(result.flow.characterId).toBe('alpha');
     expect(result.flow.levelId).toBe('stage-a');
+  });
+});
+
+describe('stageWon progression', () => {
+  it('waits on the victory screen before opening hero select for the next stage', () => {
+    let flow = enterStageWon({
+      ...createMenuFlow(CONTENT),
+      screen: 'heroSelect',
+      levelId: 'stage-a',
+      characterId: 'bravo',
+    });
+
+    for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
+      flow = advance(flow, frame()).flow;
+    }
+    expect(flow.screen).toBe('stageWon');
+
+    flow = advance(flow, frame()).flow;
+    expect(flow.screen).toBe('heroSelect');
+    expect(flow.levelId).toBe('stage-b');
+    expect(flow.characterId).toBe('alpha');
+  });
+
+  it('returns to the title after the final stage victory screen', () => {
+    const contentWithDifferentDefault = { ...CONTENT, defaultLevelId: 'stage-b' };
+    let flow = enterStageWon({
+      ...createMenuFlow(contentWithDifferentDefault),
+      screen: 'heroSelect',
+      levelId: 'stage-c',
+    });
+
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame(), contentWithDifferentDefault).flow;
+    }
+
+    expect(flow.screen).toBe('splash');
+    expect(flow.levelId).toBe('stage-a');
   });
 });
 
