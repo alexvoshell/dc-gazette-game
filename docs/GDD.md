@@ -22,6 +22,7 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 
 - Simple web interface with keyboard controls first.
 - Clean input abstraction (`RawInput`) so on-screen mobile touch controls and Gamepad support can plug in later without touching engine code.
+- Pre-game menus reuse the same input pipeline: confirm = attack/jump edge, back = special edge, navigation = rising edges of `moveY`. The menu flow itself is a pure headless reducer (`src/engine/menu.ts`).
 
 ## Milestones
 
@@ -29,6 +30,7 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 - [x] **M0.5 — Extensible Content & Artist Pipeline:** Data-driven characters/enemies/levels (`src/content/`), sprite sheet slicer + fallback loader, artist handoff specs and prompts.
 - [ ] **M1 — Combat Feel:** 3-hit jab combo, jump kick, dash attack, grab/throw, enemy knockdowns and invulnerability frames.
 - [ ] **M2 — Stage Flow:** Camera-lock wave zones ("GO!" arrow prompt), destructible street props, health pickups, boss encounter.
+- [x] **M2.5 — Pre-game Flow:** Splash screen (reuses Night Market parallax), level select, and hero select driven by a headless, unit-tested menu state machine; per-stage hero rosters via `LevelDef.availableCharacterIds`.
 - [ ] **M3 — Art & Audio:** Final pixel art characters/tiles delivered into `public/assets/`, Web Audio retro SFX & music hooks.
 - [ ] **M4 — Multiplayer & Mobile:** Local 2–4 player input slots, optional responsive touch controls overlay.
 

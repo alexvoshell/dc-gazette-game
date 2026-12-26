@@ -1,6 +1,6 @@
 # DC Gazette Game
 
-An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer.
+An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer. Gameplay starts from an arcade-style flow: **splash → level select → hero select → fight**, with per-stage hero rosters.
 
 ## Quick Start
 
@@ -54,14 +54,17 @@ _(Equivalently: `make check` or `npm run check`.)_
 
 ## Controls (Prototype)
 
-| Action          | Keys                          |
-| --------------- | ----------------------------- |
-| Move            | Arrow keys or `WASD`          |
-| Attack          | `Z` or `J`                    |
-| Jump            | `X`, `K`, or `Space`          |
-| Special         | `C` or `L` (placeholder hook) |
-| Pause           | `P` or `Enter`                |
-| Toggle hitboxes | `H`                           |
+| Action          | Keys                                    |
+| --------------- | --------------------------------------- |
+| Move            | Arrow keys or `WASD`                    |
+| Attack          | `Z` or `J`                              |
+| Jump            | `X`, `K`, or `Space`                    |
+| Special         | `C` or `L` (placeholder hook)           |
+| Pause           | `P` or `Enter`                          |
+| Toggle hitboxes | `H`                                     |
+| Menu: move      | Arrow keys or `WASD`                    |
+| Menu: confirm   | `Z`, `J`, `X`, `K`, `Space`, or `Enter` |
+| Menu: back      | `C` or `L`                              |
 
 ## Documentation
 
@@ -82,13 +85,13 @@ _(Equivalently: `make check` or `npm run check`.)_
 ```text
 public/assets/   Drop-in PNG sprite sheets, portraits, and parallax stage layers
 src/
-  engine/        Headless 2.5D simulation, schemas, and registry (zero DOM/browser deps)
+  engine/        Headless 2.5D simulation, schemas, registry, and menu flow (zero DOM/browser deps)
   content/       Data-only characters, enemies, and levels (validated by unit tests)
   input/         Browser input adapters (keyboard now; touch/gamepad ready)
-  render/        Thin HTML5 Canvas 2D renderer, sprite slicer, and fallback asset loader
-  main.ts        Wires input, fixed-timestep loop, content, simulation, and renderer
+  render/        Thin HTML5 Canvas 2D renderer, menu screens, sprite slicer, and fallback asset loader
+  main.ts        Wires the fixed-timestep loop across the menu flow and simulation, content, and renderer
 tests/
-  engine/        Fast deterministic Vitest engine tests
+  engine/        Fast deterministic Vitest engine tests (simulation, combat, menu flow)
   content/       Schema, bounds, and spawn validation tests
   render/        Pure sprite-frame indexing tests
 docs/            Design, architecture, contributor, and artist handoff documentation

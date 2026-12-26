@@ -62,12 +62,27 @@ Keyboard / (future Touch or Gamepad)
 
 All adapters emit the same `RawInput` structure so adding mobile controls or multiple local players only requires new adapters.
 
+## Pre-game Menu Flow
+
+The app starts on a menu flow (not directly in combat):
+
+```text
+splash -> levelSelect -> heroSelect -> (start)
+   ^          ^              |
+   +---(back)--+---(back)----+
+```
+
+- **`src/engine/menu.ts`** — pure, deterministic reducer: `advanceMenuFlow(flow, inputFrame, content)` returns the next `MenuFlow` plus an optional `start` request `{ characterId, levelId }`. Navigation uses rising edges of `moveY` (wrap-around); confirm = attack/jump edge; back = special edge. `MenuFlow.tick` advances each step and drives deterministic render effects (blink, parallax drift).
+- **Per-stage hero rosters:** `LevelDef.availableCharacterIds` whitelists which heroes are playable on a level (omitted = all heroes). `isCharacterAvailableForLevel` / `availableCharactersFor` in `src/engine/registry.ts` are the single source of truth; the reducer never emits a hero that is locked out of the selected level, and confirming a level defaults to the game-wide default hero if available, else the first available hero.
+- **`src/render/menuRenderer.ts`** — read-only Canvas renderers for the three screens. The splash and select screens reuse `drawStageLayers` (extracted from the game renderer) with a slowly drifting `cameraX` derived from `flow.tick`; hero cards render the delivered portrait, an idle sheet frame, or a palette silhouette, with locked heroes dimmed + tagged.
+- **`src/main.ts`** — orchestrates: fixed-timestep ticks advance the menu flow while `state === null`, and the first `start` request builds the gameplay `GameState` (via `createGameState(content, { characterId, levelId })`), preloads the selected content, and resets the input tracker so the confirm keypress does not leak into gameplay.
+
 ## Data-Driven Content & Asset Fallback
 
 Characters, enemies, and levels are defined as pure TypeScript objects in `src/content/` conforming to interfaces in `src/engine/schemas.ts`:
 
 - **Engine schemas & registry:** `src/engine/schemas.ts` and `src/engine/registry.ts` define `CharacterDef`, `EnemyDef`, `LevelDef`, and `GameContent`.
-- **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, spawn bounds, and unique IDs in Node.
+- **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, spawn bounds, unique IDs, and per-level hero whitelists (`availableCharacterIds`) in Node.
 - **Asset drop-in (`public/assets/`):** `BrowserAssetLoader` (`src/render/assetLoader.ts`) preloads PNG sprite sheets and stage parallax layers. If a file is missing, it returns `null` and `canvasRenderer.ts` automatically falls back to palette silhouettes and procedural parallax so gameplay never blocks on art.
 - **Adding content:** See the step-by-step guides in [CONTRIBUTING.md](CONTRIBUTING.md) ([Add a Character](CONTRIBUTING.md#add-a-character), [Add an Enemy](CONTRIBUTING.md#add-an-enemy), [Add a Level](CONTRIBUTING.md#add-a-level)).
 

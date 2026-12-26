@@ -64,6 +64,7 @@ No TypeScript edits needed!
 4. **Register it** in [src/content/characters/index.ts](../src/content/characters/index.ts):
    - Import the new character and add `[newHero.id]: newHero` to `CHARACTER_REGISTRY`.
    - Optionally update `DEFAULT_CHARACTER_ID` if you want it active by default.
+   - The hero appears in the hero-select roster on every level **without** an `availableCharacterIds` whitelist. For levels that do have a whitelist, add the new ID to that level's `availableCharacterIds` to unlock it there.
 5. **Update docs:**
    - Add the new character row to the delivery checklist in [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md#characters--enemies).
    - Add its character brief and palette to [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md#ready-to-use-cast-briefs).
@@ -106,6 +107,7 @@ No TypeScript edits needed!
 3. **Create the level definition** in `src/content/levels/<id>.ts` (copy [stage-01-downtown.ts](../src/content/levels/stage-01-downtown.ts) as a template):
    - Set `stageWidth` (multiples of `320` px work cleanly), `playfield`, `playerStart`, `spawns` (referencing registered `enemyId`s), `layers` URLs, and `fallbackPalette`.
    - Keep `playerStart` and every spawn inside `playfield.minX..maxX` and `playfield.minY..maxY`.
+   - Optionally set `availableCharacterIds` to whitelist which heroes are playable on this stage (the hero-select screen dims and locks out everyone else). Omit it to allow the full roster. If present, the list must be non-empty and reference registered character IDs.
 4. **Register it** in [src/content/levels/index.ts](../src/content/levels/index.ts):
    - Add `[newLevel.id]: newLevel` to `LEVEL_REGISTRY`.
    - Add `newLevel.id` to `STAGE_ORDER` in progression order.
@@ -115,7 +117,7 @@ No TypeScript edits needed!
    - Add its brief and palette to [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#ready-to-use-stage-briefs).
    - Add its folder path to [public/assets/README.md](../public/assets/README.md).
 6. **Verify:**
-   - `tests/content/content.test.ts` checks bounds, unique spawn IDs, valid enemy references, and `stageOrder`.
+   - `tests/content/content.test.ts` checks bounds, unique spawn IDs, valid enemy references, hero whitelists, and `stageOrder`.
    - Run all 5 verification commands listed in [Workflow](#workflow).
 
 ---
