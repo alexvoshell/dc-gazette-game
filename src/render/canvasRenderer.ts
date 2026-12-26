@@ -514,7 +514,7 @@ function drawHud(
     ctx.font = 'bold 7px monospace';
     ctx.fillText('REFRESH TO RETRY', VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 + 12);
     ctx.textAlign = 'left';
-  } else if (remaining === 0) {
+  } else if (remaining === 0 && state.waveIndex === state.waveCount - 1) {
     ctx.fillStyle = '#35d07f';
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';

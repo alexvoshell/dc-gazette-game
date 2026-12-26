@@ -48,6 +48,7 @@ describe('health crates', () => {
     stepSimulation(state, input, 0, GAME_CONTENT);
     expect(crate.hitsRemaining).toBe(1);
     expect(state.player.hp).toBe(50);
+    expect(state.healthPickupCount).toBe(0);
     stepSimulation(state, input, 0, GAME_CONTENT);
     expect(crate.hitsRemaining).toBe(1);
     state.player.attackHasHit = false;
@@ -56,10 +57,12 @@ describe('health crates', () => {
     expect(crate.hitsRemaining).toBe(0);
     expect(crate.revealTimer).toBe(HEALTH_CRATE_REVEAL_SECONDS);
     expect(state.player.hp).toBe(50 + HEALTH_CRATE_HEAL);
+    expect(state.healthPickupCount).toBe(1);
     state.player.attackHasHit = false;
     state.hitstopTimer = 0;
     stepSimulation(state, input, 0, GAME_CONTENT);
     expect(state.player.hp).toBe(50 + HEALTH_CRATE_HEAL);
+    expect(state.healthPickupCount).toBe(1);
   });
 
   it('credits the enemy that breaks a crate and caps healing at maximum HP', () => {
@@ -80,6 +83,16 @@ describe('health crates', () => {
     expect(crate.hitsRemaining).toBe(0);
     expect(enemy.hp).toBe(enemy.maxHp);
     expect(state.player.hp).toBe(50);
+    expect(state.healthPickupCount).toBe(1);
+  });
+
+  it('does not trigger a pickup sound when the breaking actor already has full health', () => {
+    const { state, input, crate } = setup();
+    state.player.hp = state.player.maxHp;
+    crate.hitsRemaining = 1;
+    stepSimulation(state, input, 0, GAME_CONTENT);
+    expect(crate.hitsRemaining).toBe(0);
+    expect(state.healthPickupCount).toBe(0);
   });
 
   it('lets a nearer crate intercept Commando’s wave before an enemy', () => {

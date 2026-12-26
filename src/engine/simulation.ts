@@ -223,6 +223,7 @@ export function createGameState(
     cameraX: 0,
     score: 0,
     combatHitCount: 0,
+    healthPickupCount: 0,
     waveIndex: 0,
     waveCount: level.waveSizes.length,
     randomState: seed === 0 ? 0x6d2b79f5 : seed,
@@ -253,6 +254,17 @@ function spawnHealthCrates(state: GameState, level: LevelDef, completedWaves: nu
       hitsRemaining: HEALTH_CRATE_HITS,
       revealTimer: 0,
     });
+  }
+}
+
+function damageHealthCrate(
+  state: GameState,
+  crate: GameState['healthCrates'][number],
+  recipient: { hp: number; maxHp: number },
+): void {
+  const previousHp = recipient.hp;
+  if (hitHealthCrate(crate, recipient) && recipient.hp > previousHp) {
+    state.healthPickupCount += 1;
   }
 }
 
@@ -525,7 +537,7 @@ function resolveCombat(
       }
     }
     if (crate && !player.attackHasHit) {
-      hitHealthCrate(crate, player);
+      damageHealthCrate(state, crate, player);
       player.attackHasHit = true;
       state.combatHitCount += 1;
       state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
@@ -561,7 +573,7 @@ function resolveCombat(
         (item) => item.hitsRemaining > 0 && boxesOverlap2D5(attackBox, getHealthCrateBox(item)),
       );
       if (crate) {
-        hitHealthCrate(crate, enemy);
+        damageHealthCrate(state, crate, enemy);
         enemy.attackHasHit = true;
         state.combatHitCount += 1;
         state.hitstopTimer = COMBAT_FEEL.hitstopDuration;

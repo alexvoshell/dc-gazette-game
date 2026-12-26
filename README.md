@@ -72,7 +72,7 @@ _(Equivalently: `make check` or `npm run check`.)_
 | Menu: confirm                    | `Z`, `J`, `X`, `K`, `Space`, or `Enter` |
 | Menu: back                       | `C` or `L`                              |
 
-Night Market music starts on the first key press or a click on the game screen. It starts and loops from 5 seconds into the track. Use **Start music** or **Mute music** below the screen to control playback. Music pauses with the game and when the tab is hidden. Punch effects play when a hit lands. Two health crates appear per stage, after waves two and three. They take two hits and heal the actor who breaks them. Commando’s magic-wave sound plays on every attack, including misses.
+Night Market music starts on the first key press or a click on the game screen. It starts and loops from 5 seconds into the track. Use **Start music** or **Mute music** below the screen to control playback. Music pauses with the game and when the tab is hidden. Punch effects play when a hit lands. Two health crates appear per stage, after waves two and three. They take two hits and heal the actor who breaks them, with a sound when HP is restored. Stage clear appears only after the final wave. Commando’s magic-wave sound plays on every attack, including misses.
 
 ## Documentation
 

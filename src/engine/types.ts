@@ -90,6 +90,7 @@ export interface GameState {
   cameraX: number;
   score: number;
   combatHitCount: number;
+  healthPickupCount: number;
   waveIndex: number;
   waveCount: number;
   randomState: number;

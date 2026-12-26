@@ -91,9 +91,13 @@ function frame(now: number): void {
     const inputFrame = inputTracker.update(keyboard.read());
     if (state) {
       const previousHits = state.combatHitCount;
+      const previousHealthPickups = state.healthPickupCount;
       const previousPlayerState = state.player.state;
       const previousAttackHasHit = state.player.attackHasHit;
       stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
+      for (let pickup = previousHealthPickups; pickup < state.healthPickupCount; pickup += 1) {
+        audio.playHealthPickup();
+      }
       const isCommando = state.player.characterId === 'commando';
       if (isCommando && previousPlayerState !== 'attack' && state.player.state === 'attack') {
         audio.playCommandoAttack(GAME_CONTENT.characters.commando!.primaryAttack.duration);

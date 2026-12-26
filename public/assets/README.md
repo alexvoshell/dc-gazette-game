@@ -8,6 +8,7 @@ public/assets/
     night-market.mp3    supplied Night Market music
     punch-impact.wav    trimmed combat impact effect
     commando-attack.wav Commando magic-wave attack effect (0.4 seconds)
+    health-pickup.wav   supplied health sound at 1.5× speed
   sprites/
     characters/
       lars/             sheet.png (64x64 grid, delivered), portrait.png (64x64)
@@ -41,6 +42,8 @@ Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3
 The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Commando’s attack uses `audio/commando-attack.wav`, a 0.4-second excerpt from the supplied clip. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
 
 Caracas Lead uses the standing and walking poses from the supplied references. Rebuild the sheet with `scripts/build_sprite_sheet.py`, using the standing reference for both idle and attack. Only the idle and walk rows are rendered.
+
+The browser plays `audio/health-pickup.wav` when an actor actually gains health from a crate.
 
 Health crate poses can be rebuilt with `scripts/build_health_crates.py` using the supplied intact, damaged and broken PNGs. The renderer briefly shows a green vial when a crate breaks.
 

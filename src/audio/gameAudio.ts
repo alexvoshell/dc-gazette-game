@@ -7,6 +7,7 @@ export class GameAudio {
   private musicBuffer: AudioBuffer | null = null;
   private punchBuffer: AudioBuffer | null = null;
   private commandoAttackBuffer: AudioBuffer | null = null;
+  private healthPickupBuffer: AudioBuffer | null = null;
   private musicSource: AudioBufferSourceNode | null = null;
   private musicStartedAt = 0;
   private musicOffset = 0;
@@ -45,6 +46,9 @@ export class GameAudio {
       });
       void this.load('/assets/audio/commando-attack.wav').then((buffer) => {
         this.commandoAttackBuffer = buffer;
+      });
+      void this.load('/assets/audio/health-pickup.wav').then((buffer) => {
+        this.healthPickupBuffer = buffer;
       });
     } else {
       this.musicGain = null;
@@ -111,6 +115,10 @@ export class GameAudio {
 
   playCommandoAttack(duration: number): void {
     this.playEffect(this.commandoAttackBuffer, duration);
+  }
+
+  playHealthPickup(): void {
+    this.playEffect(this.healthPickupBuffer);
   }
 
   private playEffect(buffer: AudioBuffer | null, duration?: number): void {
