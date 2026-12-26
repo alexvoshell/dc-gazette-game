@@ -16,6 +16,16 @@ Early-90s arcade side-scrolling beat-'em-up web game (_The Simpsons_ / _TMNT_ st
 6. **Complete the full check suite before every commit:** Always try to run `npm run check` (or `make check` / `make test`) and wait for it to finish before committing. This must include typecheck, ESLint, Prettier check, all Vitest unit tests, and the production build. Commit only after the full suite completes with zero errors and no skipped tests; if it cannot be completed, resolve the blocker or report it instead of treating a partial run as passing.
 7. **Keep all documentation & cross-links up to date:** Whenever controls, mechanics, asset paths, sprite specs, characters, enemies, levels, or architecture change, update every affected doc and keep cross-links accurate.
 
+## Integrating Shared Updates
+
+When asked to pull another developer's changes and put ours on top, preserve the intent of both sets of changes.
+
+1. Inspect the working tree, branch history, and incoming diff before updating. Fetch first so the comparison uses the latest remote state.
+2. Preserve uncommitted and untracked work before rebasing or fast-forwarding. Replay local commits on top of the updated branch when appropriate.
+3. Review conflicts in the context of both features. Read the relevant code, tests, and docs to understand each change's purpose, then combine compatible behavior. Avoid blanket “ours” or “theirs” resolutions.
+4. If the intended behaviors genuinely conflict and cannot both work, explain the tradeoff and ask for a decision. Otherwise resolve routine conflicts and continue.
+5. Verify both features with the full check suite and focused tests for their interaction. Review the final diff and report any intentional compromises. Do not force-push or discard work without explicit authorization.
+
 ## Verification Commands
 
 Run after meaningful code changes and complete it before every commit:
