@@ -12,8 +12,8 @@ export const stage02NightMarket: LevelDef = {
     { id: 's2-brawler-1', enemyId: 'brawler', x: 210, y: 166 },
     { id: 's2-sprinter-1', enemyId: 'sprinter', x: 272, y: 192 },
     { id: 's2-street-tough-1', enemyId: 'street-tough', x: 356, y: 178 },
-    { id: 's2-brawler-2', enemyId: 'brawler', x: 420, y: 160 },
-    { id: 's2-sprinter-2', enemyId: 'sprinter', x: 520, y: 186 },
+    { id: 's2-gang-banger-1', enemyId: 'gang-banger', x: 420, y: 160 },
+    { id: 's2-rudo-1', enemyId: 'rudo', x: 520, y: 186 },
   ],
   layers: {
     skyUrl: '/assets/stages/stage-02-night-market/sky.png',
@@ -21,6 +21,8 @@ export const stage02NightMarket: LevelDef = {
     midUrl: '/assets/stages/stage-02-night-market/mid.png',
     groundUrl: '/assets/stages/stage-02-night-market/ground.png',
   },
+  musicUrl: '/assets/audio/night-market.mp3',
+  musicStartSeconds: 5,
   fallbackPalette: {
     skyTop: '#061b43',
     skyMid: '#52145d',

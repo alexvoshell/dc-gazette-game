@@ -220,6 +220,7 @@ export function createGameState(
     playfield: { ...level.playfield },
     cameraX: 0,
     score: 0,
+    combatHitCount: 0,
     hitstopTimer: 0,
     shakeTimer: 0,
     shakeIntensity: 0,
@@ -430,6 +431,7 @@ function resolveCombat(
         }
 
         player.attackHasHit = true;
+        state.combatHitCount += 1;
         state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
         triggerShake(state, COMBAT_FEEL.hitShakeIntensity);
         break;
@@ -454,6 +456,7 @@ function resolveCombat(
       player.state = player.hp <= 0 ? 'defeated' : 'hurt';
 
       enemy.attackHasHit = true;
+      state.combatHitCount += 1;
       state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
       triggerShake(state, COMBAT_FEEL.hitShakeIntensity);
       break;

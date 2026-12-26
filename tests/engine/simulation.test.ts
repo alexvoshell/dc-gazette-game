@@ -75,6 +75,17 @@ describe('stepSimulation', () => {
     expect(enemy.hp).toBe(0);
     expect(enemy.state).toBe('defeated');
     expect(state.score).toBe(ENEMY_CONFIG.scoreValue);
+    expect(state.combatHitCount).toBe(1);
+  });
+
+  it('does not report a hit when a punch misses', () => {
+    const state = createGameState();
+    const tracker = new InputTracker();
+    stepSimulation(state, tracker.update({ ...createEmptyRawInput(), attack: true }), FIXED_DT);
+    for (let i = 0; i < 8; i += 1) {
+      stepSimulation(state, tracker.update(createEmptyRawInput()), FIXED_DT);
+    }
+    expect(state.combatHitCount).toBe(0);
   });
 
   it('toggles pause without advancing simulation ticks while paused', () => {

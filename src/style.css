@@ -72,3 +72,18 @@ body {
 .controls strong {
   color: #f2c12e;
 }
+
+#music-toggle {
+  color: #f2c12e;
+  background: #1f1a38;
+  border: 1px solid #635786;
+  border-radius: 4px;
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+#music-toggle:disabled {
+  color: #b4b2c7;
+  cursor: default;
+}

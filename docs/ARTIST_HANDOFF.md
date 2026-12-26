@@ -20,6 +20,8 @@ Welcome! This folder contains everything needed to generate, format, and drop ar
 | `brawler`      | Standard melee enemy     | `public/assets/sprites/enemies/brawler/sheet.png`                                                                       | Needed (fallback active)                        |
 | `sprinter`     | Fast flanker enemy       | `public/assets/sprites/enemies/sprinter/sheet.png`                                                                      | Needed (fallback active)                        |
 | `street-tough` | Heavy neighborhood grunt | `public/assets/sprites/enemies/street-tough/sheet.png`<br>`public/assets/sprites/enemies/street-tough/portrait.png`     | **Delivered** (MVP sheet; Night Market spawn)   |
+| `gang-banger`  | Mobile melee fighter     | `public/assets/sprites/enemies/gang-banger/sheet.png`<br>`public/assets/sprites/enemies/gang-banger/portrait.png`       | **Delivered** (MVP sheet; Night Market spawn)   |
+| `rudo`         | Agile kick fighter       | `public/assets/sprites/enemies/rudo/sheet.png`<br>`public/assets/sprites/enemies/rudo/portrait.png`                     | **Delivered** (MVP sheet; Night Market spawn)   |
 
 ### Levels
 

@@ -66,6 +66,8 @@ _(Equivalently: `make check` or `npm run check`.)_
 | Menu: confirm   | `Z`, `J`, `X`, `K`, `Space`, or `Enter` |
 | Menu: back      | `C` or `L`                              |
 
+Night Market music starts on the first key press or a click on the game screen. It starts and loops from 5 seconds into the track. Use **Start music** or **Mute music** below the screen to control playback. Music pauses with the game and when the tab is hidden. Punch effects play when a hit lands.
+
 ## Documentation
 
 | Doc                                                    | What's Inside                                                                                                                                                                                                                                       |

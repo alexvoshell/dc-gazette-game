@@ -4,6 +4,9 @@ Drop finished art PNGs into the folders below. Files here are served directly by
 
 ```text
 public/assets/
+  audio/
+    night-market.mp3    supplied Night Market music
+    punch-impact.wav    trimmed combat impact effect
   sprites/
     characters/
       lars/             sheet.png (64x64 grid, delivered), portrait.png (64x64)
@@ -12,6 +15,8 @@ public/assets/
       brawler/          sheet.png (64x64 grid)
       sprinter/         sheet.png (64x64 grid)
       street-tough/     sheet.png (64x64 grid), portrait.png (64x64)
+      gang-banger/      sheet.png (64x64 grid), portrait.png (64x64)
+      rudo/             sheet.png (64x64 grid), portrait.png (64x64)
     props/              destructible props & pickups
     ui/                 GO! arrow, HUD icons, title emblem
   stages/
@@ -21,7 +26,13 @@ public/assets/
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
 
+Level definitions may set `musicUrl` to a track in `audio/`. The browser loops the track during play and pauses it when the game is paused or the tab is hidden.
+
+The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
+
 Use `scripts/build_stage_layers.py` to crop and key the supplied source paintings into the four Night Market layers. Use `scripts/build_sprite_sheet.py` to rebuild character or enemy sheets from idle, move, and attack pose images; add `--move-checkerboard` when the move pose uses a gray checkerboard and `--clear-white-pockets` when flat white background gaps are enclosed by the pose.
+
+Use `--flip-idle`, `--flip-move` or `--flip-attack` when the corresponding source pose faces left.
 
 ## Guides & Specs
 

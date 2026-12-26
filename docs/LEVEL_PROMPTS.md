@@ -78,6 +78,7 @@ Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no bake
 - **`[THEME]`:** Dense neighborhood market street below a violet dusk skyline, with a distant indigo city silhouette, small storefronts and kiosko, and a calm dark asphalt lane.
 - **Stage width:** `960` px. The supplied wide paintings are reduced into parallax layers; the street source is cropped below the storefronts so buildings stay in the mid layer and the fight lane remains clear.
 - **Status:** Wired as the default stage. Source images can be reprocessed with `scripts/build_stage_layers.py` using the four source PNGs.
+- **Music:** `public/assets/audio/night-market.mp3` starts and loops from the 5-second position during play.
 - **Recommended props:** kiosk papers, trash cans, and street crates; pickups: coffee cup or wrapped snack.
 
 ### Ideas for Next Stages (Copy Template Below)

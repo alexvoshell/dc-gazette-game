@@ -129,6 +129,8 @@ export interface LevelDef {
    */
   availableCharacterIds?: readonly string[];
   layers: StageLayersSpec;
+  musicUrl?: string;
+  musicStartSeconds?: number;
   fallbackPalette: LevelPalette;
 }
 

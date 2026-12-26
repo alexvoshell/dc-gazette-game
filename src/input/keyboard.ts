@@ -6,6 +6,9 @@ export class KeyboardInputAdapter {
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     const code = event.code;
+    if (event.target instanceof HTMLButtonElement && (code === 'Space' || code === 'Enter')) {
+      return;
+    }
 
     if (
       code === 'ArrowUp' ||

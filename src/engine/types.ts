@@ -80,6 +80,7 @@ export interface GameState {
   };
   cameraX: number;
   score: number;
+  combatHitCount: number;
   hitstopTimer: number;
   shakeTimer: number;
   shakeIntensity: number;

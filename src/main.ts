@@ -1,5 +1,6 @@
+import { GameAudio } from './audio/gameAudio';
 import { GAME_CONTENT } from './content';
-import { VIRTUAL_HEIGHT, FIXED_DT, VIRTUAL_WIDTH } from './engine/constants';
+import { FIXED_DT, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from './engine/constants';
 import { InputTracker } from './engine/input';
 import { advanceTimestep, createTimestepState } from './engine/loop';
 import { advanceMenuFlow, createMenuFlow } from './engine/menu';
@@ -12,25 +13,37 @@ import { renderGame } from './render/canvasRenderer';
 import { renderHeroSelect, renderLevelSelect, renderSplash } from './render/menuRenderer';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
-if (!canvas) {
-  throw new Error('Missing #game-canvas element.');
-}
-
+if (!canvas) throw new Error('Missing #game-canvas element.');
 canvas.width = VIRTUAL_WIDTH;
 canvas.height = VIRTUAL_HEIGHT;
 
 const ctx = canvas.getContext('2d');
-if (!ctx) {
-  throw new Error('Could not initialize 2D rendering context.');
-}
+if (!ctx) throw new Error('Could not initialize 2D rendering context.');
 const renderCtx: CanvasRenderingContext2D = ctx;
 
+const musicButton = document.querySelector<HTMLButtonElement>('#music-toggle');
+if (!musicButton) throw new Error('Missing #music-toggle element.');
+const audio = new GameAudio(musicButton);
+let menuFlow = createMenuFlow(GAME_CONTENT);
+let state: GameState | null = null;
 let showHitboxes = false;
 
-const assetLoader = new BrowserAssetLoader();
+function selectMusic(levelId: string): void {
+  const level = GAME_CONTENT.levels[levelId];
+  audio.setLevel(level?.musicUrl, level?.musicStartSeconds);
+}
 
-// Preload everything the menu screens show: all character art and all
-// stage parallax layers. Enemy sheets are preloaded when a game starts.
+selectMusic(menuFlow.levelId);
+window.addEventListener('keydown', (event) => {
+  if (event.target !== musicButton) audio.startFromGesture();
+});
+canvas.addEventListener('pointerdown', () => audio.startFromGesture());
+document.addEventListener('visibilitychange', () => {
+  audio.setActive(!!state && !state.paused && !document.hidden);
+});
+
+const assetLoader = new BrowserAssetLoader();
+// Preload the art shown by the menus. Enemy sheets load when the game starts.
 for (const character of listCharacters(GAME_CONTENT)) {
   assetLoader.preload(character.sprite.sheetUrl);
   assetLoader.preload(character.sprite.portraitUrl);
@@ -42,9 +55,6 @@ for (const level of listLevels(GAME_CONTENT)) {
   assetLoader.preload(level.layers.groundUrl);
 }
 
-let menuFlow = createMenuFlow(GAME_CONTENT);
-let state: GameState | null = null;
-
 const timestep = createTimestepState();
 const inputTracker = new InputTracker();
 const keyboard = new KeyboardInputAdapter({
@@ -52,13 +62,12 @@ const keyboard = new KeyboardInputAdapter({
     showHitboxes = !showHitboxes;
   },
 });
-
 keyboard.attach(window);
 
 function startGame(characterId: string, levelId: string): void {
   assetLoader.preloadContent(GAME_CONTENT, levelId, characterId);
   state = createGameState(GAME_CONTENT, { characterId, levelId });
-  // Drop the confirm keypress so it cannot trigger an attack/jump on frame 1.
+  // Drop the confirm keypress so it cannot trigger an attack on frame one.
   inputTracker.reset();
 }
 
@@ -67,27 +76,25 @@ let lastTimestamp = performance.now();
 function frame(now: number): void {
   const deltaSeconds = (now - lastTimestamp) / 1000;
   lastTimestamp = now;
-
   const steps = advanceTimestep(timestep, deltaSeconds, FIXED_DT);
+
   for (let i = 0; i < steps; i += 1) {
     const inputFrame = inputTracker.update(keyboard.read());
     if (state) {
+      const previousHits = state.combatHitCount;
       stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
+      for (let hit = previousHits; hit < state.combatHitCount; hit += 1) audio.playPunch();
     } else {
       const result = advanceMenuFlow(menuFlow, inputFrame, GAME_CONTENT);
+      if (result.flow.levelId !== menuFlow.levelId) selectMusic(result.flow.levelId);
       menuFlow = result.flow;
-      if (result.start) {
-        startGame(result.start.characterId, result.start.levelId);
-      }
+      if (result.start) startGame(result.start.characterId, result.start.levelId);
     }
   }
 
+  audio.setActive(!!state && !state.paused && !document.hidden);
   if (state) {
-    renderGame(renderCtx, state, {
-      showHitboxes,
-      content: GAME_CONTENT,
-      assets: assetLoader,
-    });
+    renderGame(renderCtx, state, { showHitboxes, content: GAME_CONTENT, assets: assetLoader });
   } else if (menuFlow.screen === 'splash') {
     renderSplash(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   } else if (menuFlow.screen === 'levelSelect') {
@@ -95,7 +102,6 @@ function frame(now: number): void {
   } else {
     renderHeroSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   }
-
   requestAnimationFrame(frame);
 }
 

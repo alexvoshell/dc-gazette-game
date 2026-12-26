@@ -402,6 +402,9 @@ def build_sheet(
     preview_path: str | None = None,
     move_checkerboard: bool = False,
     clear_white_pockets: bool = False,
+    flip_move: bool = False,
+    flip_attack: bool = False,
+    flip_idle: bool = False,
 ) -> None:
     cell = 64
     cols = 6
@@ -409,14 +412,22 @@ def build_sheet(
     anchor_x = 32
     anchor_y = 60
 
-    idle_raw = remove_border_background(load_png(idle_path))
+    idle_source = load_png(idle_path)
+    if flip_idle:
+        idle_source = [list(reversed(row)) for row in idle_source]
+    idle_raw = remove_border_background(idle_source)
     move_source = load_png(move_path)
+    if flip_move:
+        move_source = [list(reversed(row)) for row in move_source]
     move_raw = (
         remove_checkerboard_background(move_source)
         if move_checkerboard
         else remove_border_background(move_source)
     )
-    attack_raw = remove_border_background(load_png(attack_path))
+    attack_source = load_png(attack_path)
+    if flip_attack:
+        attack_source = [list(reversed(row)) for row in attack_source]
+    attack_raw = remove_border_background(attack_source)
 
     if clear_white_pockets:
         idle_raw = remove_white_pockets(idle_raw)
@@ -517,6 +528,9 @@ def main() -> None:
         action="store_true",
         help="Clear enclosed flat-white background areas from pose images.",
     )
+    parser.add_argument("--flip-move", action="store_true", help="Flip a left-facing move pose.")
+    parser.add_argument("--flip-attack", action="store_true", help="Flip a left-facing attack pose.")
+    parser.add_argument("--flip-idle", action="store_true", help="Flip a left-facing idle pose.")
     args = parser.parse_args()
     build_sheet(
         args.idle,
@@ -526,6 +540,9 @@ def main() -> None:
         args.preview,
         args.move_checkerboard,
         args.clear_white_pockets,
+        args.flip_move,
+        args.flip_attack,
+        args.flip_idle,
     )
 
 

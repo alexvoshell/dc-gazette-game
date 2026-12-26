@@ -89,6 +89,20 @@ Prepend this block to every pose prompt:
 
 ### Enemies
 
+#### `rudo` (agile kick fighter)
+
+- **`[CHARACTER]`:** Lean street fighter wearing a black beanie, dark striped tracksuit, and worn light sneakers.
+- **`[PALETTE]`:** Dark teal jacket (`#263F40`), deep teal trousers (`#203638`), muted stripes (`#A39A78`), warm skin (`#C28E6D`).
+- **Asset folder:** `public/assets/sprites/enemies/rudo/`
+- **Current status:** Delivered MVP sheet from standing, running and front kick poses. Rebuild with `scripts/build_sprite_sheet.py --flip-idle --flip-move --flip-attack --clear-white-pockets` for the left-facing references.
+
+#### `gang-banger` (mobile melee fighter)
+
+- **`[CHARACTER]`:** Tattooed street fighter with short dark hair, a worn light tank top, olive cargo trousers, dark wristbands, and scuffed shoes.
+- **`[PALETTE]`:** Warm brown skin (`#AD795B`), cream tank top (`#D4C8AD`), olive trousers (`#354934`), dark accents (`#443C30`).
+- **Asset folder:** `public/assets/sprites/enemies/gang-banger/`
+- **Current status:** Delivered MVP sheet from standing, running, and punching poses. Use `scripts/build_sprite_sheet.py --flip-move --flip-attack --clear-white-pockets` to rebuild from the left-facing action references.
+
 #### `street-tough` (heavy neighborhood grunt)
 
 - **`[CHARACTER]`:** Athletic neighborhood tough in a red and navy basketball jersey, loose dark teal pants, red-and-navy baseball cap, chain, and high-top sneakers.
