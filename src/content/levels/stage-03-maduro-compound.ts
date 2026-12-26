@@ -18,8 +18,10 @@ export const stage03MaduroCompound: LevelDef = {
   waveSizes: stage02NightMarket.waveSizes.map((size) => size + 1),
   availableCharacterIds: [commando.id],
   layers: {
-    ...stage02NightMarket.layers,
+    skyUrl: '/assets/stages/stage-03-maduro-compound/sky.png',
+    farUrl: '/assets/stages/stage-03-maduro-compound/far.png',
     midUrl: null,
+    groundUrl: '/assets/stages/stage-03-maduro-compound/ground.png',
   },
   musicUrl: stage02NightMarket.musicUrl,
   musicStartSeconds: stage02NightMarket.musicStartSeconds,

@@ -116,6 +116,8 @@ describe('content registry integrity', () => {
     const demoStage = getLevelDef(GAME_CONTENT, 'stage-01-downtown');
     const nightMarket = getLevelDef(GAME_CONTENT, 'stage-02-night-market');
     const compound = getLevelDef(GAME_CONTENT, 'stage-03-maduro-compound');
+    const chambers = getLevelDef(GAME_CONTENT, 'stage-04-maduro-chambers');
+    const bathroom = getLevelDef(GAME_CONTENT, 'stage-05-maduro-bathroom');
 
     expect(demoStage?.displayName).toContain('Demo Stage');
     expect(new Set(demoStage?.enemyPool)).toEqual(
@@ -145,14 +147,31 @@ describe('content registry integrity', () => {
     ]);
     expect(compound.healthCrates).toHaveLength(2);
     expect(compound.healthCrates?.every((crate) => crate.afterWave >= 2)).toBe(true);
-    expect(compound.layers.skyUrl).toBe(nightMarket.layers.skyUrl);
-    expect(compound.layers.farUrl).toBe(nightMarket.layers.farUrl);
-    expect(compound.layers.midUrl).toBeNull();
-    expect(compound.layers.groundUrl).toBe(nightMarket.layers.groundUrl);
     expect(compound.enemyPool).toEqual(nightMarket.enemyPool);
     expect(compound.enemyPool).not.toContain('brawler');
     expect(compound.enemyPool).not.toContain('sprinter');
     expect(compound.waveSizes).toEqual([2, 3, 4, 4]);
+
+    for (const [level, title] of [
+      [compound, 'Stage 3: Maduro Compound'],
+      [chambers, 'Stage 4: Maduro Chambers'],
+      [bathroom, 'Stage 5: Maduro Bathroom'],
+    ] as const) {
+      expect(level.displayName).toBe(title);
+      expect(level.availableCharacterIds).toEqual(['commando']);
+      expect(level.enemyPool).toEqual(compound.enemyPool);
+      expect(level.enemyPool).not.toContain('brawler');
+      expect(level.enemyPool).not.toContain('sprinter');
+      expect(level.waveSizes).toEqual([2, 3, 4, 4]);
+      expect(level.layers).toEqual({
+        skyUrl: `/assets/stages/${level.id}/sky.png`,
+        farUrl: `/assets/stages/${level.id}/far.png`,
+        midUrl: null,
+        groundUrl: `/assets/stages/${level.id}/ground.png`,
+      });
+      expect(level.healthCrates).toHaveLength(2);
+      expect(level.healthCrates?.map((crate) => crate.afterWave)).toEqual([2, 3]);
+    }
   });
 
   it('offers the configured hero rosters and spawns every enemy type in each pool', () => {

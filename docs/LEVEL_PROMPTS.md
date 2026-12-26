@@ -87,17 +87,29 @@ Downtown includes every enemy type. Night Market is Lars-only and omits Brawler 
 
 ### `stage-03-maduro-compound` — Stage 3: Maduro Compound
 
-- **Assets:** Reuse `sky.png`, `far.png`, and `ground.png` from `stage-02-night-market`; omit the midground layer so the distant skyline dominates the scene.
+- **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-03-maduro-compound/`; replace each with Compound artwork. Omit the midground layer so the distant skyline dominates the scene.
 - **Mood:** Near-black navy and deep violet night sky with a restrained red horizon and the distant indigo skyline exposed.
 - **Roster:** Commando is the only selectable hero. Use the Night Market enemy pool, which omits Brawler and Sprinter, with wave sizes `2, 3, 4, 4`.
 - **Music:** Reuse the Night Market loop until this stage gets a dedicated track.
 - **Health crates:** Two crates appear after waves two and three, matching the Night Market schedule.
 
+### `stage-04-maduro-chambers` — Stage 4: Maduro Chambers
+
+- **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-04-maduro-chambers/`; replace each with Chambers artwork. Keep the midground omitted for the open compound look.
+- **Roster:** Commando only; use the Maduro enemy pool and wave sizes `2, 3, 4, 4`.
+- **Health crates:** Two crates appear after waves two and three.
+
+### `stage-05-maduro-bathroom` — Stage 5: Maduro Bathroom
+
+- **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-05-maduro-bathroom/`; replace each with Bathroom artwork. Keep the midground omitted for the open compound look.
+- **Roster:** Commando only; use the Maduro enemy pool and wave sizes `2, 3, 4, 4`.
+- **Health crates:** Two crates appear after waves two and three.
+
 ### Ideas for Next Stages (Copy Template Below)
 
 - `stage-02-newsroom` — Late-night print shop & buzzing newsroom floor (fluorescent greens/ambers, rolling paper drums, desks in midground).
-- `stage-04-subway` — Gritty tiled underground Metro platform (teal/slate tiles, arched beams, train tracks along bottom edge, warning stripe curb).
-- `stage-05-rooftop` — Windy midnight rooftop showdown above the glowing city skyline (neon billboards, AC units, water towers).
+- `stage-06-subway` — Gritty tiled underground Metro platform (teal/slate tiles, arched beams, train tracks along bottom edge, warning stripe curb).
+- `stage-07-rooftop` — Windy midnight rooftop showdown above the glowing city skyline (neon billboards, AC units, water towers).
 
 ---
 

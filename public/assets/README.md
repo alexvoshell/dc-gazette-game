@@ -27,7 +27,9 @@ public/assets/
   stages/
     stage-01-downtown/  sky.png, far.png, mid.png, ground.png
     stage-02-night-market/ sky.png, far.png, mid.png, ground.png (default stage)
-    stage-03-maduro-compound/ reuses Night Market sky, far, and ground; no midground
+    stage-03-maduro-compound/ sky.png, far.png, ground.png (placeholder copies; no midground)
+    stage-04-maduro-chambers/ sky.png, far.png, ground.png (placeholder copies; no midground)
+    stage-05-maduro-bathroom/ sky.png, far.png, ground.png (placeholder copies; no midground)
 ```
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
