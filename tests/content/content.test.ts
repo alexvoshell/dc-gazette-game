@@ -111,13 +111,9 @@ describe('content registry integrity', () => {
       new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
-    expect(nightMarket?.availableCharacterIds).toEqual(['lars']);
-    expect(new Set(nightMarket?.enemyPool)).toEqual(
-      new Set(
-        listEnemies(GAME_CONTENT)
-          .map((enemy) => enemy.id)
-          .filter((id) => id !== 'brawler' && id !== 'sprinter'),
-      ),
+    expect(nightMarket.availableCharacterIds).toBeUndefined();
+    expect(new Set(nightMarket.enemyPool)).toEqual(
+      new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
     );
     expect(nightMarket?.waveSizes).toEqual([1, 2, 3, 3]);
   });
@@ -130,7 +126,10 @@ describe('content registry integrity', () => {
       const availableIds = new Set(
         availableCharactersFor(GAME_CONTENT, level.id).map((hero) => hero.id),
       );
-      expect(availableIds).toEqual(new Set(level.availableCharacterIds ?? heroIds));
+      expect(availableIds).toEqual(heroIds);
+      expect(new Set(level.enemyPool)).toEqual(
+        new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
+      );
       expect(level.enemyPool.length).toBeGreaterThan(0);
       const state = createGameState(GAME_CONTENT, { levelId: level.id });
       const spawned = new Set<string>();

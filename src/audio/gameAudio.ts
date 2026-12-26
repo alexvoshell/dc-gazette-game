@@ -6,6 +6,7 @@ export class GameAudio {
   private musicUrl: string | undefined;
   private musicBuffer: AudioBuffer | null = null;
   private punchBuffer: AudioBuffer | null = null;
+  private commandoAttackBuffer: AudioBuffer | null = null;
   private musicSource: AudioBufferSourceNode | null = null;
   private musicStartedAt = 0;
   private musicOffset = 0;
@@ -41,6 +42,9 @@ export class GameAudio {
       this.effectGain.connect(output);
       void this.load('/assets/audio/punch-impact.wav').then((buffer) => {
         this.punchBuffer = buffer;
+      });
+      void this.load('/assets/audio/commando-attack.wav').then((buffer) => {
+        this.commandoAttackBuffer = buffer;
       });
     } else {
       this.musicGain = null;
@@ -102,17 +106,22 @@ export class GameAudio {
   }
 
   playPunch(): void {
+    this.playEffect(this.punchBuffer);
+  }
+
+  playCommandoAttack(duration: number): void {
+    this.playEffect(this.commandoAttackBuffer, duration);
+  }
+
+  private playEffect(buffer: AudioBuffer | null, duration?: number): void {
     const context = this.context;
-    if (
-      !this.active ||
-      !context ||
-      context.state !== 'running' ||
-      !this.punchBuffer ||
-      !this.effectGain
-    )
+    if (!this.active || !context || context.state !== 'running' || !buffer || !this.effectGain)
       return;
     const source = context.createBufferSource();
-    source.buffer = this.punchBuffer;
+    source.buffer = buffer;
+    if (duration !== undefined && duration > 0) {
+      source.playbackRate.value = buffer.duration / duration;
+    }
     source.connect(this.effectGain);
     source.onended = () => source.disconnect();
     source.start();
@@ -121,7 +130,10 @@ export class GameAudio {
   private async load(url: string | undefined): Promise<AudioBuffer | null> {
     if (!url || !this.context) return null;
     try {
-      const response = await fetch(url);
+      const assetUrl = url.startsWith('/assets/')
+        ? `${import.meta.env.BASE_URL}${url.slice(1)}`
+        : url;
+      const response = await fetch(assetUrl);
       if (!response.ok) return null;
       return await this.context.decodeAudioData(await response.arrayBuffer());
     } catch {

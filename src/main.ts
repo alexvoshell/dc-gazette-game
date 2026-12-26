@@ -91,8 +91,18 @@ function frame(now: number): void {
     const inputFrame = inputTracker.update(keyboard.read());
     if (state) {
       const previousHits = state.combatHitCount;
+      const previousPlayerState = state.player.state;
+      const previousAttackHasHit = state.player.attackHasHit;
       stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
-      for (let hit = previousHits; hit < state.combatHitCount; hit += 1) audio.playPunch();
+      const isCommando = state.player.characterId === 'commando';
+      if (isCommando && previousPlayerState !== 'attack' && state.player.state === 'attack') {
+        audio.playCommandoAttack(GAME_CONTENT.characters.commando!.primaryAttack.duration);
+      }
+      // Commando's attack already has its own sound. Other hits still use the impact effect.
+      const commandoHit = isCommando && !previousAttackHasHit && state.player.attackHasHit ? 1 : 0;
+      for (let hit = previousHits + commandoHit; hit < state.combatHitCount; hit += 1) {
+        audio.playPunch();
+      }
       if (state.stageCleared) {
         state = null;
         menuFlow = enterStageWon(menuFlow);
