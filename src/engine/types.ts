@@ -84,6 +84,7 @@ export interface GameState {
   waveIndex: number;
   waveCount: number;
   randomState: number;
+  remainingEnemyIds: string[];
   stageCleared: boolean;
   hitstopTimer: number;
   shakeTimer: number;

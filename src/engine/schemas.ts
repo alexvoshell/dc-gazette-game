@@ -7,6 +7,8 @@ export interface BodySpec {
 }
 
 export interface AttackSpec {
+  /** Defaults to the existing melee collision behavior. */
+  targeting?: 'first-in-line';
   duration: number;
   activeStart: number;
   activeEnd: number;

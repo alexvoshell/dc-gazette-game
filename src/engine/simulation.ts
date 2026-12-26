@@ -222,6 +222,7 @@ export function createGameState(
     waveIndex: 0,
     waveCount: level.waveSizes.length,
     randomState: seed === 0 ? 0x6d2b79f5 : seed,
+    remainingEnemyIds: [],
     stageCleared: false,
     hitstopTimer: 0,
     shakeTimer: 0,
@@ -243,6 +244,20 @@ function nextRandom(state: GameState): number {
   return state.randomState / 0x1_0000_0000;
 }
 
+/** Draw each enemy type once per shuffled pool before repeating it. */
+function nextEnemyId(state: GameState, pool: readonly string[]): string {
+  if (state.remainingEnemyIds.length === 0) {
+    state.remainingEnemyIds = [...pool];
+    for (let i = state.remainingEnemyIds.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(nextRandom(state) * (i + 1));
+      const current = state.remainingEnemyIds[i]!;
+      state.remainingEnemyIds[i] = state.remainingEnemyIds[j]!;
+      state.remainingEnemyIds[j] = current;
+    }
+  }
+  return state.remainingEnemyIds.pop()!;
+}
+
 function createWaveEnemies(
   state: GameState,
   level: LevelDef,
@@ -261,7 +276,7 @@ function createWaveEnemies(
   const laneRange = level.playfield.maxY - level.playfield.minY;
 
   return Array.from({ length: count }, (_, index) => {
-    const enemyId = level.enemyPool[Math.floor(nextRandom(state) * level.enemyPool.length)]!;
+    const enemyId = nextEnemyId(state, level.enemyPool);
     const x = count === 1 ? centerX : startX + (span * index) / (count - 1);
     const y = level.playfield.minY + nextRandom(state) * laneRange;
     const id = `${level.id}-wave-${waveIndex + 1}-enemy-${index + 1}`;
@@ -452,7 +467,13 @@ function resolveCombat(
 
   const playerAttackBox = getPlayerAttackBox(player, playerDef.body, playerDef.primaryAttack);
   if (playerAttackBox && !player.attackHasHit) {
-    for (const enemy of enemies) {
+    const targets =
+      playerDef.primaryAttack.targeting === 'first-in-line'
+        ? enemies
+            .filter((enemy) => (enemy.x - player.x) * player.facing > 0)
+            .sort((a, b) => (a.x - b.x) * player.facing)
+        : enemies;
+    for (const enemy of targets) {
       if (enemy.state === 'defeated') continue;
       const enemyDef = resolveEnemy(content, enemy.kind);
       if (boxesOverlap2D5(playerAttackBox, getEnemyHurtBox(enemy, enemyDef.body))) {

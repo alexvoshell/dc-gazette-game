@@ -46,7 +46,9 @@ describe('stepSimulation', () => {
 
     expect(state.enemies).toHaveLength(2);
     expect(
-      state.enemies.every((enemy) => ['street-tough', 'gang-banger', 'rudo'].includes(enemy.kind)),
+      state.enemies.every((enemy) =>
+        GAME_CONTENT.levels['stage-02-night-market']!.enemyPool.includes(enemy.kind),
+      ),
     ).toBe(true);
 
     for (const enemy of state.enemies) enemy.state = 'defeated';

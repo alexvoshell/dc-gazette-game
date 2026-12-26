@@ -240,6 +240,37 @@ function drawPlayer(
   }
 }
 
+/** Draw the magical wave independently of the character's sprite sheet. */
+function drawPlayerWave(
+  ctx: CanvasRenderingContext2D,
+  player: Player,
+  cameraX: number,
+  def: CharacterDef | null,
+): void {
+  if (def?.primaryAttack.targeting !== 'first-in-line' || player.state !== 'attack') return;
+  const attack = def.primaryAttack;
+  if (player.stateTimer < attack.activeStart || player.stateTimer > attack.duration) return;
+
+  const progress =
+    (player.stateTimer - attack.activeStart) / (attack.duration - attack.activeStart);
+  const startX = player.x - cameraX + player.facing * (def.body.width / 2);
+  const centerY = Math.round(player.y - player.z - 19);
+  ctx.save();
+  ctx.strokeStyle = '#65d9eb';
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 1 - progress * 0.6;
+  for (let i = 0; i < 3; i++) {
+    const distance = attack.rangeX * Math.max(0, progress - i * 0.12);
+    const x = Math.round(startX + player.facing * distance);
+    const radius = 5 + i * 3;
+    ctx.beginPath();
+    ctx.moveTo(x - player.facing * 4, centerY - radius);
+    ctx.quadraticCurveTo(x + player.facing * 4, centerY, x - player.facing * 4, centerY + radius);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawEnemy(
   ctx: CanvasRenderingContext2D,
   enemy: Enemy,
@@ -444,6 +475,8 @@ export function renderGame(
       drawEnemy(ctx, actor.data, state.cameraX, enemyDef, assets);
     }
   }
+
+  drawPlayerWave(ctx, state.player, state.cameraX, playerDef);
 
   if (options.showHitboxes) {
     drawBoxOverlay(ctx, getPlayerHurtBox(state.player, playerDef?.body), state.cameraX, '#00e5ff');

@@ -1,5 +1,6 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../engine/constants';
 import type { LevelDef } from '../../engine/schemas';
+import { ENEMY_REGISTRY } from '../enemies';
 
 export const stage01Downtown: LevelDef = {
   id: 'stage-01-downtown',
@@ -8,7 +9,7 @@ export const stage01Downtown: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
-  enemyPool: ['brawler', 'sprinter', 'street-tough', 'gang-banger', 'rudo'],
+  enemyPool: Object.keys(ENEMY_REGISTRY),
   waveSizes: [2, 2, 2, 2],
   layers: {
     skyUrl: '/assets/stages/stage-01-downtown/sky.png',

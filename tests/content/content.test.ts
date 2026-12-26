@@ -111,9 +111,34 @@ describe('content registry integrity', () => {
       new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
-    expect(nightMarket?.availableCharacterIds).toEqual(['lars']);
-    expect(nightMarket?.enemyPool).toEqual(['street-tough', 'gang-banger', 'rudo']);
+    expect(new Set(nightMarket.enemyPool)).toEqual(
+      new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id)),
+    );
     expect(nightMarket?.waveSizes).toEqual([2, 3, 4, 5]);
+  });
+
+  it('offers every hero and spawns every enemy type on each stage', () => {
+    const heroIds = new Set(listCharacters(GAME_CONTENT).map((hero) => hero.id));
+    const enemyIds = new Set(listEnemies(GAME_CONTENT).map((enemy) => enemy.id));
+    const input = new InputTracker().update(createEmptyRawInput());
+
+    for (const level of listLevels(GAME_CONTENT)) {
+      expect(
+        new Set(availableCharactersFor(GAME_CONTENT, level.id).map((hero) => hero.id)),
+      ).toEqual(heroIds);
+      expect(new Set(level.enemyPool)).toEqual(enemyIds);
+      const state = createGameState(GAME_CONTENT, { levelId: level.id });
+      const spawned = new Set<string>();
+      for (let wave = 0; wave < level.waveSizes.length; wave += 1) {
+        for (const enemy of state.enemies) {
+          spawned.add(enemy.kind);
+          enemy.state = 'defeated';
+        }
+        stepSimulation(state, input, FIXED_DT, GAME_CONTENT);
+      }
+      expect(state.stageCleared).toBe(true);
+      expect(spawned).toEqual(enemyIds);
+    }
   });
 
   it('boots and steps simulation cleanly using GAME_CONTENT', () => {

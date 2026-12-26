@@ -10,6 +10,7 @@ public/assets/
   sprites/
     characters/
       lars/             sheet.png (64x64 grid, delivered), portrait.png (64x64)
+      commando/         sheet.png (64x64 grid), portrait.png (64x64, magic-box poses)
       street-hero/      sheet.png (64x64 grid), portrait.png (32x32)
     enemies/
       brawler/          sheet.png (64x64 grid)
@@ -17,6 +18,8 @@ public/assets/
       street-tough/     sheet.png (64x64 grid), portrait.png (64x64)
       gang-banger/      sheet.png (64x64 grid), portrait.png (64x64)
       rudo/             sheet.png (64x64 grid), portrait.png (64x64)
+      gordo/            sheet.png (64x64 grid), portrait.png (64x64)
+      jeva/             sheet.png (64x64 grid), portrait.png (64x64)
     props/              destructible props & pickups
     ui/                 GO! arrow, HUD icons, title emblem
   stages/

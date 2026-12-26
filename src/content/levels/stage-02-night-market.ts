@@ -1,15 +1,15 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../engine/constants';
 import type { LevelDef } from '../../engine/schemas';
+import { ENEMY_REGISTRY } from '../enemies';
 
 export const stage02NightMarket: LevelDef = {
   id: 'stage-02-night-market',
   displayName: 'Stage 2: Night Market',
   description: 'A neighborhood market street beneath a glowing violet city skyline.',
-  availableCharacterIds: ['lars'],
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
-  enemyPool: ['street-tough', 'gang-banger', 'rudo'],
+  enemyPool: Object.keys(ENEMY_REGISTRY),
   waveSizes: [2, 3, 4, 5],
   layers: {
     skyUrl: '/assets/stages/stage-02-night-market/sky.png',

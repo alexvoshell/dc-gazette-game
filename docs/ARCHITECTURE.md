@@ -83,7 +83,7 @@ Characters, enemies, and levels are defined as pure TypeScript objects in `src/c
 
 - **Engine schemas & registry:** `src/engine/schemas.ts` and `src/engine/registry.ts` define `CharacterDef`, `EnemyDef`, `LevelDef`, and `GameContent`.
 - **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, wave sizes, enemy pools, and per-level hero whitelists (`availableCharacterIds`) in Node.
-- **Enemy waves:** Each level defines an `enemyPool` and `waveSizes`. The headless simulation selects enemy types and lanes from a seeded random stream, spawns the next wave after the current one is defeated, and marks the stage clear after its final wave.
+- **Enemy waves:** Each level defines an `enemyPool` and `waveSizes`. Both current levels use the full enemy registry. The headless simulation draws from a seeded, shuffled pool without repeating a type until the pool is exhausted, and selects lanes from the same random stream. It spawns the next wave after the current one is defeated and marks the stage clear after its final wave.
 - **Asset drop-in (`public/assets/`):** `BrowserAssetLoader` (`src/render/assetLoader.ts`) preloads PNG sprite sheets and stage parallax layers. If a file is missing, it returns `null` and `canvasRenderer.ts` automatically falls back to palette silhouettes and procedural parallax so gameplay never blocks on art.
 - **Level music:** A level can provide a `musicUrl` and `musicStartSeconds`. The browser player in `src/audio/gameAudio.ts` loops the music from that position and follows the game pause and tab visibility state.
 - **Combat sound:** The simulation increments `combatHitCount` when a hit lands. `GameAudio` plays the punch effect when that count changes and mixes it with the music through a shared output compressor.
@@ -103,3 +103,7 @@ Production builds use the `/dc-gazette-game/` base path for the GitHub Pages pro
 - [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) & [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Image generation prompts
 - [public/assets/README.md](../public/assets/README.md) — Asset drop-in folder layout
 - [AGENTS.md](../AGENTS.md) — AI contributor rules & verification gates
+
+## Ranged hero attacks
+
+The `first-in-line` targeting option selects the nearest overlapping enemy ahead of the player. Range, lane depth, height and active timing use the existing attack box. The canvas renderer draws Commando’s magic wave independently of the sprite art.

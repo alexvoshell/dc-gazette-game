@@ -67,7 +67,7 @@ Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no bake
 
 ### `stage-01-downtown` — Demo Stage: Downtown Strip
 
-This demo stage includes every enemy type so players can try the full current roster.
+Both current stages include every enemy type and allow every hero. Enemy waves draw from the full roster before repeating types.
 
 - **Folder:** `public/assets/stages/stage-01-downtown/`
 - **`[THEME]`:** Vibrant dusk 1990s city avenue — purple-to-amber sunset sky (`#1C1842` → `#47285D` → `#C85A3B`), indigo city skyline, red-brick storefronts with glowing yellow windows, red awnings, blue doors, a corner newsstand and diner sign, concrete sidewalk, dark slate asphalt with dashed golden center lane line (`#E7C64D`).

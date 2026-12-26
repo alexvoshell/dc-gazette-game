@@ -87,7 +87,28 @@ Prepend this block to every pose prompt:
 - **`[PALETTE]`:** Golden yellow jacket (`#F2C12E`), cobalt jeans (`#294E87`), crimson headband (`#E63946`), warm skin tone (`#F0C29E`), orange-red punch accent.
 - **Asset folder:** `public/assets/sprites/characters/street-hero/`
 
+#### `commando` (magic-wave hero)
+
+- **`[CHARACTER]`:** Mobile armored hero with a green helmet, olive camouflage, padded vest and boots.
+- **`[PALETTE]`:** Olive green (`#526147`), dark olive (`#414734`), cyan accent (`#65D9EB`).
+- **Asset folder:** `public/assets/sprites/characters/commando/`
+- **Current status:** The MVP sheet uses the supplied standing, running and raised magic-box poses. Rebuild with `scripts/build_sprite_sheet.py --flip-idle --flip-move --flip-attack --clear-white-pockets` for the left-facing references.
+
 ### Enemies
+
+#### `jeva` (mobile melee fighter)
+
+- **`[CHARACTER]`:** Shaved-head street fighter wearing a dark green bomber jacket, fingerless gloves, camouflage cargo trousers and black boots.
+- **`[PALETTE]`:** Forest green (`#384838`), olive camouflage (`#484A34`), warm skin (`#BB896B`), dark accents (`#272923`).
+- **Asset folder:** `public/assets/sprites/enemies/jeva/`
+- **Current status:** MVP sheet uses standing and running references. The attack row uses a standing-pose variation until a dedicated unarmed attack pose is available. Rebuild with `scripts/build_sprite_sheet.py --flip-move --clear-white-pockets`, using the standing reference for both idle and attack.
+
+#### `gordo` (heavy kick fighter)
+
+- **`[CHARACTER]`:** Broad street fighter with a tied bandana, short beard, dark hoodie, brown shirt, olive cargo trousers and heavy shoes.
+- **`[PALETTE]`:** Charcoal hoodie (`#29333B`), olive trousers (`#60553B`), warm skin (`#B48260`), khaki bandana (`#827351`).
+- **Asset folder:** `public/assets/sprites/enemies/gordo/`
+- **Current status:** Delivered MVP sheet from standing, running and front kick poses. The source poses face right; use `scripts/build_sprite_sheet.py --clear-white-pockets` to rebuild.
 
 #### `rudo` (agile kick fighter)
 
