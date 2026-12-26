@@ -69,7 +69,7 @@ The app starts on a menu flow (not directly in combat):
 ```text
 splash -> levelSelect -> heroSelect -> play -> stageWon
    ^          ^                             |
-   +---(back)--+               next heroSelect / final splash
+   +---(back)--+               next heroSelect (loops to first stage)
 ```
 
 - **`src/engine/menu.ts`** — pure, deterministic reducer: `advanceMenuFlow(flow, inputFrame, content)` returns the next `MenuFlow` plus an optional `start` request `{ characterId, levelId }`. Navigation uses rising edges of `moveY` (wrap-around); confirm = attack/jump edge; back = special edge. After a stage win, its timer leads to the next level's hero select, or back to the splash after the final level.
@@ -83,7 +83,7 @@ Characters, enemies, and levels are defined as pure TypeScript objects in `src/c
 
 - **Engine schemas & registry:** `src/engine/schemas.ts` and `src/engine/registry.ts` define `CharacterDef`, `EnemyDef`, `LevelDef`, and `GameContent`.
 - **Content modules:** `src/content/characters/`, `src/content/enemies/`, and `src/content/levels/` remain completely headless so `tests/content/content.test.ts` validates stats, attack windows, wave sizes, enemy pools, and per-level hero whitelists (`availableCharacterIds`) in Node.
-- **Enemy waves:** Each level defines an `enemyPool` and `waveSizes`. Both current levels use the full enemy registry. The headless simulation draws from a seeded, shuffled pool without repeating a type until the pool is exhausted, and selects lanes from the same random stream. It spawns the next wave after the current one is defeated and marks the stage clear after its final wave.
+- **Enemy waves:** Each level defines an `enemyPool` and `waveSizes`. The headless simulation draws from a seeded, shuffled pool without repeating a type until the pool is exhausted, and selects lanes from the same random stream. Defeated enemies remain on the stage, and the next wave waits until the player moves right. Clearing the final wave uses the same movement cue before the stage-win screen; after the final level, progression wraps to the first stage.
 - **Asset drop-in (`public/assets/`):** `BrowserAssetLoader` (`src/render/assetLoader.ts`) preloads PNG sprite sheets and stage parallax layers. If a file is missing, it returns `null` and `canvasRenderer.ts` automatically falls back to palette silhouettes and procedural parallax so gameplay never blocks on art.
 - **Level music:** A level can provide a `musicUrl` and `musicStartSeconds`. The browser player in `src/audio/gameAudio.ts` loops the music from that position and follows the game pause and tab visibility state.
 - **Combat sound:** The simulation increments `combatHitCount` when a hit lands. `GameAudio` plays the punch effect when that count changes and mixes it with the music through a shared output compressor.

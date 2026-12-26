@@ -15,7 +15,7 @@ import { availableCharactersFor, listLevels } from './registry';
  *      ^          ^              |             |
  *      +---(back)--+---(back)-----+  stageWon <-+
  *                                        |
- *                               next heroSelect or splash
+ *                               next heroSelect (wraps to first stage)
  */
 
 export type MenuScreen = 'splash' | 'levelSelect' | 'heroSelect' | 'stageWon';
@@ -81,6 +81,13 @@ export function enterStageWon(flow: MenuFlow): MenuFlow {
   return { ...flow, screen: 'stageWon', tick: 0, prevMoveY: 0 };
 }
 
+export function nextLevelAfter(content: GameContent, levelId: string): string | undefined {
+  if (content.stageOrder.length === 0) return undefined;
+  const currentIndex = content.stageOrder.indexOf(levelId);
+  const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % content.stageOrder.length;
+  return content.stageOrder[nextIndex];
+}
+
 /**
  * Advances the menu flow by one fixed step.
  *
@@ -135,8 +142,7 @@ export function advanceMenuFlow(
     }
   } else if (screen === 'stageWon') {
     if (tick >= STAGE_WON_TICKS) {
-      const currentIndex = content.stageOrder.indexOf(levelId);
-      const nextLevelId = content.stageOrder[currentIndex + 1];
+      const nextLevelId = nextLevelAfter(content, levelId);
       if (nextLevelId) {
         screen = 'heroSelect';
         levelId = nextLevelId;

@@ -1,5 +1,5 @@
 import { PLAYFIELD, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
-import type { MenuFlow } from '../engine/menu';
+import { nextLevelAfter, type MenuFlow } from '../engine/menu';
 import {
   availableCharactersFor,
   isCharacterAvailableForLevel,
@@ -120,9 +120,8 @@ export function renderStageWon(
   drawDimOverlay(ctx, 0.6);
   drawTitle(ctx, 'YOU WON!', 92);
 
-  const currentIndex = content.stageOrder.indexOf(flow.levelId);
-  const nextLevelId = content.stageOrder[currentIndex + 1];
-  drawMenuHint(ctx, flow, nextLevelId ? 'NEXT: CHOOSE YOUR HERO' : 'ALL STAGES COMPLETE');
+  const nextLevelId = nextLevelAfter(content, flow.levelId);
+  drawMenuHint(ctx, flow, nextLevelId ? 'NEXT: CHOOSE YOUR HERO' : 'RETURNING TO TITLE');
 }
 
 /**

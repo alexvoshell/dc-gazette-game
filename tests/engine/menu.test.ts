@@ -359,7 +359,7 @@ describe('stageWon progression', () => {
     expect(flow.characterId).toBe('alpha');
   });
 
-  it('returns to the title after the final stage victory screen', () => {
+  it('loops to the first stage after the final stage victory screen', () => {
     const contentWithDifferentDefault = { ...CONTENT, defaultLevelId: 'stage-b' };
     let flow = enterStageWon({
       ...createMenuFlow(contentWithDifferentDefault),
@@ -371,8 +371,9 @@ describe('stageWon progression', () => {
       flow = advance(flow, frame(), contentWithDifferentDefault).flow;
     }
 
-    expect(flow.screen).toBe('splash');
+    expect(flow.screen).toBe('heroSelect');
     expect(flow.levelId).toBe('stage-a');
+    expect(flow.characterId).toBe('bravo');
   });
 });
 

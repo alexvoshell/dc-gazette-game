@@ -283,6 +283,12 @@ function drawEnemy(
 
   const sheet = def ? assets?.getImage(def.sprite.sheetUrl) : null;
   const animMap = def ? getAnimationMap(def.sprite.animationMap) : undefined;
+  const palette = def?.fallbackPalette ?? {
+    torso: '#9b3fbf',
+    legs: '#2d2d3a',
+    skin: '#d6b097',
+    accent: '#141418',
+  };
 
   if (enemy.state === 'defeated') {
     if (def && sheet && animMap) {
@@ -290,8 +296,19 @@ function drawEnemy(
       drawSpriteFrame(ctx, sheet, frame, def.sprite, screenX, Math.round(enemy.y), enemy.facing);
       return;
     }
-    ctx.fillStyle = 'rgba(130, 50, 140, 0.45)';
-    ctx.fillRect(screenX - 14, Math.round(enemy.y) - 6, 28, 6);
+    ctx.save();
+    ctx.translate(screenX, Math.round(enemy.y));
+    ctx.rotate(enemy.facing === 1 ? Math.PI / 2 : -Math.PI / 2);
+    ctx.fillStyle = palette.legs;
+    ctx.fillRect(-6, -12, 5, 12);
+    ctx.fillRect(1, -12, 5, 12);
+    ctx.fillStyle = palette.torso;
+    ctx.fillRect(-8, -26, 16, 15);
+    ctx.fillStyle = palette.skin;
+    ctx.fillRect(-6, -36, 12, 10);
+    ctx.fillStyle = palette.accent;
+    ctx.fillRect(-7, -34, 14, 3);
+    ctx.restore();
     return;
   }
 
@@ -303,13 +320,6 @@ function drawEnemy(
     const frame = resolveSpriteFrame(animMap, enemy.state, elapsed);
     drawSpriteFrame(ctx, sheet, frame, def.sprite, screenX, footY, enemy.facing);
   } else {
-    const palette = def?.fallbackPalette ?? {
-      torso: '#9b3fbf',
-      legs: '#2d2d3a',
-      skin: '#d6b097',
-      accent: '#141418',
-    };
-
     const bob = enemy.state === 'walk' ? Math.round(Math.sin(enemy.animTime * 12) * 1.2) : 0;
     const f = enemy.facing;
 
@@ -400,15 +410,16 @@ function drawHud(
   ctx.font = 'bold 8px monospace';
   ctx.fillText(`SCORE ${String(state.score).padStart(6, '0')}`, VIRTUAL_WIDTH - 90, 20);
 
-  const remaining = state.enemies.filter((enemy) => enemy.state !== 'defeated').length;
+  const remaining = state.enemies.filter(
+    (enemy) => enemy.waveIndex === state.waveIndex && enemy.state !== 'defeated',
+  ).length;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 7px monospace';
   const stageLabel = levelDef ? levelDef.displayName : 'STAGE 1';
-  ctx.fillText(
-    `${stageLabel.toUpperCase()}  WAVE ${state.waveIndex + 1}/${state.waveCount}  FOES ${remaining}`,
-    12,
-    34,
-  );
+  const waveStatus = state.awaitingWaveAdvance
+    ? `WAVE ${state.waveIndex + 1}/${state.waveCount} CLEAR - MOVE RIGHT`
+    : `WAVE ${state.waveIndex + 1}/${state.waveCount}  FOES ${remaining}`;
+  ctx.fillText(`${stageLabel.toUpperCase()}  ${waveStatus}`, 12, 34);
 
   if (state.paused) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';

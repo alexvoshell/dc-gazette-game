@@ -34,6 +34,7 @@ export interface Player {
 export interface Enemy {
   id: string;
   kind: string;
+  waveIndex: number;
   x: number;
   y: number;
   z: number;
@@ -85,6 +86,8 @@ export interface GameState {
   waveCount: number;
   randomState: number;
   remainingEnemyIds: string[];
+  awaitingWaveAdvance: boolean;
+  waveAdvanceX: number;
   stageCleared: boolean;
   hitstopTimer: number;
   shakeTimer: number;

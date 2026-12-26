@@ -7,8 +7,8 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 ## Core Loop
 
 1. Scroll along a 2.5D street stage from left to right.
-2. Fight waves of enemies using positioning (X/Y lane alignment), jumping (Z height), and primary attacks. Commando’s magic wave hits the first eligible enemy ahead within range. Both stages offer every hero and enemy type.
-3. Defeat each wave to complete the stage, then choose a hero for the next stage.
+2. Fight waves of enemies using positioning (X/Y lane alignment), jumping (Z height), and primary attacks. Commando’s magic wave hits the first eligible enemy ahead within range.
+3. Defeat each enemy wave, move forward to bring on the next wave, and choose a hero for the next stage after victory. Stages loop after the final win.
 4. Rack up score and survive with limited HP (and future lives/continues/pickups).
 
 ## Coordinate Feel & Arcade Juice

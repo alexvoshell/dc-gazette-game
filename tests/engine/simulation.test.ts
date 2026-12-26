@@ -30,11 +30,23 @@ describe('stepSimulation', () => {
 
     for (let waveIndex = 0; waveIndex < state.waveCount; waveIndex += 1) {
       expect(state.waveIndex).toBe(waveIndex);
-      expect(state.enemies).toHaveLength(2);
-      for (const enemy of state.enemies) enemy.state = 'defeated';
+      const currentWave = state.enemies.filter((enemy) => enemy.waveIndex === waveIndex);
+      expect(currentWave).toHaveLength(2);
+      for (const enemy of currentWave) enemy.state = 'defeated';
 
       stepSimulation(state, makeFrame(), FIXED_DT, GAME_CONTENT);
+      expect(state.awaitingWaveAdvance).toBe(true);
+      expect(state.waveIndex).toBe(waveIndex);
+      expect(state.enemies).toHaveLength((waveIndex + 1) * 2);
+
+      for (let step = 0; step < 24; step += 1) {
+        stepSimulation(state, makeFrame({ moveX: 1 }), FIXED_DT, GAME_CONTENT);
+      }
       expect(state.stageCleared).toBe(waveIndex === state.waveCount - 1);
+      if (waveIndex < state.waveCount - 1) {
+        expect(state.waveIndex).toBe(waveIndex + 1);
+        expect(state.awaitingWaveAdvance).toBe(false);
+      }
     }
   });
 
@@ -44,7 +56,7 @@ describe('stepSimulation', () => {
       randomSeed: 4321,
     });
 
-    expect(state.enemies).toHaveLength(2);
+    expect(state.enemies).toHaveLength(1);
     expect(
       state.enemies.every((enemy) =>
         GAME_CONTENT.levels['stage-02-night-market']!.enemyPool.includes(enemy.kind),
@@ -54,8 +66,14 @@ describe('stepSimulation', () => {
     for (const enemy of state.enemies) enemy.state = 'defeated';
     stepSimulation(state, makeFrame(), FIXED_DT, GAME_CONTENT);
 
+    expect(state.awaitingWaveAdvance).toBe(true);
+    expect(state.waveIndex).toBe(0);
+    for (let step = 0; step < 24; step += 1) {
+      stepSimulation(state, makeFrame({ moveX: 1 }), FIXED_DT, GAME_CONTENT);
+    }
     expect(state.waveIndex).toBe(1);
-    expect(state.enemies).toHaveLength(3);
+    expect(state.enemies.filter((enemy) => enemy.waveIndex === 1)).toHaveLength(2);
+    expect(state.enemies.filter((enemy) => enemy.waveIndex === 0)).toHaveLength(1);
   });
 
   it('moves the player right and updates facing', () => {

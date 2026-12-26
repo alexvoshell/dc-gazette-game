@@ -18,6 +18,8 @@ import { getCharacterDef, getEnemyDef, getLevelDef } from './registry';
 import type { CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
 import type { Enemy, GameState, InputFrame, Player } from './types';
 
+const WAVE_ADVANCE_DISTANCE = 32;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -164,10 +166,11 @@ function createPlayer(def: CharacterDef, x: number, y: number): Player {
   };
 }
 
-function createEnemy(id: string, def: EnemyDef, x: number, y: number): Enemy {
+function createEnemy(id: string, def: EnemyDef, waveIndex: number, x: number, y: number): Enemy {
   return {
     id,
     kind: def.id,
+    waveIndex,
     x,
     y,
     z: 0,
@@ -223,6 +226,8 @@ export function createGameState(
     waveCount: level.waveSizes.length,
     randomState: seed === 0 ? 0x6d2b79f5 : seed,
     remainingEnemyIds: [],
+    awaitingWaveAdvance: false,
+    waveAdvanceX: 0,
     stageCleared: false,
     hitstopTimer: 0,
     shakeTimer: 0,
@@ -280,7 +285,7 @@ function createWaveEnemies(
     const x = count === 1 ? centerX : startX + (span * index) / (count - 1);
     const y = level.playfield.minY + nextRandom(state) * laneRange;
     const id = `${level.id}-wave-${waveIndex + 1}-enemy-${index + 1}`;
-    return createEnemy(id, resolveEnemy(content, enemyId), x, y);
+    return createEnemy(id, resolveEnemy(content, enemyId), waveIndex, x, y);
   });
 }
 
@@ -531,7 +536,22 @@ function updateCamera(state: GameState): void {
 }
 
 function advanceWaveIfCleared(state: GameState, content: GameContent | undefined): void {
-  if (state.enemies.some((enemy) => enemy.state !== 'defeated')) return;
+  if (state.stageCleared) return;
+
+  const currentWaveEnemies = state.enemies.filter((enemy) => enemy.waveIndex === state.waveIndex);
+  if (!state.awaitingWaveAdvance) {
+    if (
+      currentWaveEnemies.length === 0 ||
+      currentWaveEnemies.some((enemy) => enemy.state !== 'defeated')
+    ) {
+      return;
+    }
+
+    state.awaitingWaveAdvance = true;
+    state.waveAdvanceX = Math.min(state.player.x + WAVE_ADVANCE_DISTANCE, state.playfield.maxX);
+  }
+
+  if (state.player.x < state.waveAdvanceX) return;
 
   const nextWaveIndex = state.waveIndex + 1;
   if (nextWaveIndex >= state.waveCount) {
@@ -540,11 +560,9 @@ function advanceWaveIfCleared(state: GameState, content: GameContent | undefined
   }
 
   state.waveIndex = nextWaveIndex;
-  state.enemies = createWaveEnemies(
-    state,
-    resolveLevel(content, state.levelId),
-    content,
-    nextWaveIndex,
+  state.awaitingWaveAdvance = false;
+  state.enemies.push(
+    ...createWaveEnemies(state, resolveLevel(content, state.levelId), content, nextWaveIndex),
   );
 }
 

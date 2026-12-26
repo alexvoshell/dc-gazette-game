@@ -9,8 +9,9 @@ export const stage02NightMarket: LevelDef = {
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
-  enemyPool: Object.keys(ENEMY_REGISTRY),
-  waveSizes: [2, 3, 4, 5],
+  availableCharacterIds: ['lars'],
+  enemyPool: Object.keys(ENEMY_REGISTRY).filter((id) => id !== 'brawler' && id !== 'sprinter'),
+  waveSizes: [1, 2, 3, 3],
   layers: {
     skyUrl: '/assets/stages/stage-02-night-market/sky.png',
     farUrl: '/assets/stages/stage-02-night-market/far.png',
