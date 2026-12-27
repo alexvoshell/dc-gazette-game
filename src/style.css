@@ -59,6 +59,8 @@ body {
   display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  /* Page gestures must not scroll/zoom the playfield while playing. */
+  touch-action: none;
 }
 
 .controls {
@@ -126,4 +128,112 @@ body {
   padding: 0.4rem 0.65rem;
   font: inherit;
   cursor: pointer;
+}
+
+/* --- Touch controls (Feature B) -------------------------------------- */
+/* The overlay is OFF by default. When ON it renders as a flex row:
+   joystick bottom-left, Attack/Jump bottom-right. In portrait/squarier
+   viewports it overlaps the canvas corners (center stays visible); in
+   wide viewports it flows below the playfield. */
+
+.stage {
+  position: relative;
+  width: 100%;
+}
+
+.touch-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0.75rem;
+  padding-left: calc(env(safe-area-inset-left) + 0.75rem);
+  padding-right: calc(env(safe-area-inset-right) + 0.75rem);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  pointer-events: none;
+}
+
+.touch-overlay.on {
+  display: flex;
+}
+
+.touch-joystick {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(31, 26, 56, 0.35);
+  border: 2px solid rgba(242, 193, 46, 0.5);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: rgba(244, 244, 248, 0.55);
+  border: 2px solid rgba(242, 193, 46, 0.8);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.touch-actions {
+  display: flex;
+  gap: 0.75rem;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: #f2c12e;
+  background: rgba(31, 26, 56, 0.45);
+  border: 2px solid rgba(242, 193, 46, 0.5);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.touch-btn:active {
+  background: rgba(242, 193, 46, 0.35);
+}
+
+/* Wide, short viewports: park the controls below the playfield instead
+   of overlapping it. */
+@media (min-aspect-ratio: 3 / 2) {
+  .touch-overlay {
+    position: relative;
+    inset: auto;
+    margin-top: 0.5rem;
+  }
+}
+
+/* Small pill along the bottom edge of the screen, safe-area aware. */
+.touch-toggle {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 0.4rem);
+  transform: translateX(-50%);
+  z-index: 20;
+  color: #b4b2c7;
+  background: rgba(31, 26, 56, 0.85);
+  border: 1px solid #635786;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.touch-toggle[aria-pressed='true'] {
+  color: #f2c12e;
+  border-color: #f2c12e;
 }

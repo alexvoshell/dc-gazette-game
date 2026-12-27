@@ -1,22 +1,22 @@
 import { PLAYFIELD, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
-import { nextLevelAfter, type MenuFlow } from '../engine/menu';
+import { nextStageInPath, type MenuFlow } from '../engine/menu';
 import {
   availableCharactersFor,
   isCharacterAvailableForLevel,
   listCharacters,
-  listLevels,
+  listPaths,
 } from '../engine/registry';
-import type { CharacterDef, GameContent } from '../engine/schemas';
+import type { CharacterDef, GameContent, LevelDef } from '../engine/schemas';
 import type { AssetStore } from './assetLoader';
 import { getAnimationMap } from './animationMaps';
 import { drawStageLayers } from './canvasRenderer';
 import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
 
 /**
- * Canvas renderers for the pre-game menu screens (splash, level select,
- * hero select). Read-only: they only draw from MenuFlow, GameContent, and
- * loaded assets. Animation effects are driven by `flow.tick` so every
- * screen stays deterministic.
+ * Canvas renderers for the pre-game menu screens (splash, path select,
+ * level select, hero select, victory interstitial). Read-only: they only
+ * draw from MenuFlow, GameContent, and loaded assets. Animation effects
+ * are driven by `flow.tick` so every screen stays deterministic.
  */
 
 /** Ambient parallax drift in virtual pixels per fixed tick (~24 px/s). */
@@ -59,9 +59,26 @@ function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+function countLabel(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 /**
- * Splash screen: the default (showcase) stage parallax slowly drifting,
- * with the game title and a blinking start prompt.
+ * Stages of a path in path order, tolerating invalid content: an unknown
+ * path or unknown stage reference simply yields fewer rows (readers must
+ * never throw into the render loop).
+ */
+function pathStages(content: GameContent, pathId: string): LevelDef[] {
+  const path = content.paths[pathId];
+  if (!path) return [];
+  return path.levelIds
+    .map((id) => content.levels[id])
+    .filter((level): level is LevelDef => level !== undefined);
+}
+
+/**
+ * Splash screen: the first stage of the default path slowly drifting, with
+ * the game title and a blinking start prompt.
  */
 export function renderSplash(
   ctx: CanvasRenderingContext2D,
@@ -71,7 +88,9 @@ export function renderSplash(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
-  const level = content.levels[content.defaultLevelId] ?? null;
+  const defaultPath = content.paths[content.defaultPathId];
+  const firstStageId = defaultPath?.levelIds[0];
+  const level = firstStageId ? (content.levels[firstStageId] ?? null) : null;
   drawStageLayers(ctx, {
     level,
     cameraX: menuCameraX(flow),
@@ -102,7 +121,99 @@ export function renderSplash(
   ctx.textAlign = 'left';
 }
 
-/** Brief victory interstitial shown between completed levels. */
+/**
+ * Path select: one row per registered path (same row style as level
+ * select). The background shows the highlighted path's first stage as a
+ * live preview; each row carries a right-aligned stage count.
+ */
+export function renderPathSelect(
+  ctx: CanvasRenderingContext2D,
+  flow: MenuFlow,
+  content: GameContent,
+  assets: AssetStore | undefined,
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  const paths = listPaths(content);
+  const selectedPath = content.paths[flow.pathId] ?? paths[0] ?? null;
+  const previewStageId = selectedPath?.levelIds[0];
+  const previewLevel = previewStageId ? (content.levels[previewStageId] ?? null) : null;
+
+  drawStageLayers(ctx, {
+    level: previewLevel,
+    cameraX: menuCameraX(flow),
+    playfield: previewLevel?.playfield ?? PLAYFIELD,
+    assets,
+  });
+  // Keep the list on the left so the preview stage remains visible on the right.
+  const panelWidth = 176;
+  ctx.fillStyle = 'rgba(12, 15, 25, 0.94)';
+  ctx.fillRect(0, 0, panelWidth, VIRTUAL_HEIGHT);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('SELECT PATH', 12, 22);
+
+  const rowHeight = 34;
+  const top = 32;
+  const barWidth = 152;
+  const barX = 16;
+
+  paths.forEach((path, index) => {
+    const y = top + index * rowHeight;
+    const isSelected = path.id === flow.pathId;
+
+    ctx.fillStyle = isSelected ? 'rgba(242, 193, 46, 0.18)' : 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(barX, y, barWidth, rowHeight - 6);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeRect(barX + 0.5, y + 0.5, barWidth - 1, rowHeight - 7);
+
+    if (isSelected) {
+      const arrowX = barX - 12;
+      const arrowY = y + (rowHeight - 6) / 2;
+      ctx.fillStyle = '#35d07f';
+      ctx.beginPath();
+      ctx.moveTo(arrowX, arrowY - 4);
+      ctx.lineTo(arrowX + 6, arrowY);
+      ctx.lineTo(arrowX, arrowY + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.75)';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(truncate(path.displayName.toUpperCase(), 20), barX + 6, y + 11);
+
+    ctx.fillStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.5)';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(countLabel(path.levelIds.length, 'STAGE', 'STAGES'), barX + barWidth - 6, y + 11);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.font = '6px monospace';
+    ctx.fillText(truncate(path.description, 37), barX + 6, y + 22);
+  });
+
+  ctx.fillStyle = 'rgba(12, 15, 25, 0.8)';
+  ctx.fillRect(panelWidth + 6, 6, 82, 14);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 6px monospace';
+  ctx.fillText('STAGE PREVIEW', panelWidth + 12, 15);
+  if (isBlinkOn(flow)) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.font = 'bold 6px monospace';
+    ctx.fillText('Z: SELECT   C: BACK', 16, VIRTUAL_HEIGHT - 9);
+  }
+}
+
+/**
+ * Brief victory interstitial shown between completed stages. Announces
+ * the next stage of the current path, or that the path is complete and
+ * the title screen is coming back.
+ */
 export function renderStageWon(
   ctx: CanvasRenderingContext2D,
   flow: MenuFlow,
@@ -120,18 +231,20 @@ export function renderStageWon(
   drawDimOverlay(ctx, 0.6);
   drawTitle(ctx, 'YOU WON!', 92);
 
-  const nextLevelId = nextLevelAfter(content, flow.levelId);
-  const nextHint = nextLevelId
-    ? availableCharactersFor(content, nextLevelId).length === 1
-      ? 'NEXT: STARTING STAGE'
-      : 'NEXT: CHOOSE YOUR HERO'
-    : 'RETURNING TO TITLE';
+  const nextLevelId = nextStageInPath(content, flow.pathId, flow.levelId);
+  const nextLevel = nextLevelId ? content.levels[nextLevelId] : undefined;
+  const nextHint = nextLevel
+    ? availableCharactersFor(content, nextLevel.id).length === 1
+      ? `NEXT: ${truncate(nextLevel.displayName.toUpperCase(), 30)}`
+      : `NEXT: ${truncate(nextLevel.displayName.toUpperCase(), 24)} - CHOOSE YOUR HERO`
+    : 'PATH COMPLETE - RETURNING TO TITLE';
   drawMenuHint(ctx, flow, nextHint);
 }
 
 /**
- * Level select: rows for every stage in stage order. The background shows
- * the currently highlighted stage's own parallax layers as a live preview.
+ * Level select: rows for the stages of the selected path, in path order.
+ * The background shows the currently highlighted stage's own parallax
+ * layers as a live preview; each row carries a right-aligned hero count.
  */
 export function renderLevelSelect(
   ctx: CanvasRenderingContext2D,
@@ -141,7 +254,7 @@ export function renderLevelSelect(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
-  const levels = listLevels(content);
+  const levels = pathStages(content, flow.pathId);
   const selected = content.levels[flow.levelId] ?? levels[0] ?? null;
 
   drawStageLayers(ctx, {
@@ -189,7 +302,14 @@ export function renderLevelSelect(
 
     ctx.fillStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.75)';
     ctx.font = 'bold 8px monospace';
-    ctx.fillText(truncate(level.displayName.toUpperCase(), 27), barX + 6, y + 11);
+    ctx.fillText(truncate(level.displayName.toUpperCase(), 20), barX + 6, y + 11);
+
+    const heroCount = availableCharactersFor(content, level.id).length;
+    ctx.fillStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.5)';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(countLabel(heroCount, 'HERO', 'HEROES'), barX + barWidth - 6, y + 11);
+    ctx.textAlign = 'left';
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
     ctx.font = '6px monospace';

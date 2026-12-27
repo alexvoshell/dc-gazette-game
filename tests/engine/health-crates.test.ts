@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GAME_CONTENT } from '../../src/content';
 import { HEALTH_CRATE_HEAL, HEALTH_CRATE_REVEAL_SECONDS } from '../../src/engine/healthCrates';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
+import { listLevels } from '../../src/engine/registry';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
 
 function setup() {
@@ -21,7 +22,8 @@ function setup() {
 describe('health crates', () => {
   it('spawns each stage’s scheduled crates after their configured waves', () => {
     const input = new InputTracker().update(createEmptyRawInput());
-    for (const levelId of GAME_CONTENT.stageOrder) {
+    for (const level of listLevels(GAME_CONTENT)) {
+      const levelId = level.id;
       const state = createGameState(GAME_CONTENT, { levelId });
       const scheduledCrates = GAME_CONTENT.levels[levelId]!.healthCrates ?? [];
       expect(state.healthCrates).toHaveLength(

@@ -5,16 +5,6 @@ import { stage03MaduroCompound } from './stages/stage-03-maduro-compound';
 import { stage04MaduroChambers } from './stages/stage-04-maduro-chambers';
 import { stage05MaduroBathroom } from './stages/stage-05-maduro-bathroom';
 
-export const DEFAULT_LEVEL_ID = stage02NightMarket.id;
-
-export const STAGE_ORDER: readonly string[] = [
-  stage01Downtown.id,
-  stage02NightMarket.id,
-  stage03MaduroCompound.id,
-  stage04MaduroChambers.id,
-  stage05MaduroBathroom.id,
-];
-
 export const LEVEL_REGISTRY: Readonly<Record<string, LevelDef>> = {
   [stage01Downtown.id]: stage01Downtown,
   [stage02NightMarket.id]: stage02NightMarket,
@@ -22,3 +12,7 @@ export const LEVEL_REGISTRY: Readonly<Record<string, LevelDef>> = {
   [stage04MaduroChambers.id]: stage04MaduroChambers,
   [stage05MaduroBathroom.id]: stage05MaduroBathroom,
 };
+
+// Path definitions live in ../paths.ts; re-exported here so content
+// consumers keep importing stage/path constants from the levels module.
+export { DEFAULT_LEVEL_ID, DEFAULT_PATH_ID, PATH_REGISTRY } from '../paths';

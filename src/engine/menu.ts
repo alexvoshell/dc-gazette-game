@@ -1,6 +1,6 @@
-import type { GameContent } from './schemas';
+import type { GameContent, LevelDef } from './schemas';
 import type { InputFrame } from './types';
-import { availableCharactersFor, listLevels } from './registry';
+import { availableCharactersFor, listPaths } from './registry';
 
 /**
  * Headless pre-game menu flow. The reducer is pure and deterministic:
@@ -11,14 +11,17 @@ import { availableCharactersFor, listLevels } from './registry';
  *
  * Screen graph:
  *
- *   splash -> levelSelect -> heroSelect -> (start)
- *      ^          ^              |             |
- *      +---(back)--+---(back)-----+  stageWon <-+
- *                                        |
- *                               next heroSelect (wraps to first stage)
+ *   splash -> pathSelect -> levelSelect -> heroSelect -> (start)
+ *      ^           ^              ^            |          |
+ *      +---(back)---+---(back)-----+---(back)--+  stageWon <-+
+ *
+ * Path navigation wraps through all registered paths. Stage navigation
+ * and stage-win progression are scoped to the selected path; completing
+ * a path's final stage returns to the splash screen with the selection
+ * reset to the configured default path.
  */
 
-export type MenuScreen = 'splash' | 'levelSelect' | 'heroSelect' | 'stageWon';
+export type MenuScreen = 'splash' | 'pathSelect' | 'levelSelect' | 'heroSelect' | 'stageWon';
 
 export const STAGE_WON_TICKS = 180;
 
@@ -26,7 +29,9 @@ export interface MenuFlow {
   screen: MenuScreen;
   /** Fixed steps advanced so far; drives deterministic render effects (blink, drift). */
   tick: number;
-  /** Currently selected level ID (stable across heroSelect). */
+  /** Currently selected path (stable across levelSelect/heroSelect). */
+  pathId: string;
+  /** Currently selected level ID; always a stage of `pathId`. */
   levelId: string;
   /** Currently selected character ID; always available for `levelId`. */
   characterId: string;
@@ -34,10 +39,11 @@ export interface MenuFlow {
   prevMoveY: number;
 }
 
-/** Set on the frame the player confirms heroSelect. */
+/** Set on the frame the player confirms heroSelect (or a single-hero stage). */
 export interface MenuStartRequest {
   characterId: string;
   levelId: string;
+  pathId: string;
 }
 
 export interface AdvanceMenuResult {
@@ -65,12 +71,44 @@ function atWrapped<T>(items: readonly T[], index: number): T | undefined {
   return items[((index % length) + length) % length];
 }
 
+/**
+ * Stages of a path in path order, tolerating invalid content: an unknown
+ * path or unknown stage reference yields the remaining known stages (or
+ * nothing) instead of throwing, so a corrupted flow degrades gracefully
+ * the same way the old reducer did for an unknown levelId.
+ */
+function safeStagesForPath(content: GameContent, pathId: string): LevelDef[] {
+  const path = content.paths[pathId];
+  if (!path) return [];
+  return path.levelIds
+    .map((id) => content.levels[id])
+    .filter((level): level is LevelDef => level !== undefined);
+}
+
+/**
+ * The stage following `levelId` within `pathId`'s configured order, or
+ * undefined when the stage is the path's final one (or not part of the
+ * path). The renderer uses this for the victory interstitial.
+ */
+export function nextStageInPath(
+  content: GameContent,
+  pathId: string,
+  levelId: string,
+): string | undefined {
+  const path = content.paths[pathId];
+  if (!path) return undefined;
+  const index = path.levelIds.indexOf(levelId);
+  if (index < 0) return undefined;
+  return path.levelIds[index + 1];
+}
+
 export function createMenuFlow(content: GameContent): MenuFlow {
-  const levels = listLevels(content);
-  const levelId = levels[0]?.id ?? content.defaultLevelId;
+  const defaultStages = safeStagesForPath(content, content.defaultPathId);
+  const levelId = defaultStages[0]?.id ?? content.defaultLevelId;
   return {
     screen: 'splash',
     tick: 0,
+    pathId: content.defaultPathId,
     levelId,
     characterId: defaultHeroForLevel(content, levelId),
     prevMoveY: 0,
@@ -81,13 +119,6 @@ export function enterStageWon(flow: MenuFlow): MenuFlow {
   return { ...flow, screen: 'stageWon', tick: 0, prevMoveY: 0 };
 }
 
-export function nextLevelAfter(content: GameContent, levelId: string): string | undefined {
-  if (content.stageOrder.length === 0) return undefined;
-  const currentIndex = content.stageOrder.indexOf(levelId);
-  const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % content.stageOrder.length;
-  return content.stageOrder[nextIndex];
-}
-
 /**
  * Advances the menu flow by one fixed step.
  *
@@ -95,6 +126,10 @@ export function nextLevelAfter(content: GameContent, levelId: string): string | 
  * - confirm: attackPressed OR jumpPressed (Z/J/X/Space/Enter)
  * - back: specialPressed (C/L)
  * - navigate: rising edges of moveY (arrows/WASD), wrapping around
+ *
+ * Navigation wraps within the current list only (paths on pathSelect, the
+ * selected path's stages on levelSelect, available heroes on heroSelect)
+ * and never emits an ID that is not registered in the content.
  */
 export function advanceMenuFlow(
   flow: MenuFlow,
@@ -102,7 +137,6 @@ export function advanceMenuFlow(
   content: GameContent,
 ): AdvanceMenuResult {
   let tick = flow.tick + 1;
-  const levels = listLevels(content);
 
   const downPressed = input.moveY > 0 && flow.prevMoveY <= 0;
   const upPressed = input.moveY < 0 && flow.prevMoveY >= 0;
@@ -110,6 +144,7 @@ export function advanceMenuFlow(
   const backPressed = input.specialPressed;
 
   let screen = flow.screen;
+  let pathId = flow.pathId;
   let levelId = flow.levelId;
   let characterId = flow.characterId;
   let prevMoveY = input.moveY;
@@ -117,48 +152,85 @@ export function advanceMenuFlow(
 
   if (screen === 'splash') {
     if (confirmPressed) {
-      screen = 'levelSelect';
+      screen = 'pathSelect';
     }
-  } else if (screen === 'levelSelect') {
-    if (levels.length > 1) {
+  } else if (screen === 'pathSelect') {
+    const paths = listPaths(content);
+    if (paths.length > 1) {
       const index = Math.max(
         0,
-        levels.findIndex((level) => level.id === levelId),
+        paths.findIndex((path) => path.id === pathId),
       );
       if (upPressed) {
-        const target = atWrapped(levels, index - 1);
-        if (target) levelId = target.id;
+        const target = atWrapped(paths, index - 1);
+        if (target) pathId = target.id;
       } else if (downPressed) {
-        const target = atWrapped(levels, index + 1);
-        if (target) levelId = target.id;
+        const target = atWrapped(paths, index + 1);
+        if (target) pathId = target.id;
       }
     }
 
     if (backPressed) {
       screen = 'splash';
     } else if (confirmPressed) {
+      // Keep the current stage when it belongs to the highlighted path;
+      // otherwise jump to the path's first stage.
+      const stages = safeStagesForPath(content, pathId);
+      const keepsCurrentStage = stages.some((stage) => stage.id === levelId);
+      screen = 'levelSelect';
+      if (!keepsCurrentStage) {
+        levelId = stages[0]?.id ?? levelId;
+      }
+      characterId = defaultHeroForLevel(content, levelId);
+    }
+  } else if (screen === 'levelSelect') {
+    const stages = safeStagesForPath(content, pathId);
+    if (stages.length > 1) {
+      const index = Math.max(
+        0,
+        stages.findIndex((stage) => stage.id === levelId),
+      );
+      if (upPressed) {
+        const target = atWrapped(stages, index - 1);
+        if (target) levelId = target.id;
+      } else if (downPressed) {
+        const target = atWrapped(stages, index + 1);
+        if (target) levelId = target.id;
+      }
+    }
+
+    if (backPressed) {
+      screen = 'pathSelect';
+    } else if (confirmPressed) {
       characterId = defaultHeroForLevel(content, levelId);
       const available = availableCharactersFor(content, levelId);
       if (available.length === 1) {
-        start = { characterId, levelId };
+        start = { characterId, levelId, pathId };
       } else {
         screen = 'heroSelect';
       }
     }
   } else if (screen === 'stageWon') {
     if (tick >= STAGE_WON_TICKS) {
-      const nextLevelId = nextLevelAfter(content, levelId);
-      if (nextLevelId) {
+      const stages = safeStagesForPath(content, pathId);
+      const currentIndex = stages.findIndex((stage) => stage.id === levelId);
+      const nextStage = currentIndex >= 0 ? stages[currentIndex + 1] : undefined;
+      if (nextStage) {
+        // Advance to the next stage of the same path (no wrap-around).
         screen = 'heroSelect';
-        levelId = nextLevelId;
-        characterId = defaultHeroForLevel(content, nextLevelId);
-        const available = availableCharactersFor(content, nextLevelId);
+        levelId = nextStage.id;
+        characterId = defaultHeroForLevel(content, nextStage.id);
+        const available = availableCharactersFor(content, nextStage.id);
         if (available.length === 1) {
-          start = { characterId, levelId };
+          start = { characterId, levelId, pathId };
         }
       } else {
+        // Final stage of the path: return to the splash screen and reset
+        // the selection to the configured default path.
         screen = 'splash';
-        levelId = content.stageOrder[0] ?? content.defaultLevelId;
+        pathId = content.defaultPathId;
+        levelId =
+          safeStagesForPath(content, content.defaultPathId)[0]?.id ?? content.defaultLevelId;
         characterId = defaultHeroForLevel(content, levelId);
       }
       tick = 0;
@@ -183,7 +255,7 @@ export function advanceMenuFlow(
     if (backPressed) {
       screen = 'levelSelect';
     } else if (confirmPressed && available.some((character) => character.id === characterId)) {
-      start = { characterId, levelId };
+      start = { characterId, levelId, pathId };
     }
   }
 
@@ -192,6 +264,7 @@ export function advanceMenuFlow(
       ...flow,
       tick,
       screen,
+      pathId,
       levelId,
       characterId,
       prevMoveY,

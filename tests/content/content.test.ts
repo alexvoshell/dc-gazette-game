@@ -8,6 +8,8 @@ import {
   listCharacters,
   listEnemies,
   listLevels,
+  listPaths,
+  stagesForPath,
 } from '../../src/engine/registry';
 import { defaultHeroForLevel } from '../../src/engine/menu';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
@@ -15,10 +17,61 @@ import { FIXED_DT } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 
 describe('content registry integrity', () => {
-  it('resolves default character, level, and all stageOrder entries', () => {
+  it('resolves the default character, default path, and default level', () => {
     expect(getCharacterDef(GAME_CONTENT, GAME_CONTENT.defaultCharacterId)).toBeDefined();
+    expect(GAME_CONTENT.paths[GAME_CONTENT.defaultPathId]).toBeDefined();
     expect(getLevelDef(GAME_CONTENT, GAME_CONTENT.defaultLevelId)).toBeDefined();
-    expect(listLevels(GAME_CONTENT).length).toBe(GAME_CONTENT.stageOrder.length);
+    expect(listLevels(GAME_CONTENT).length).toBe(Object.keys(GAME_CONTENT.levels).length);
+  });
+
+  it('validates paths: known default, non-empty ordered stages, known stages, no duplicates', () => {
+    const paths = listPaths(GAME_CONTENT);
+    expect(paths.length).toBeGreaterThan(0);
+
+    const defaultPath = GAME_CONTENT.paths[GAME_CONTENT.defaultPathId];
+    expect(defaultPath).toBeDefined();
+
+    for (const path of paths) {
+      // The registry key must match the path's own id.
+      expect(GAME_CONTENT.paths[path.id]).toBe(path);
+      expect(path.displayName.length).toBeGreaterThan(0);
+      expect(path.description.length).toBeGreaterThan(0);
+
+      // Every path has at least one stage and references only known stages.
+      expect(path.levelIds.length).toBeGreaterThan(0);
+      for (const levelId of path.levelIds) {
+        expect(getLevelDef(GAME_CONTENT, levelId)).toBeDefined();
+      }
+
+      // A stage may appear in several paths, but only once within a path.
+      expect(new Set(path.levelIds).size).toBe(path.levelIds.length);
+
+      // Registry helpers agree with the path definition.
+      expect(stagesForPath(GAME_CONTENT, path.id).map((stage) => stage.id)).toEqual(path.levelIds);
+    }
+  });
+
+  it('validates that the default level is the first stage of the default path', () => {
+    const defaultPath = GAME_CONTENT.paths[GAME_CONTENT.defaultPathId]!;
+    expect(GAME_CONTENT.defaultLevelId).toBe(defaultPath.levelIds[0]);
+  });
+
+  it('configures the two initial paths per the design', () => {
+    expect(listPaths(GAME_CONTENT).map((path) => path.id)).toEqual([
+      'demo',
+      'night-market-campaign',
+    ]);
+
+    expect(stagesForPath(GAME_CONTENT, 'demo').map((stage) => stage.id)).toEqual([
+      'stage-01-downtown',
+    ]);
+    expect(stagesForPath(GAME_CONTENT, 'night-market-campaign').map((stage) => stage.id)).toEqual([
+      'stage-02-night-market',
+      'stage-03-maduro-compound',
+      'stage-04-maduro-chambers',
+      'stage-05-maduro-bathroom',
+    ]);
+    expect(GAME_CONTENT.defaultPathId).toBe('night-market-campaign');
   });
 
   it('validates all characters have positive dimensions, HP, and valid attack windows', () => {

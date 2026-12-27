@@ -9,11 +9,14 @@ import { listCharacters, listLevels } from './engine/registry';
 import { createGameState, stepSimulation } from './engine/simulation';
 import type { GameState } from './engine/types';
 import { KeyboardInputAdapter } from './input/keyboard';
+import { mergeRawInputs } from './input/touch';
+import { TouchInputAdapter } from './input/touchAdapter';
 import { BrowserAssetLoader } from './render/assetLoader';
 import { renderGame } from './render/canvasRenderer';
 import {
   renderHeroSelect,
   renderLevelSelect,
+  renderPathSelect,
   renderSplash,
   renderStageWon,
 } from './render/menuRenderer';
@@ -87,6 +90,28 @@ const keyboard = new KeyboardInputAdapter({
 });
 keyboard.attach(window);
 
+// Touch controls (Feature B): the adapter owns the overlay DOM and the
+// bottom-edge toggle; its RawInput is merged with the keyboard's below.
+const touchOverlay = document.querySelector<HTMLElement>('#touch-overlay');
+const touchJoystick = document.querySelector<HTMLElement>('#touch-joystick');
+const touchKnob = document.querySelector<HTMLElement>('#touch-knob');
+const touchAttack = document.querySelector<HTMLButtonElement>('#touch-attack');
+const touchJump = document.querySelector<HTMLButtonElement>('#touch-jump');
+const touchToggle = document.querySelector<HTMLButtonElement>('#touch-toggle');
+if (!touchOverlay || !touchJoystick || !touchKnob || !touchAttack || !touchJump || !touchToggle) {
+  throw new Error('Missing touch control elements.');
+}
+const touch = new TouchInputAdapter({
+  canvas,
+  overlay: touchOverlay,
+  joystick: touchJoystick,
+  knob: touchKnob,
+  attack: touchAttack,
+  jump: touchJump,
+  toggle: touchToggle,
+});
+touch.attach();
+
 function startGame(characterId: string, levelId: string): void {
   assetLoader.preloadContent(GAME_CONTENT, levelId, characterId);
   state = createGameState(GAME_CONTENT, {
@@ -106,7 +131,10 @@ function frame(now: number): void {
   const steps = advanceTimestep(timestep, deltaSeconds, FIXED_DT);
 
   for (let i = 0; i < steps; i += 1) {
-    const inputFrame = inputTracker.update(keyboard.read());
+    // Touch taps only confirm while menus are showing; during gameplay the
+    // joystick/buttons are the only touch interface.
+    touch.setMenuMode(!state && !cutscene.active);
+    const inputFrame = inputTracker.update(mergeRawInputs(keyboard.read(), touch.read()));
     if (state) {
       const previousHits = state.combatHitCount;
       const previousHealthPickups = state.healthPickupCount;
@@ -145,6 +173,8 @@ function frame(now: number): void {
     renderGame(renderCtx, state, { showHitboxes, content: GAME_CONTENT, assets: assetLoader });
   } else if (menuFlow.screen === 'splash') {
     renderSplash(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
+  } else if (menuFlow.screen === 'pathSelect') {
+    renderPathSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   } else if (menuFlow.screen === 'levelSelect') {
     renderLevelSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   } else if (menuFlow.screen === 'heroSelect') {

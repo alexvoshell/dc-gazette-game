@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>DC Gazette Game — Arcade Prototype</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -13,37 +13,68 @@
         <p class="subtitle">90s Arcade Belt-Scroller Prototype</p>
       </header>
 
-      <div class="cabinet">
-        <canvas
-          id="game-canvas"
-          width="320"
-          height="224"
-          aria-label="Game screen"
-          tabindex="-1"
-        ></canvas>
-        <section id="cutscene" class="cutscene" aria-label="Stage cutscene" hidden>
-          <video
-            id="cutscene-video"
-            playsinline
-            preload="none"
-            aria-label="Night Market cutscene"
-          ></video>
-          <div class="cutscene-controls">
-            <button id="cutscene-play" type="button" hidden>Play cutscene</button>
-            <button id="cutscene-skip" type="button">Skip cutscene</button>
+      <div class="stage">
+        <div class="cabinet">
+          <canvas
+            id="game-canvas"
+            width="320"
+            height="224"
+            aria-label="Game screen"
+            tabindex="-1"
+          ></canvas>
+          <section id="cutscene" class="cutscene" aria-label="Stage cutscene" hidden>
+            <video
+              id="cutscene-video"
+              playsinline
+              preload="none"
+              aria-label="Night Market cutscene"
+            ></video>
+            <div class="cutscene-controls">
+              <button id="cutscene-play" type="button" hidden>Play cutscene</button>
+              <button id="cutscene-skip" type="button">Skip cutscene</button>
+            </div>
+          </section>
+        </div>
+        <div
+          id="touch-overlay"
+          class="touch-overlay"
+          role="group"
+          aria-label="Touch controls"
+          aria-hidden="true"
+        >
+          <div id="touch-joystick" class="touch-joystick" aria-hidden="true">
+            <div id="touch-knob" class="touch-joystick-knob"></div>
           </div>
-        </section>
+          <div class="touch-actions">
+            <button id="touch-attack" class="touch-btn" type="button" aria-label="Attack">A</button>
+            <button id="touch-jump" class="touch-btn" type="button" aria-label="Jump">J</button>
+          </div>
+        </div>
       </div>
 
-      <footer class="controls" aria-label="Keyboard controls">
+      <footer class="controls" aria-label="Controls">
         <span><strong>Move:</strong> Arrows / WASD</span>
         <span><strong>Attack:</strong> Z / J</span>
         <span><strong>Jump:</strong> X / K / Space</span>
         <span><strong>Pause:</strong> P / Enter</span>
         <span><strong>Hitboxes:</strong> H</span>
         <span><strong>Menus:</strong> Arrows move · Z confirm · C back</span>
+        <span
+          ><strong>Touch:</strong> "Touch" toggle enables on-screen controls · tap the screen to
+          confirm in menus</span
+        >
         <button id="music-toggle" type="button">Start music</button>
       </footer>
+
+      <button
+        id="touch-toggle"
+        class="touch-toggle"
+        type="button"
+        aria-pressed="false"
+        aria-label="Toggle touch controls"
+      >
+        Touch: Off
+      </button>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

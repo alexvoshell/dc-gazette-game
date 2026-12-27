@@ -1,16 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_CONTENT } from '../../src/content';
-import type { CharacterDef, EnemyDef, GameContent, LevelDef } from '../../src/engine/schemas';
+import type {
+  CharacterDef,
+  EnemyDef,
+  GameContent,
+  LevelDef,
+  PathDef,
+} from '../../src/engine/schemas';
 import type { InputFrame } from '../../src/engine/types';
 import {
   advanceMenuFlow,
   createMenuFlow,
   defaultHeroForLevel,
   enterStageWon,
+  nextStageInPath,
   STAGE_WON_TICKS,
   type MenuFlow,
 } from '../../src/engine/menu';
-import { availableCharactersFor, isCharacterAvailableForLevel } from '../../src/engine/registry';
+import {
+  availableCharactersFor,
+  isCharacterAvailableForLevel,
+  listLevels,
+  listPaths,
+  stagesForPath,
+} from '../../src/engine/registry';
 
 function makeCharacter(id: string): CharacterDef {
   return {
@@ -115,16 +128,35 @@ function makeLevel(id: string, availableCharacterIds?: readonly string[]): Level
   };
 }
 
+function makePath(id: string, levelIds: readonly string[]): PathDef {
+  return {
+    id,
+    displayName: id.toUpperCase(),
+    description: `Test path ${id}.`,
+    levelIds: [...levelIds],
+  };
+}
+
 /**
  * Roster used by the menu tests:
  * - stage-a: all three heroes (no whitelist)
  * - stage-b: alpha + charlie only (default bravo is LOCKED here)
  * - stage-c: bravo only
+ *
+ * Paths:
+ * - path-demo: one stage (stage-a) — the single-stage "Demo" route
+ * - path-campaign: stage-a -> stage-c -> stage-b, deliberately NOT in
+ *   level-registry order (stage-a, stage-b, stage-c) so tests can tell
+ *   path order from registry order apart
  */
 const CONTENT: GameContent = {
   defaultCharacterId: 'bravo',
   defaultLevelId: 'stage-a',
-  stageOrder: ['stage-a', 'stage-b', 'stage-c'],
+  defaultPathId: 'path-campaign',
+  paths: {
+    'path-demo': makePath('path-demo', ['stage-a']),
+    'path-campaign': makePath('path-campaign', ['stage-a', 'stage-c', 'stage-b']),
+  },
   characters: {
     alpha: makeCharacter('alpha'),
     bravo: makeCharacter('bravo'),
@@ -162,42 +194,63 @@ function advance(flow: MenuFlow, input: InputFrame, content: GameContent = CONTE
  * The reducer triggers navigation on rising edges, so helper taps simulate a
  * full key press: one frame with the key held, then one frame released.
  */
-function tap(flow: MenuFlow, partial: Partial<InputFrame>): MenuFlow {
-  return advance(advance(flow, frame(partial)).flow, frame()).flow;
+function tap(
+  flow: MenuFlow,
+  partial: Partial<InputFrame>,
+  content: GameContent = CONTENT,
+): MenuFlow {
+  return advance(advance(flow, frame(partial), content).flow, frame(), content).flow;
 }
 
-function tapDown(flow: MenuFlow): MenuFlow {
-  return tap(flow, { moveY: 1 });
+function tapDown(flow: MenuFlow, content: GameContent = CONTENT): MenuFlow {
+  return tap(flow, { moveY: 1 }, content);
 }
 
-function tapUp(flow: MenuFlow): MenuFlow {
-  return tap(flow, { moveY: -1 });
+function tapUp(flow: MenuFlow, content: GameContent = CONTENT): MenuFlow {
+  return tap(flow, { moveY: -1 }, content);
 }
 
-function tapConfirm(flow: MenuFlow): MenuFlow {
-  return tap(flow, { attackPressed: true, attack: true });
+function tapConfirm(flow: MenuFlow, content: GameContent = CONTENT): MenuFlow {
+  return tap(flow, { attackPressed: true, attack: true }, content);
 }
 
-function toLevelSelect(flow: MenuFlow): MenuFlow {
-  return tapConfirm(flow);
+function tapBack(flow: MenuFlow, content: GameContent = CONTENT): MenuFlow {
+  return tap(flow, { specialPressed: true, special: true }, content);
 }
 
-function toHeroSelect(levelId: string): MenuFlow {
-  let flow = toLevelSelect(createMenuFlow(CONTENT));
+function toPathSelect(flow: MenuFlow, content: GameContent = CONTENT): MenuFlow {
+  return tapConfirm(flow, content);
+}
+
+/** Walks to the given path/stage via the menu itself (wrapping navigation). */
+function toLevelSelectAt(pathId: string, levelId: string, content: GameContent = CONTENT) {
+  let flow = toPathSelect(createMenuFlow(content), content);
   let guard = 0;
-  while (flow.levelId !== levelId) {
-    flow = tapDown(flow);
-    // guard: navigation must wrap around and reach the target level
-    expect(guard++).toBeLessThan(CONTENT.stageOrder.length);
+  while (flow.pathId !== pathId) {
+    flow = tapDown(flow, content);
+    // guard: navigation must wrap around and reach the target path
+    expect(guard++).toBeLessThan(listPaths(content).length);
   }
-  return tapConfirm(flow);
+  flow = tapConfirm(flow, content);
+  guard = 0;
+  while (flow.levelId !== levelId) {
+    flow = tapDown(flow, content);
+    // guard: navigation must wrap around the path and reach the target stage
+    expect(guard++).toBeLessThan(stagesForPath(content, pathId).length);
+  }
+  return flow;
+}
+
+function toHeroSelect(pathId: string, levelId: string, content: GameContent = CONTENT) {
+  return tapConfirm(toLevelSelectAt(pathId, levelId, content), content);
 }
 
 describe('createMenuFlow', () => {
-  it('starts on splash with the first stage and the default hero', () => {
+  it('starts on splash with the default path, its first stage, and the default hero', () => {
     const flow = createMenuFlow(CONTENT);
     expect(flow.screen).toBe('splash');
     expect(flow.tick).toBe(0);
+    expect(flow.pathId).toBe('path-campaign');
     expect(flow.levelId).toBe('stage-a');
     expect(flow.characterId).toBe('bravo');
     expect(flow.prevMoveY).toBe(0);
@@ -218,76 +271,153 @@ describe('createMenuFlow', () => {
     expect(availableCharactersFor(guarded, 'stage-b')).toHaveLength(0);
     expect(defaultHeroForLevel(guarded, 'stage-b')).toBe(CONTENT.defaultCharacterId);
   });
+
+  it('falls back to defaultLevelId when the default path is unknown', () => {
+    // Invalid-content guard: the default path references nothing.
+    const guarded: GameContent = { ...CONTENT, defaultPathId: 'nope' };
+    const flow = createMenuFlow(guarded);
+    expect(flow.pathId).toBe('nope');
+    expect(flow.levelId).toBe(CONTENT.defaultLevelId);
+    expect(flow.characterId).toBe(defaultHeroForLevel(CONTENT, CONTENT.defaultLevelId));
+  });
 });
 
 describe('splash', () => {
-  it('confirms into level select with attack or jump', () => {
+  it('confirms into path select with attack or jump', () => {
     const byAttack = advance(createMenuFlow(CONTENT), frame({ attackPressed: true, attack: true }));
     const byJump = advance(createMenuFlow(CONTENT), frame({ jumpPressed: true, jump: true }));
-    expect(byAttack.flow.screen).toBe('levelSelect');
-    expect(byJump.flow.screen).toBe('levelSelect');
+    expect(byAttack.flow.screen).toBe('pathSelect');
+    expect(byJump.flow.screen).toBe('pathSelect');
   });
 
   it('ignores back and navigation on the splash screen', () => {
     const result = advance(createMenuFlow(CONTENT), frame({ specialPressed: true, special: true }));
     expect(result.flow.screen).toBe('splash');
+    expect(result.flow.pathId).toBe('path-campaign');
     expect(result.flow.levelId).toBe('stage-a');
     expect(result.start).toBeUndefined();
   });
 });
 
-describe('levelSelect navigation', () => {
-  it('moves down and up, wrapping around the stage order', () => {
-    let flow = toLevelSelect(createMenuFlow(CONTENT));
-    expect(flow.levelId).toBe('stage-a');
+describe('pathSelect navigation', () => {
+  it('moves down and up, wrapping around the registered paths', () => {
+    // Registry order: path-demo, path-campaign (default is the campaign).
+    let flow = toPathSelect(createMenuFlow(CONTENT));
+    expect(flow.pathId).toBe('path-campaign');
 
     flow = tapDown(flow);
-    expect(flow.levelId).toBe('stage-b');
+    expect(flow.pathId).toBe('path-demo'); // wraps to the first path
 
     flow = tapDown(flow);
-    expect(flow.levelId).toBe('stage-c');
-
-    flow = tapDown(flow);
-    expect(flow.levelId).toBe('stage-a');
+    expect(flow.pathId).toBe('path-campaign');
 
     flow = tapUp(flow);
-    expect(flow.levelId).toBe('stage-c');
+    expect(flow.pathId).toBe('path-demo');
   });
 
-  it('does not advance while the key is held (rising-edge only)', () => {
-    const flow = toLevelSelect(createMenuFlow(CONTENT));
-    const held = advance(flow, frame({ moveY: 1 })).flow;
-    expect(held.levelId).toBe('stage-b');
-    const stillHeld = advance(held, frame({ moveY: 1 })).flow;
-    expect(stillHeld.levelId).toBe('stage-b');
+  it('does not move with a single registered path', () => {
+    const single: GameContent = {
+      ...CONTENT,
+      defaultPathId: 'path-demo',
+      paths: { 'path-demo': CONTENT.paths['path-demo']! },
+    };
+    const flow = toPathSelect(createMenuFlow(single), single);
+    expect(flow.pathId).toBe('path-demo');
+    expect(tapDown(flow, single).pathId).toBe('path-demo');
+    expect(tapUp(flow, single).pathId).toBe('path-demo');
   });
 
   it('returns to splash on back', () => {
-    const flow = toLevelSelect(createMenuFlow(CONTENT));
+    const flow = toPathSelect(createMenuFlow(CONTENT));
     const result = advance(flow, frame({ specialPressed: true, special: true }));
     expect(result.flow.screen).toBe('splash');
     expect(result.start).toBeUndefined();
   });
 
-  it('keeps the highlighted level after returning from splash', () => {
-    let flow = toLevelSelect(createMenuFlow(CONTENT));
-    flow = tapDown(flow); // stage-a -> stage-b
+  it('keeps the current stage when the confirmed path contains it', () => {
+    let flow = toLevelSelectAt('path-campaign', 'stage-c');
+    flow = tapBack(flow); // levelSelect -> pathSelect
+    expect(flow.screen).toBe('pathSelect');
+    flow = tapConfirm(flow); // confirm the same path
+    expect(flow.screen).toBe('levelSelect');
+    expect(flow.pathId).toBe('path-campaign');
+    expect(flow.levelId).toBe('stage-c');
+    expect(flow.characterId).toBe('bravo'); // default hero re-resolved
+  });
+
+  it('selects the first stage of the highlighted path when the current stage is not in it', () => {
+    let flow = toLevelSelectAt('path-campaign', 'stage-b'); // stage-b is not in path-demo
+    flow = tapBack(flow);
+    flow = tapDown(flow); // path-campaign -> path-demo
+    expect(flow.pathId).toBe('path-demo');
+    flow = tapConfirm(flow);
+    expect(flow.screen).toBe('levelSelect');
+    expect(flow.levelId).toBe('stage-a'); // demo's only stage
+    expect(flow.characterId).toBe('bravo');
+  });
+
+  it('does not advance while the key is held (rising-edge only)', () => {
+    const flow = toPathSelect(createMenuFlow(CONTENT));
+    const held = advance(flow, frame({ moveY: 1 })).flow;
+    expect(held.pathId).toBe('path-demo');
+    const stillHeld = advance(held, frame({ moveY: 1 })).flow;
+    expect(stillHeld.pathId).toBe('path-demo');
+  });
+});
+
+describe('levelSelect navigation', () => {
+  it('moves down and up, wrapping within the selected path only', () => {
+    // Campaign order is stage-a -> stage-c -> stage-b (NOT registry order).
+    let flow = toLevelSelectAt('path-campaign', 'stage-a');
+    expect(flow.pathId).toBe('path-campaign');
+
+    flow = tapDown(flow);
+    expect(flow.levelId).toBe('stage-c'); // path order, not registry order
+
+    flow = tapDown(flow);
     expect(flow.levelId).toBe('stage-b');
 
-    flow = advance(flow, frame({ specialPressed: true, special: true })).flow; // -> splash
+    flow = tapDown(flow);
+    expect(flow.levelId).toBe('stage-a'); // wraps within the path
+
+    flow = tapUp(flow);
+    expect(flow.levelId).toBe('stage-b');
+  });
+
+  it('does not advance while the key is held (rising-edge only)', () => {
+    const flow = toLevelSelectAt('path-campaign', 'stage-a');
+    const held = advance(flow, frame({ moveY: 1 })).flow;
+    expect(held.levelId).toBe('stage-c');
+    const stillHeld = advance(held, frame({ moveY: 1 })).flow;
+    expect(stillHeld.levelId).toBe('stage-c');
+  });
+
+  it('returns to path select on back, and only to splash on the second back', () => {
+    const flow = toLevelSelectAt('path-campaign', 'stage-a');
+    const back = advance(flow, frame({ specialPressed: true, special: true })).flow;
+    expect(back.screen).toBe('pathSelect');
+    const backAgain = advance(back, frame({ specialPressed: true, special: true })).flow;
+    expect(backAgain.screen).toBe('splash');
+  });
+
+  it('keeps the highlighted stage after a full round trip through splash', () => {
+    let flow = toLevelSelectAt('path-campaign', 'stage-c');
+    flow = tapBack(flow); // -> pathSelect
+    flow = tapBack(flow); // -> splash
     expect(flow.screen).toBe('splash');
 
-    const resumed = advance(flow, frame({ attackPressed: true, attack: true })).flow;
-    expect(resumed.screen).toBe('levelSelect');
-    expect(resumed.levelId).toBe('stage-b');
+    flow = tapConfirm(flow); // splash -> pathSelect
+    expect(flow.screen).toBe('pathSelect');
+    flow = tapConfirm(flow); // pathSelect -> levelSelect (same path)
+    expect(flow.screen).toBe('levelSelect');
+    expect(flow.levelId).toBe('stage-c');
   });
 
   it('confirms into hero select with the default hero for that level', () => {
-    const flow = toLevelSelect(createMenuFlow(CONTENT));
-    const inStageB = tapDown(flow);
-    expect(inStageB.levelId).toBe('stage-b');
-    const result = advance(inStageB, frame({ attackPressed: true, attack: true }));
+    const flow = toLevelSelectAt('path-campaign', 'stage-b');
+    const result = advance(flow, frame({ attackPressed: true, attack: true }));
     expect(result.flow.screen).toBe('heroSelect');
+    expect(result.flow.pathId).toBe('path-campaign');
     expect(result.flow.levelId).toBe('stage-b');
     // bravo (global default) is locked on stage-b, so fall back to first available.
     expect(result.flow.characterId).toBe('alpha');
@@ -295,25 +425,36 @@ describe('levelSelect navigation', () => {
   });
 
   it('prefers the global default hero when it is available for the level', () => {
-    const flow = toLevelSelect(createMenuFlow(CONTENT));
+    const flow = toLevelSelectAt('path-campaign', 'stage-a');
     const result = advance(flow, frame({ attackPressed: true, attack: true }));
+    expect(result.flow.screen).toBe('heroSelect');
     expect(result.flow.characterId).toBe('bravo');
   });
 
-  it('starts a one-hero level directly without opening hero select', () => {
-    const flow = tapDown(tapDown(toLevelSelect(createMenuFlow(CONTENT))));
-    expect(flow.levelId).toBe('stage-c');
-
+  it('starts a one-hero stage directly without opening hero select', () => {
+    const flow = toLevelSelectAt('path-campaign', 'stage-c');
     const result = advance(flow, frame({ attackPressed: true, attack: true }));
     expect(result.flow.screen).toBe('levelSelect');
-    expect(result.start).toEqual({ characterId: 'bravo', levelId: 'stage-c' });
+    expect(result.start).toEqual({
+      characterId: 'bravo',
+      levelId: 'stage-c',
+      pathId: 'path-campaign',
+    });
+  });
+
+  it('does nothing with a single-stage path', () => {
+    const flow = toLevelSelectAt('path-demo', 'stage-a');
+    const held = advance(flow, frame({ moveY: 1 })).flow;
+    const released = advance(held, frame()).flow;
+    expect(released.levelId).toBe('stage-a');
   });
 
   it('starts a one-hero next level directly after the stage-win pause', () => {
+    // stage-a is first in the campaign; its next stage is stage-c (bravo only).
     let flow = enterStageWon({
       ...createMenuFlow(CONTENT),
       screen: 'heroSelect',
-      levelId: 'stage-b',
+      levelId: 'stage-a',
     });
 
     for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
@@ -322,8 +463,13 @@ describe('levelSelect navigation', () => {
 
     const result = advance(flow, frame(), CONTENT);
     expect(result.flow.screen).toBe('heroSelect');
+    expect(result.flow.pathId).toBe('path-campaign');
     expect(result.flow.levelId).toBe('stage-c');
-    expect(result.start).toEqual({ characterId: 'bravo', levelId: 'stage-c' });
+    expect(result.start).toEqual({
+      characterId: 'bravo',
+      levelId: 'stage-c',
+      pathId: 'path-campaign',
+    });
   });
 
   it('starts the real Night Market directly with Lars', () => {
@@ -331,19 +477,24 @@ describe('levelSelect navigation', () => {
       createMenuFlow(GAME_CONTENT),
       frame({ attackPressed: true, attack: true }),
       GAME_CONTENT,
-    ).flow;
-    flow = advance(flow, frame({ moveY: 1 }), GAME_CONTENT).flow;
-    flow = advance(flow, frame(), GAME_CONTENT).flow;
+    ).flow; // splash -> pathSelect
+    expect(flow.screen).toBe('pathSelect');
+    flow = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT).flow; // -> levelSelect
+    expect(flow.screen).toBe('levelSelect');
     expect(flow.levelId).toBe('stage-02-night-market');
 
     const result = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
-    expect(result.start).toEqual({ characterId: 'lars', levelId: 'stage-02-night-market' });
+    expect(result.start).toEqual({
+      characterId: 'lars',
+      levelId: 'stage-02-night-market',
+      pathId: 'night-market-campaign',
+    });
   });
 });
 
 describe('heroSelect navigation', () => {
   it('wraps within the available roster and never selects a locked hero', () => {
-    const flow = toHeroSelect('stage-b'); // alpha, charlie
+    const flow = toHeroSelect('path-campaign', 'stage-b'); // alpha, charlie
     expect(flow.characterId).toBe('alpha');
 
     expect(tapDown(flow).characterId).toBe('charlie');
@@ -352,28 +503,37 @@ describe('heroSelect navigation', () => {
   });
 
   it('handles single-hero levels without moving', () => {
-    const flow = toHeroSelect('stage-c'); // bravo only
-    expect(flow.characterId).toBe('bravo');
+    const flow = {
+      ...createMenuFlow(CONTENT),
+      screen: 'heroSelect' as const,
+      levelId: 'stage-c',
+      characterId: 'bravo',
+    };
     expect(tapDown(flow).characterId).toBe('bravo');
     expect(tapUp(flow).characterId).toBe('bravo');
   });
 
   it('returns to level select on back, preserving the selected level', () => {
-    const flow = toHeroSelect('stage-b');
+    const flow = toHeroSelect('path-campaign', 'stage-b');
     const result = advance(flow, frame({ specialPressed: true, special: true }));
     expect(result.flow.screen).toBe('levelSelect');
+    expect(result.flow.pathId).toBe('path-campaign');
     expect(result.flow.levelId).toBe('stage-b');
   });
 
-  it('emits a start request with the selected character and level on confirm', () => {
-    let flow = toHeroSelect('stage-a'); // defaults to bravo
+  it('emits a start request with the selected character, level, and path on confirm', () => {
+    let flow = toHeroSelect('path-campaign', 'stage-a'); // defaults to bravo
     expect(flow.characterId).toBe('bravo');
 
     flow = tapUp(flow); // bravo -> alpha
     expect(flow.characterId).toBe('alpha');
 
     const result = advance(flow, frame({ jumpPressed: true, jump: true }));
-    expect(result.start).toEqual({ characterId: 'alpha', levelId: 'stage-a' });
+    expect(result.start).toEqual({
+      characterId: 'alpha',
+      levelId: 'stage-a',
+      pathId: 'path-campaign',
+    });
     expect(result.flow.characterId).toBe('alpha');
     expect(result.flow.levelId).toBe('stage-a');
   });
@@ -381,10 +541,11 @@ describe('heroSelect navigation', () => {
 
 describe('stageWon progression', () => {
   it('waits on the victory screen before opening hero select for the next stage', () => {
+    // stage-c is the middle campaign stage; its successor is stage-b.
     let flow = enterStageWon({
       ...createMenuFlow(CONTENT),
       screen: 'heroSelect',
-      levelId: 'stage-a',
+      levelId: 'stage-c',
       characterId: 'bravo',
     });
 
@@ -395,31 +556,268 @@ describe('stageWon progression', () => {
 
     flow = advance(flow, frame()).flow;
     expect(flow.screen).toBe('heroSelect');
+    expect(flow.pathId).toBe('path-campaign');
     expect(flow.levelId).toBe('stage-b');
     expect(flow.characterId).toBe('alpha');
   });
 
-  it('loops to the first stage after the final stage victory screen', () => {
-    const contentWithDifferentDefault = { ...CONTENT, defaultLevelId: 'stage-b' };
+  it('advances in PATH order, not level-registry order', () => {
+    // Registry order is stage-a, stage-b, stage-c; the campaign is
+    // stage-a -> stage-c -> stage-b.
     let flow = enterStageWon({
-      ...createMenuFlow(contentWithDifferentDefault),
+      ...createMenuFlow(CONTENT),
       screen: 'heroSelect',
-      levelId: 'stage-c',
+      levelId: 'stage-a',
+      characterId: 'bravo',
     });
 
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
-      flow = advance(flow, frame(), contentWithDifferentDefault).flow;
+      flow = advance(flow, frame()).flow;
     }
 
-    expect(flow.screen).toBe('heroSelect');
+    expect(flow.levelId).toBe('stage-c');
+  });
+
+  it('returns to splash reset to the default path after the final stage', () => {
+    // stage-b is the campaign's final stage.
+    let flow = enterStageWon({
+      ...createMenuFlow(CONTENT),
+      screen: 'heroSelect',
+      levelId: 'stage-b',
+      characterId: 'alpha',
+    });
+
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame()).flow;
+    }
+
+    // No wrap-around: the title screen comes back, not heroSelect on stage-a.
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('path-campaign'); // default path
+    expect(flow.levelId).toBe('stage-a'); // default path's first stage
+    expect(flow.characterId).toBe('bravo');
+    expect(flow.tick).toBe(0);
+    expect(flow.prevMoveY).toBe(0);
+  });
+
+  it('a one-stage path completes back to the title, reset to the default path', () => {
+    // Demo acceptance: clearing the only demo stage returns to the splash
+    // screen and reselects the default (campaign) path.
+    let flow = enterStageWon({
+      ...createMenuFlow(CONTENT),
+      screen: 'heroSelect',
+      levelId: 'stage-a',
+      characterId: 'bravo',
+      pathId: 'path-demo',
+    });
+
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame()).flow;
+    }
+
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('path-campaign');
     expect(flow.levelId).toBe('stage-a');
     expect(flow.characterId).toBe('bravo');
   });
 });
 
+describe('invalid-path guards', () => {
+  it('never emits an unknown path id from pathSelect navigation', () => {
+    const known = new Set(listPaths(CONTENT).map((path) => path.id));
+    const corrupted: MenuFlow = {
+      ...createMenuFlow(CONTENT),
+      screen: 'pathSelect',
+      pathId: 'nope',
+    };
+
+    const down = advance(corrupted, frame({ moveY: 1 })).flow;
+    const downAgain = advance(advance(down, frame()).flow, frame({ moveY: 1 })).flow;
+    const up = advance(corrupted, frame({ moveY: -1 })).flow;
+    for (const flow of [down, downAgain, up]) {
+      expect(known.has(flow.pathId)).toBe(true);
+    }
+  });
+
+  it('degrades gracefully on a corrupted pathId in levelSelect and stageWon', () => {
+    // levelSelect: no navigation (empty stage list), no start request.
+    const corruptedLevel: MenuFlow = {
+      ...createMenuFlow(CONTENT),
+      screen: 'levelSelect',
+      pathId: 'nope',
+      levelId: 'stage-a',
+    };
+    const held = advance(corruptedLevel, frame({ moveY: 1 })).flow;
+    const released = advance(held, frame()).flow;
+    expect(released.levelId).toBe('stage-a');
+    const confirmed = advance(released, frame({ attackPressed: true, attack: true }));
+    expect(confirmed.start).toBeUndefined(); // 3 heroes available -> heroSelect
+    expect(confirmed.flow.screen).toBe('heroSelect');
+
+    // stageWon: the stage is not in the (unknown) path -> path complete.
+    const corruptedWon: MenuFlow = {
+      ...createMenuFlow(CONTENT),
+      screen: 'stageWon',
+      pathId: 'nope',
+      levelId: 'stage-a',
+    };
+    let flow = corruptedWon;
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame()).flow;
+    }
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('path-campaign');
+  });
+});
+
+describe('nextStageInPath', () => {
+  it('returns the successor in path order and undefined at path ends', () => {
+    expect(nextStageInPath(CONTENT, 'path-campaign', 'stage-a')).toBe('stage-c');
+    expect(nextStageInPath(CONTENT, 'path-campaign', 'stage-c')).toBe('stage-b');
+    expect(nextStageInPath(CONTENT, 'path-campaign', 'stage-b')).toBeUndefined();
+    expect(nextStageInPath(CONTENT, 'path-demo', 'stage-a')).toBeUndefined();
+    expect(nextStageInPath(CONTENT, 'nope', 'stage-a')).toBeUndefined();
+    expect(nextStageInPath(CONTENT, 'path-campaign', 'ghost')).toBeUndefined();
+  });
+});
+
+describe('registry path helpers', () => {
+  it('listPaths returns paths in registry order', () => {
+    expect(listPaths(CONTENT).map((path) => path.id)).toEqual(['path-demo', 'path-campaign']);
+  });
+
+  it('stagesForPath returns the path stages in path order', () => {
+    expect(stagesForPath(CONTENT, 'path-campaign').map((stage) => stage.id)).toEqual([
+      'stage-a',
+      'stage-c',
+      'stage-b',
+    ]);
+    expect(stagesForPath(CONTENT, 'path-demo')).toHaveLength(1);
+  });
+
+  it('stagesForPath throws for unknown paths and unknown stage references', () => {
+    expect(() => stagesForPath(CONTENT, 'nope')).toThrow('Unknown path id: "nope"');
+    const badStage: GameContent = {
+      ...CONTENT,
+      paths: { 'path-demo': makePath('path-demo', ['ghost']) },
+    };
+    expect(() => stagesForPath(badStage, 'path-demo')).toThrow('Unknown level id: "ghost"');
+  });
+
+  it('listLevels returns every registered level in registry order', () => {
+    expect(listLevels(CONTENT).map((stage) => stage.id)).toEqual(['stage-a', 'stage-b', 'stage-c']);
+  });
+});
+
+describe('real content (GAME_CONTENT)', () => {
+  it('opens on the default (campaign) path at its first stage with its hero', () => {
+    const flow = createMenuFlow(GAME_CONTENT);
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('night-market-campaign');
+    expect(flow.levelId).toBe('stage-02-night-market');
+    expect(flow.characterId).toBe('lars');
+  });
+
+  it('Demo path can only start Downtown, and completion returns to the title', () => {
+    let flow = toPathSelect(createMenuFlow(GAME_CONTENT), GAME_CONTENT);
+    flow = tapUp(flow, GAME_CONTENT); // night-market-campaign -> demo (wraps)
+    expect(flow.pathId).toBe('demo');
+    flow = tapConfirm(flow, GAME_CONTENT);
+    expect(flow.screen).toBe('levelSelect');
+    expect(flow.levelId).toBe('stage-01-downtown');
+
+    // Single-stage path: navigation is a no-op.
+    expect(tapDown(flow, GAME_CONTENT).levelId).toBe('stage-01-downtown');
+    expect(tapUp(flow, GAME_CONTENT).levelId).toBe('stage-01-downtown');
+
+    // Downtown allows every hero, so the start request follows hero select.
+    const hero = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
+    expect(hero.flow.screen).toBe('heroSelect');
+    expect(hero.flow.characterId).toBe('lars'); // game default hero
+    const result = advance(hero.flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
+    expect(result.start).toEqual({
+      characterId: 'lars',
+      levelId: 'stage-01-downtown',
+      pathId: 'demo',
+    });
+
+    // Clearing the only demo stage returns to the splash screen reset to
+    // the default path.
+    let won = enterStageWon({
+      ...result.flow,
+      screen: 'heroSelect',
+      levelId: 'stage-01-downtown',
+      pathId: 'demo',
+    });
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      won = advance(won, frame(), GAME_CONTENT).flow;
+    }
+    expect(won.screen).toBe('splash');
+    expect(won.pathId).toBe('night-market-campaign');
+    expect(won.levelId).toBe('stage-02-night-market');
+    expect(won.characterId).toBe('lars');
+  });
+
+  it('the campaign path can only start its four configured stages in order', () => {
+    let flow = toLevelSelectAt('night-market-campaign', 'stage-02-night-market', GAME_CONTENT);
+    const expected = [
+      'stage-02-night-market',
+      'stage-03-maduro-compound',
+      'stage-04-maduro-chambers',
+      'stage-05-maduro-bathroom',
+    ];
+    const visited: string[] = [];
+    for (let i = 0; i < expected.length; i += 1) {
+      expect(flow.levelId).toBe(expected[i]);
+      visited.push(flow.levelId);
+      flow = tapDown(flow, GAME_CONTENT);
+    }
+    expect(flow.levelId).toBe(expected[0]); // wraps within the path
+    expect(visited).toEqual(expected);
+
+    // The demo-only Downtown stage is unreachable from this path.
+    expect(visited).not.toContain('stage-01-downtown');
+  });
+
+  it('advances campaign stages in configured order and exits after the last one', () => {
+    let flow = enterStageWon({
+      ...createMenuFlow(GAME_CONTENT),
+      screen: 'heroSelect',
+      levelId: 'stage-02-night-market',
+      characterId: 'lars',
+    });
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame(), GAME_CONTENT).flow;
+    }
+    expect(flow.pathId).toBe('night-market-campaign');
+    expect(flow.levelId).toBe('stage-03-maduro-compound');
+    expect(flow.characterId).toBe('commando');
+
+    flow = enterStageWon({
+      ...flow,
+      screen: 'stageWon',
+      levelId: 'stage-05-maduro-bathroom',
+      characterId: 'commando',
+    });
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame(), GAME_CONTENT).flow;
+    }
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('night-market-campaign');
+    expect(flow.levelId).toBe('stage-02-night-market');
+  });
+
+  it('every real level has at least one available hero', () => {
+    // Sanity on the shipped roster (also enforced by content tests).
+    for (const level of listLevels(GAME_CONTENT)) {
+      expect(availableCharactersFor(GAME_CONTENT, level.id).length).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('defensive edges', () => {
   it('never emits a start request for a locked character', () => {
-    const flow = toHeroSelect('stage-b'); // alpha + charlie, bravo locked
+    const flow = toHeroSelect('path-campaign', 'stage-b'); // alpha + charlie, bravo locked
     // Force an invalid selection (bravo is locked on stage-b).
     const corrupted: MenuFlow = { ...flow, characterId: 'bravo' };
     const result = advance(corrupted, frame({ attackPressed: true, attack: true }));
@@ -431,13 +829,15 @@ describe('defensive edges', () => {
     // A level whose whitelist references no known character -> zero available heroes.
     const guarded: GameContent = {
       ...CONTENT,
-      stageOrder: ['stage-a'],
+      paths: { 'path-demo': makePath('path-demo', ['stage-a']) },
+      defaultPathId: 'path-demo',
       levels: { 'stage-a': makeLevel('stage-a', ['ghost']) },
     };
     let flow = createMenuFlow(guarded);
     // No available hero: initial selection falls back to the global default.
     expect(flow.characterId).toBe(CONTENT.defaultCharacterId);
 
+    flow = advance(flow, frame({ attackPressed: true, attack: true }), guarded).flow; // -> pathSelect
     flow = advance(flow, frame({ attackPressed: true, attack: true }), guarded).flow; // -> levelSelect
     flow = advance(flow, frame({ attackPressed: true, attack: true }), guarded).flow; // -> heroSelect
     expect(flow.screen).toBe('heroSelect');
@@ -446,22 +846,6 @@ describe('defensive edges', () => {
     const held = advance(flow, frame({ moveY: 1 }), guarded).flow; // no roster -> no movement
     const released = advance(held, frame(), guarded).flow;
     expect(released.characterId).toBe(CONTENT.defaultCharacterId);
-  });
-
-  it('levelSelect does nothing with a single stage', () => {
-    const single: GameContent = {
-      ...CONTENT,
-      stageOrder: ['stage-a'],
-      levels: { 'stage-a': CONTENT.levels['stage-a']! },
-    };
-    const flow = advance(
-      createMenuFlow(single),
-      frame({ attackPressed: true, attack: true }),
-      single,
-    ).flow;
-    const held = advance(flow, frame({ moveY: 1 }), single).flow;
-    const released = advance(held, frame(), single).flow;
-    expect(released.levelId).toBe('stage-a');
   });
 });
 
@@ -508,23 +892,24 @@ describe('registry availability helpers', () => {
 describe('invariants', () => {
   it('keeps characterId available for levelId across a scripted run', () => {
     const script: Partial<InputFrame>[] = [
-      { attackPressed: true, attack: true }, // splash -> levelSelect
-      { moveY: 1 }, // stage-a -> stage-b
+      { attackPressed: true, attack: true }, // splash -> pathSelect
+      { attackPressed: true, attack: true }, // pathSelect -> levelSelect (campaign, stage-a)
+      { moveY: 1 }, // stage-a -> stage-c (path order)
       { moveY: 0 }, // release
-      { attackPressed: true, attack: true }, // levelSelect -> heroSelect
-      { moveY: 1 }, // alpha -> charlie
+      { moveY: 1 }, // stage-c -> stage-b
       { moveY: 0 }, // release
-      { moveY: 1 }, // charlie -> alpha (wrap)
+      { attackPressed: true, attack: true }, // levelSelect -> heroSelect (alpha)
+      { moveY: -1 }, // alpha -> charlie (wrap)
+      { moveY: 0 }, // release
+      { moveY: -1 }, // charlie -> alpha (wrap)
       { moveY: 0 }, // release
       { specialPressed: true, special: true }, // back to levelSelect
-      { moveY: 1 }, // stage-b -> stage-c
+      { moveY: 1 }, // stage-b -> stage-a (wrap within path)
       { moveY: 0 }, // release
-      { moveY: 1 }, // stage-c -> stage-a (wrap)
+      { specialPressed: true, special: true }, // levelSelect -> pathSelect
+      { moveY: 1 }, // campaign -> demo
       { moveY: 0 }, // release
-      { attackPressed: true, attack: true }, // levelSelect -> heroSelect (defaults to bravo)
-      { moveY: -1 }, // bravo -> alpha
-      { moveY: 0 }, // release
-      { jumpPressed: true, jump: true }, // confirm -> start
+      { specialPressed: true, special: true }, // pathSelect -> splash
     ];
 
     let flow = createMenuFlow(CONTENT);
@@ -532,10 +917,13 @@ describe('invariants', () => {
       const result = advance(flow, frame(partial));
       flow = result.flow;
 
+      expect(listPaths(CONTENT).some((path) => path.id === flow.pathId)).toBe(true);
+      expect(CONTENT.levels[flow.levelId]).toBeDefined();
       if (flow.screen === 'heroSelect') {
         expect(isCharacterAvailableForLevel(CONTENT, flow.levelId, flow.characterId)).toBe(true);
       }
       if (result.start) {
+        expect(CONTENT.paths[result.start.pathId]).toBeDefined();
         expect(
           isCharacterAvailableForLevel(CONTENT, result.start.levelId, result.start.characterId),
         ).toBe(true);
@@ -543,15 +931,8 @@ describe('invariants', () => {
     }
 
     expect(flow.tick).toBe(script.length);
-    expect(flow.screen).toBe('heroSelect');
-    expect(flow.characterId).toBe('alpha');
-    expect(flow.levelId).toBe('stage-a');
-  });
-
-  it('every real level in GAME_CONTENT has at least one available hero', () => {
-    // Sanity on the shipped roster (also enforced by content tests).
-    for (const levelId of GAME_CONTENT.stageOrder) {
-      expect(availableCharactersFor(GAME_CONTENT, levelId).length).toBeGreaterThan(0);
-    }
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('path-demo');
+    expect(flow.levelId).toBe('stage-a'); // stage selection survived the trip
   });
 });

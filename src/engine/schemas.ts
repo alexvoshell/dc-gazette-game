@@ -150,10 +150,31 @@ export interface BackgroundWalkerDef {
   phaseSeconds: number;
 }
 
+/**
+ * A route through one or more stages. A stage may appear in several paths,
+ * but only once within a single path (validated in tests/content).
+ */
+export interface PathDef {
+  id: string;
+  displayName: string;
+  description: string;
+  /** Stage IDs in the exact order the path is played. */
+  levelIds: readonly string[];
+}
+
 export interface GameContent {
   defaultCharacterId: string;
+  /**
+   * First stage of `defaultPathId`. Kept as the `createGameState()` fallback
+   * for callers that start a game without naming a level.
+   */
   defaultLevelId: string;
-  stageOrder: readonly string[];
+  /**
+   * Path shown selected when the menu opens (splash preview, first stage,
+   * and the selection reset after a path is completed).
+   */
+  defaultPathId: string;
+  paths: Readonly<Record<string, PathDef>>;
   characters: Readonly<Record<string, CharacterDef>>;
   enemies: Readonly<Record<string, EnemyDef>>;
   levels: Readonly<Record<string, LevelDef>>;

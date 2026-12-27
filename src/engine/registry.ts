@@ -1,4 +1,4 @@
-import type { CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
+import type { CharacterDef, EnemyDef, GameContent, LevelDef, PathDef } from './schemas';
 
 export function getCharacterDef(content: GameContent, id: string): CharacterDef {
   const def = content.characters[id];
@@ -32,8 +32,24 @@ export function listEnemies(content: GameContent): EnemyDef[] {
   return Object.values(content.enemies);
 }
 
+export function listPaths(content: GameContent): PathDef[] {
+  return Object.values(content.paths);
+}
+
+/**
+ * Stages of a path in the path's configured order. Throws for an unknown
+ * path or an unknown stage reference, like `getLevelDef`.
+ */
+export function stagesForPath(content: GameContent, pathId: string): LevelDef[] {
+  const path = content.paths[pathId];
+  if (!path) {
+    throw new Error(`Unknown path id: "${pathId}"`);
+  }
+  return path.levelIds.map((id) => getLevelDef(content, id));
+}
+
 export function listLevels(content: GameContent): LevelDef[] {
-  return content.stageOrder.map((id) => getLevelDef(content, id));
+  return Object.values(content.levels);
 }
 
 /**
