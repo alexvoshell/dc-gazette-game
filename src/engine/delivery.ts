@@ -531,10 +531,13 @@ export function updateRival(
   }
 }
 
-/** Completes the route exactly once when every building is delivered. */
+/** Completes a timed route once every building is delivered. */
 function checkRouteComplete(state: DeliveryGameState): void {
   const delivery = state.delivery;
   if (delivery.outcome !== undefined) return;
+  // A route with a finish line ends only when the rider reaches it. This
+  // completion check is for timed routes, which have no finishX.
+  if (delivery.finishX !== undefined) return;
   if (delivery.targets.length === 0) return;
   if (delivery.targets.every((target) => target.owner !== 'open')) {
     setTerminalOutcome(state, { kind: 'completed', playerDeliveries: delivery.playerDeliveries });
@@ -545,8 +548,8 @@ function checkRouteComplete(state: DeliveryGameState): void {
  * Completes the stage exactly once when the player crosses the finish
  * line, carrying delivery counts so the result screen can show them.
  *
- * - Route stages (no rival): `{kind:'completed', playerDeliveries}` —
- *   the count tells the screen whether every target was reached.
+ * - Finish-line stages without a rival: `{kind:'completed', playerDeliveries}`
+ *   — the count tells the screen whether every target was reached.
  * - Race stages (a rival spawned): the finish line is the ONLY terminal
  *   (route completion is skipped — see `updateDelivery`), so the outcome
  *   is `{kind:'race', result, playerDeliveries, rivalDeliveries}` where
@@ -600,6 +603,8 @@ export function updateDelivery(
   content?: GameContent,
 ): void {
   const delivery = state.delivery;
+  if (delivery.outcome !== undefined) return;
+
   const movement: RiderMovement = content
     ? getCharacterDef(content, state.player.characterId)
     : FALLBACK_RIDER_MOVEMENT;
@@ -613,14 +618,12 @@ export function updateDelivery(
   delivery.throwCooldown = Math.max(0, delivery.throwCooldown - dt);
   delivery.slowdownTimer = Math.max(0, delivery.slowdownTimer - dt);
 
-  if (delivery.outcome !== undefined) return;
-
   attemptThrow(state, input, content);
   const rules = deliveryRules(state, content);
   updateRival(state, dt, rules.windowX, rules.throwCooldown);
   updatePapers(state, dt);
   updateTraffic(state, dt);
-  if (delivery.rivals.length === 0) {
+  if (delivery.rivals.length === 0 && delivery.finishX === undefined) {
     checkRouteComplete(state);
   }
   if (delivery.outcome !== undefined) return;

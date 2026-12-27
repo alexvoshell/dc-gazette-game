@@ -216,7 +216,12 @@ describe('rider movement', () => {
   });
 
   it('clamps road depth to the playfield', () => {
-    const state = makeState();
+    const level = makeDeliveryLevel('stage-delivery-clamp', {
+      deliveryWindowX: 30,
+      throwCooldown: 0.25,
+      targets: [{ id: 'target-1', x: 300, side: 'far' }],
+    });
+    const state = makeState(makeContent(level));
     const tracker = new InputTracker();
     for (let i = 0; i < 300; i += 1) {
       stepSimulation(state, tracker.update(raw({ moveY: -1 })), FIXED_DT);
@@ -310,6 +315,8 @@ describe('terminal outcome', () => {
       stepSimulation(state, tracker.update(raw()), FIXED_DT);
     }
     expect(state.delivery.outcome).toEqual({ kind: 'timed-out', playerDeliveries: 0 });
+    const playerAtOutcome = structuredClone(state.player);
+    const deliveryAtOutcome = structuredClone(state.delivery);
 
     // Further ticks (even with input) cannot flip or re-set the outcome.
     for (let i = 0; i < 10; i += 1) {
@@ -317,6 +324,8 @@ describe('terminal outcome', () => {
     }
     expect(state.delivery.outcome).toEqual({ kind: 'timed-out', playerDeliveries: 0 });
     expect(state.delivery.timerSeconds).toBe(0);
+    expect(state.player).toEqual(playerAtOutcome);
+    expect(state.delivery).toEqual(deliveryAtOutcome);
   });
 
   it('setTerminalOutcome is idempotent: the first outcome wins', () => {
@@ -968,6 +977,23 @@ describe('traffic determinism', () => {
 });
 
 describe('finish line', () => {
+  it('keeps a traffic route active after all targets are delivered until the finish line', () => {
+    const state = makeState(makeContent(makeTrafficLevel([])));
+    const tracker = new InputTracker();
+
+    deliverTarget(state, tracker, 290, FAR_LANE_Y);
+    expect(state.delivery.playerDeliveries).toBe(1);
+    expect(state.delivery.targets.every((target) => target.owner !== 'open')).toBe(true);
+    expect(state.delivery.outcome).toBeUndefined();
+    expect(state.player.x).toBeLessThan(920);
+
+    for (let i = 0; i < 600 && state.delivery.outcome === undefined; i += 1) {
+      stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+    }
+    expect(state.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 1 });
+    expect(state.player.x).toBeGreaterThanOrEqual(920);
+  });
+
   it('completes at the finish line exactly once, carrying the delivery count', () => {
     const level = makeDeliveryLevel('stage-delivery-finish-test', {
       deliveryWindowX: 30,
