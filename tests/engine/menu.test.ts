@@ -495,6 +495,29 @@ describe('levelSelect navigation', () => {
       pathId: 'night-market-campaign',
     });
   });
+
+  it('starts the real Paper Route directly with street-hero (single-hero fast path)', () => {
+    let flow = advance(
+      createMenuFlow(GAME_CONTENT),
+      frame({ attackPressed: true, attack: true }),
+      GAME_CONTENT,
+    ).flow; // splash -> pathSelect (opens on the default campaign path)
+    flow = tapDown(flow, GAME_CONTENT); // night-market-campaign -> paperboy
+    expect(flow.pathId).toBe('paperboy');
+    flow = tapConfirm(flow, GAME_CONTENT);
+    expect(flow.screen).toBe('levelSelect');
+    expect(flow.levelId).toBe('stage-06-paper-route');
+
+    // Stage 6 allows exactly one hero, so confirm starts the stage
+    // immediately instead of opening the hero select.
+    const result = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
+    expect(result.flow.screen).toBe('levelSelect');
+    expect(result.start).toEqual({
+      characterId: 'street-hero',
+      levelId: 'stage-06-paper-route',
+      pathId: 'paperboy',
+    });
+  });
 });
 
 describe('heroSelect navigation', () => {
@@ -653,16 +676,16 @@ describe('stageFailed', () => {
   }
 
   it('enters with the outcome payload, tick reset, and retry preselected', () => {
-    const flow = failedFlow({ kind: 'timed-out' });
+    const flow = failedFlow({ kind: 'timed-out', playerDeliveries: 0 });
     expect(flow.screen).toBe('stageFailed');
-    expect(flow.outcome).toEqual({ kind: 'timed-out' });
+    expect(flow.outcome).toEqual({ kind: 'timed-out', playerDeliveries: 0 });
     expect(flow.tick).toBe(0);
     expect(flow.prevMoveY).toBe(0);
     expect(flow.failedSelection).toBe('retry');
   });
 
   it('up and down toggle between retry and back (wrapping)', () => {
-    let flow = failedFlow({ kind: 'timed-out' });
+    let flow = failedFlow({ kind: 'timed-out', playerDeliveries: 0 });
     flow = tapDown(flow);
     expect(flow.failedSelection).toBe('back');
     flow = tapDown(flow);
@@ -674,7 +697,7 @@ describe('stageFailed', () => {
   });
 
   it('confirm on retry re-enters the same stage with the same hero and path', () => {
-    const flow = failedFlow({ kind: 'timed-out' });
+    const flow = failedFlow({ kind: 'timed-out', playerDeliveries: 0 });
     const result = advance(flow, frame({ attackPressed: true, attack: true }));
     expect(result.start).toEqual({
       characterId: 'bravo',
@@ -686,7 +709,7 @@ describe('stageFailed', () => {
   });
 
   it('confirm on back returns to level select without starting', () => {
-    let flow = failedFlow({ kind: 'timed-out' });
+    let flow = failedFlow({ kind: 'timed-out', playerDeliveries: 0 });
     flow = tapDown(flow); // highlight Back
     const result = advance(flow, frame({ attackPressed: true, attack: true }));
     expect(result.flow.screen).toBe('levelSelect');
@@ -695,7 +718,7 @@ describe('stageFailed', () => {
   });
 
   it('the back button always returns to level select, even with retry highlighted', () => {
-    const flow = failedFlow({ kind: 'timed-out' });
+    const flow = failedFlow({ kind: 'timed-out', playerDeliveries: 0 });
     const result = advance(flow, frame({ specialPressed: true, special: true }));
     expect(result.flow.screen).toBe('levelSelect');
     expect(result.start).toBeUndefined();

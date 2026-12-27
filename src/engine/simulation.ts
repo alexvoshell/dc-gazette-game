@@ -275,7 +275,12 @@ export function createGameState(
     delivery: {
       timerSeconds: level.delivery.timerSeconds,
       finishX: level.delivery.finishX,
-      targets: [],
+      targets: level.delivery.targets.map((target) => ({
+        id: target.id,
+        x: target.x,
+        side: target.side,
+        owner: 'open' as const,
+      })),
       papers: [],
       traffic: [],
       rivals: [],

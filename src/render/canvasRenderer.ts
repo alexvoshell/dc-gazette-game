@@ -17,11 +17,13 @@ import type {
   BrawlerGameState,
   Box2D5,
   DeliveryGameState,
+  DeliveryTarget,
   Enemy,
   GameState,
   HealthCrate,
   Player,
 } from '../engine/types';
+import { laneBandForSide } from '../engine/delivery';
 import { HEALTH_CRATE_HITS, HEALTH_CRATE_REVEAL_SECONDS } from '../engine/healthCrates';
 import { sampleBackgroundWalker } from '../engine/backgroundWalkers';
 import { getAnimationMap } from './animationMaps';
@@ -539,18 +541,154 @@ function drawHud(
   }
 }
 
+/** Placeholder-art colors for the paper route stage (Canvas primitives only). */
+const DELIVERY_FAR_COLOR = '#e8a33d';
+const DELIVERY_NEAR_COLOR = '#5aa9e6';
+const DELIVERY_FAR_STRIPE = 'rgba(232, 163, 61, 0.18)';
+const DELIVERY_NEAR_STRIPE = 'rgba(90, 169, 230, 0.18)';
+const DELIVERY_FAR_STRIPE_DONE = 'rgba(232, 163, 61, 0.07)';
+const DELIVERY_NEAR_STRIPE_DONE = 'rgba(90, 169, 230, 0.07)';
+const DELIVERY_DONE_COLOR = '#35d07f';
+const DELIVERY_PAPER_COLOR = '#ffffff';
+
 /**
- * Placeholder delivery-stage rendering (the full delivery art and HUD
- * land in Task 2): the rider on a simple e-bike silhouette — two dark
- * wheels, a frame, and a bright delivery bag — drawn read-only from
- * state. The whole rig hops with the player's z height.
+ * One mailbox target: a small building block anchored to its lane, with a
+ * DISTINCT silhouette per side (far = amber gabled house "F" on the far
+ * sidewalk, near = blue flat-roof house with an awning "N" on the near
+ * sidewalk). Open targets are dim with a white outline; delivered targets
+ * turn solid, light their windows, and grow a bright marker.
+ */
+function drawDeliveryTarget(
+  ctx: CanvasRenderingContext2D,
+  target: DeliveryTarget,
+  playfield: DeliveryGameState['playfield'],
+  cameraX: number,
+): void {
+  const delivered = target.owner !== 'open';
+  const screenX = Math.round(target.x - cameraX);
+  const far = target.side === 'far';
+  const color = far ? DELIVERY_FAR_COLOR : DELIVERY_NEAR_COLOR;
+  const baseY = far ? Math.round(playfield.minY) : Math.round(playfield.maxY);
+
+  // House body (16 wide, 24 tall) sitting on its sidewalk line.
+  const bodyTop = baseY - 24;
+  ctx.fillStyle = delivered ? color : 'rgba(20, 22, 30, 0.72)';
+  ctx.fillRect(screenX - 8, bodyTop, 16, 24);
+
+  // Distinct roof: far gets a triangle gable, near gets a flat cap + awning.
+  if (far) {
+    ctx.beginPath();
+    ctx.moveTo(screenX - 10, bodyTop);
+    ctx.lineTo(screenX, bodyTop - 9);
+    ctx.lineTo(screenX + 10, bodyTop);
+    ctx.closePath();
+    ctx.fillStyle = delivered ? color : 'rgba(20, 22, 30, 0.72)';
+    ctx.fill();
+  } else {
+    ctx.fillStyle = delivered ? color : 'rgba(20, 22, 30, 0.72)';
+    ctx.fillRect(screenX - 10, bodyTop - 4, 20, 4);
+    if (delivered) {
+      ctx.fillStyle = '#d97b4a';
+      ctx.fillRect(screenX - 10, bodyTop + 2, 20, 3);
+    }
+  }
+
+  if (delivered) {
+    // Lit windows + door.
+    ctx.fillStyle = '#ffd97a';
+    ctx.fillRect(screenX - 5, bodyTop + 4, 4, 5);
+    ctx.fillRect(screenX + 1, bodyTop + 4, 4, 5);
+    ctx.fillStyle = '#3f5d7a';
+    ctx.fillRect(screenX - 3, baseY - 9, 6, 9);
+    // Bright "delivered" marker floating above the roof.
+    ctx.fillStyle = DELIVERY_DONE_COLOR;
+    ctx.beginPath();
+    ctx.arc(screenX, bodyTop - (far ? 14 : 10), 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#08130c';
+    ctx.fillRect(screenX - 3, bodyTop - (far ? 15 : 11), 6, 2);
+    ctx.fillRect(screenX + 0.5, bodyTop - (far ? 15 : 11), 2, 4);
+  } else {
+    // Open target: white outline + side letter so the side is readable.
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(screenX - 8.5, bodyTop - 0.5, 17, 25);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(far ? 'F' : 'N', screenX, bodyTop + 10);
+    ctx.textAlign = 'left';
+  }
+}
+
+/**
+ * Road stripe marking where a rider must be to deliver to `target`: the
+ * target's lane band across its horizontal delivery window, in the side's
+ * color. Delivered targets dim their stripe (the lane no longer matters).
+ */
+function drawDeliveryWindowStripe(
+  ctx: CanvasRenderingContext2D,
+  target: DeliveryTarget,
+  playfield: DeliveryGameState['playfield'],
+  cameraX: number,
+  windowX: number,
+): void {
+  const band = laneBandForSide(playfield, target.side);
+  const left = Math.round(target.x - windowX - cameraX);
+  const width = Math.round(windowX * 2);
+  const done = target.owner !== 'open';
+  ctx.fillStyle =
+    target.side === 'far'
+      ? done
+        ? DELIVERY_FAR_STRIPE_DONE
+        : DELIVERY_FAR_STRIPE
+      : done
+        ? DELIVERY_NEAR_STRIPE_DONE
+        : DELIVERY_NEAR_STRIPE;
+  ctx.fillRect(left, Math.round(band.min), width, Math.round(band.max - band.min));
+}
+
+/** Draw one paper in flight (white square, slight gray edge). */
+function drawDeliveryPaper(
+  ctx: CanvasRenderingContext2D,
+  paper: DeliveryGameState['delivery']['papers'][number],
+  cameraX: number,
+): void {
+  const screenX = Math.round(paper.x - cameraX);
+  const screenY = Math.round(paper.y - paper.z);
+  ctx.fillStyle = DELIVERY_PAPER_COLOR;
+  ctx.fillRect(screenX - 2, screenY - 5, 5, 4);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillRect(screenX - 2, screenY - 2, 5, 1);
+}
+
+/**
+ * Delivery-stage rendering (placeholder Canvas-primitive art): delivery
+ * window stripes and mailbox buildings on both sidewalks, the rider on an
+ * e-bike (two dark wheels, a frame, a bright delivery bag), and papers in
+ * flight. Draw order keeps the far sidewalk behind the rider and the near
+ * sidewalk in front, so sides read without consulting code. Read-only.
  */
 function drawDeliveryStage(
   ctx: CanvasRenderingContext2D,
   state: DeliveryGameState,
   playerDef: CharacterDef | null,
   assets: AssetStore | undefined,
+  windowX: number,
 ): void {
+  const { targets, papers } = state.delivery;
+  const playfield = state.playfield;
+
+  // Far side first (behind the rider): window stripes, then buildings.
+  for (const target of targets) {
+    if (target.side === 'far')
+      drawDeliveryWindowStripe(ctx, target, playfield, state.cameraX, windowX);
+  }
+  for (const target of targets) {
+    if (target.side === 'far') drawDeliveryTarget(ctx, target, playfield, state.cameraX);
+  }
+
+  // The rider on the e-bike: wheels, frame, bag — the rig hops with z.
   const player = state.player;
   const screenX = Math.round(player.x - state.cameraX);
   const footY = Math.round(player.y - player.z);
@@ -578,12 +716,28 @@ function drawDeliveryStage(
   ctx.fillRect(screenX - 18, footY - 20, 8, 8);
 
   drawPlayer(ctx, player, state.cameraX, playerDef, assets);
+
+  // Papers are airborne, so they render in front of the rider.
+  for (const paper of papers) {
+    drawDeliveryPaper(ctx, paper, state.cameraX);
+  }
+
+  // Near side last (in front of the rider): window stripes, then buildings.
+  for (const target of targets) {
+    if (target.side === 'near') {
+      drawDeliveryWindowStripe(ctx, target, playfield, state.cameraX, windowX);
+    }
+  }
+  for (const target of targets) {
+    if (target.side === 'near') drawDeliveryTarget(ctx, target, playfield, state.cameraX);
+  }
 }
 
 /**
- * Minimal delivery HUD (Task 2 replaces it with the full paperboy HUD):
- * stage name plus delivered count, and the countdown when the stage has
- * a timer. Pausing shares the brawler overlay.
+ * Delivery HUD: stage name, deliveries "n / total", the countdown (red in
+ * the final five seconds), a control hint, and the terminal result text
+ * (ROUTE COMPLETE / TIME UP) once the stage ends. Pausing shares the
+ * brawler overlay.
  */
 function drawDeliveryHud(
   ctx: CanvasRenderingContext2D,
@@ -591,17 +745,17 @@ function drawDeliveryHud(
   levelDef: LevelDef | null,
 ): void {
   const delivery = state.delivery;
+  const total = delivery.targets.length;
 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-  ctx.fillRect(8, 8, 156, 18);
+  ctx.fillRect(8, 8, 156, 22);
   ctx.fillStyle = '#f2c12e';
   ctx.font = 'bold 8px monospace';
   const stageLabel = levelDef ? levelDef.displayName : 'DELIVERY STAGE';
-  ctx.fillText(
-    `${stageLabel.toUpperCase()}  DELIVERED ${delivery.playerDeliveries}/${delivery.targets.length}`,
-    12,
-    20,
-  );
+  ctx.fillText(stageLabel.toUpperCase(), 12, 16);
+  ctx.fillStyle = delivery.playerDeliveries > 0 ? DELIVERY_DONE_COLOR : '#ffffff';
+  ctx.font = 'bold 7px monospace';
+  ctx.fillText(`DELIVERIES ${delivery.playerDeliveries} / ${total}`, 12, 26);
 
   if (delivery.timerSeconds !== undefined) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -609,6 +763,30 @@ function drawDeliveryHud(
     ctx.fillStyle = delivery.timerSeconds <= 5 ? '#ff4d4d' : '#ffffff';
     ctx.font = 'bold 8px monospace';
     ctx.fillText(`TIME ${delivery.timerSeconds.toFixed(1)}s`, VIRTUAL_WIDTH - 90, 20);
+  }
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.font = '6px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Z: THROW   UP/DOWN: LANE   SPACE: HOP', VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT - 6);
+  ctx.textAlign = 'left';
+
+  const outcome = delivery.outcome;
+  if (outcome) {
+    ctx.textAlign = 'center';
+    if (outcome.kind === 'completed') {
+      ctx.fillStyle = DELIVERY_DONE_COLOR;
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('ROUTE COMPLETE!', VIRTUAL_WIDTH / 2, 52);
+    } else if (outcome.kind === 'timed-out') {
+      ctx.fillStyle = '#ff4d4d';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('TIME UP!', VIRTUAL_WIDTH / 2, 52);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(`DELIVERIES ${outcome.playerDeliveries} / ${total}`, VIRTUAL_WIDTH / 2, 64);
+    }
+    ctx.textAlign = 'left';
   }
 
   if (state.paused) {
@@ -681,7 +859,8 @@ export function renderGame(
       }
     }
   } else {
-    drawDeliveryStage(ctx, state, playerDef, assets);
+    const deliveryConfig = levelDef?.mode === 'delivery' ? levelDef.delivery : undefined;
+    drawDeliveryStage(ctx, state, playerDef, assets, deliveryConfig?.deliveryWindowX ?? 30);
   }
 
   ctx.restore();

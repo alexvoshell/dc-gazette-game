@@ -1,0 +1,12 @@
+# Stage 6: Paper Route — timed delivery stage (paperboy demo path).
+# Six mailboxes alternate far/near sides between x=160 and x=820.
+timerSeconds: 28
+deliveryWindowX: 30
+throwCooldown: 0.25
+targets:
+  - { id: target-1, x: 160, side: far }
+  - { id: target-2, x: 292, side: near }
+  - { id: target-3, x: 424, side: far }
+  - { id: target-4, x: 556, side: near }
+  - { id: target-5, x: 688, side: far }
+  - { id: target-6, x: 820, side: near }

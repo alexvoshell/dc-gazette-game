@@ -252,10 +252,22 @@ function stageFailedTitle(outcome: StageOutcome | undefined): string {
   return 'RIVAL WINS!';
 }
 
-/** Optional sub-line under the failed title (race delivery counts). */
-function stageFailedDetail(outcome: StageOutcome | undefined): string | null {
-  if (!outcome || outcome.kind !== 'race') return null;
-  return `DELIVERIES ${outcome.playerDeliveries} - ${outcome.rivalDeliveries}`;
+/** Optional sub-line under the failed title (race counts / timeout deliveries). */
+function stageFailedDetail(
+  outcome: StageOutcome | undefined,
+  level: LevelDef | null,
+): string | null {
+  if (!outcome) return null;
+  if (outcome.kind === 'race') {
+    return `DELIVERIES ${outcome.playerDeliveries} - ${outcome.rivalDeliveries}`;
+  }
+  if (outcome.kind === 'timed-out') {
+    const total = level?.mode === 'delivery' ? level.delivery.targets.length : 0;
+    return total > 0
+      ? `DELIVERIES ${outcome.playerDeliveries} / ${total}`
+      : `DELIVERIES ${outcome.playerDeliveries}`;
+  }
+  return null;
 }
 
 /**
@@ -282,7 +294,7 @@ export function renderStageFailed(
   drawDimOverlay(ctx, 0.6);
   drawTitle(ctx, stageFailedTitle(flow.outcome), 64);
 
-  const detail = stageFailedDetail(flow.outcome);
+  const detail = stageFailedDetail(flow.outcome, level);
   if (detail) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
     ctx.font = 'bold 7px monospace';

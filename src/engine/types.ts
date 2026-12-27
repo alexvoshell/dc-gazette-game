@@ -84,7 +84,11 @@ export interface InputFrame extends RawInput {
 export type StageOutcome =
   | { kind: 'completed' }
   | { kind: 'defeated' }
-  | { kind: 'timed-out' }
+  | {
+      kind: 'timed-out';
+      /** Player deliveries made before the timer ran out (result-screen text). */
+      playerDeliveries: number;
+    }
   | {
       kind: 'race';
       result: 'win' | 'tie' | 'rival-wins';
@@ -140,11 +144,15 @@ export interface DeliveryTarget {
 export interface PaperProjectile {
   id: string;
   owner: 'player' | 'rival';
+  /** Target building id, or `MISS_TARGET_ID` for a visible miss (no building). */
   targetId: string;
   x: number;
   y: number;
+  /** Height above ground (z-axis hop of the toss). */
   z: number;
   vx: number;
+  /** Vertical velocity for the z-axis toss arc. */
+  vz: number;
 }
 
 export interface TrafficActor extends TrafficActorConfig {

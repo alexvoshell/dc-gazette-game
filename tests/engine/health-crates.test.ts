@@ -26,6 +26,7 @@ describe('health crates', () => {
   it('spawns each stage’s scheduled crates after their configured waves', () => {
     const input = new InputTracker().update(createEmptyRawInput());
     for (const level of listLevels(GAME_CONTENT)) {
+      if (level.mode !== 'brawler') continue; // delivery stages have no crates/waves
       const levelId = level.id;
       const state = createGameState(GAME_CONTENT, { levelId });
       asBrawlerState(state);

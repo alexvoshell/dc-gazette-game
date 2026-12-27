@@ -58,10 +58,11 @@ describe('content registry integrity', () => {
     expect(GAME_CONTENT.defaultLevelId).toBe(defaultPath.levelIds[0]);
   });
 
-  it('configures the two initial paths per the design', () => {
+  it('configures the initial paths per the design', () => {
     expect(listPaths(GAME_CONTENT).map((path) => path.id)).toEqual([
       'demo',
       'night-market-campaign',
+      'paperboy',
     ]);
 
     expect(stagesForPath(GAME_CONTENT, 'demo').map((stage) => stage.id)).toEqual([
@@ -72,6 +73,9 @@ describe('content registry integrity', () => {
       'stage-03-maduro-compound',
       'stage-04-maduro-chambers',
       'stage-05-maduro-bathroom',
+    ]);
+    expect(stagesForPath(GAME_CONTENT, 'paperboy').map((stage) => stage.id)).toEqual([
+      'stage-06-paper-route',
     ]);
     expect(GAME_CONTENT.defaultPathId).toBe('night-market-campaign');
   });
@@ -114,7 +118,6 @@ describe('content registry integrity', () => {
 
   it('validates level bounds, enemy pools, waves, and crate schedules', () => {
     for (const level of listLevels(GAME_CONTENT)) {
-      asBrawlerLevel(level);
       expect(level.stageWidth).toBeGreaterThan(0);
       expect(level.playfield.minX).toBeLessThan(level.playfield.maxX);
       expect(level.playfield.minY).toBeLessThan(level.playfield.maxY);
@@ -123,6 +126,26 @@ describe('content registry integrity', () => {
       expect(level.playerStart.y).toBeGreaterThanOrEqual(level.playfield.minY);
       expect(level.playerStart.y).toBeLessThanOrEqual(level.playfield.maxY);
 
+      if (level.mode === 'delivery') {
+        const { delivery } = level;
+        expect(delivery.deliveryWindowX).toBeGreaterThan(0);
+        expect(delivery.throwCooldown).toBeGreaterThan(0);
+        if (delivery.timerSeconds !== undefined) {
+          expect(delivery.timerSeconds).toBeGreaterThan(0);
+        }
+        expect(delivery.targets.length).toBeGreaterThan(0);
+        expect(new Set(delivery.targets.map((target) => target.id)).size).toBe(
+          delivery.targets.length,
+        );
+        for (const target of delivery.targets) {
+          expect(['far', 'near']).toContain(target.side);
+          expect(target.x).toBeGreaterThanOrEqual(level.playfield.minX);
+          expect(target.x).toBeLessThanOrEqual(level.playfield.maxX);
+        }
+        continue;
+      }
+
+      asBrawlerLevel(level);
       expect(level.enemyPool.length).toBeGreaterThan(0);
       for (const enemyId of level.enemyPool) {
         expect(getEnemyDef(GAME_CONTENT, enemyId)).toBeDefined();
@@ -238,11 +261,52 @@ describe('content registry integrity', () => {
     }
   });
 
+  it('configures the Paper Route stage per the paperboy design brief', () => {
+    const paperRoute = getLevelDef(GAME_CONTENT, 'stage-06-paper-route')!;
+    expect(paperRoute.mode).toBe('delivery');
+    if (paperRoute.mode !== 'delivery') throw new Error('Expected a delivery level.');
+    expect(paperRoute.displayName).toBe('Stage 6: Paper Route');
+    expect(paperRoute.availableCharacterIds).toEqual(['street-hero']);
+    expect(paperRoute.layers).toEqual({});
+    expect(paperRoute.musicUrl).toBeUndefined();
+
+    // Timed stage tuning from the brief: 28s clock, 30-unit window, 0.25s
+    // throw cooldown, no traffic, no rival.
+    expect(paperRoute.delivery.timerSeconds).toBe(28);
+    expect(paperRoute.delivery.deliveryWindowX).toBe(30);
+    expect(paperRoute.delivery.throwCooldown).toBe(0.25);
+    expect(paperRoute.delivery.finishX).toBeUndefined();
+    expect(paperRoute.delivery.traffic).toBeUndefined();
+    expect(paperRoute.delivery.rival).toBeUndefined();
+
+    // Six mailboxes between x=160 and x=820, alternating far/near.
+    expect(paperRoute.delivery.targets.map((target) => target.id)).toEqual([
+      'target-1',
+      'target-2',
+      'target-3',
+      'target-4',
+      'target-5',
+      'target-6',
+    ]);
+    expect(paperRoute.delivery.targets.map((target) => target.x)).toEqual([
+      160, 292, 424, 556, 688, 820,
+    ]);
+    expect(paperRoute.delivery.targets.map((target) => target.side)).toEqual([
+      'far',
+      'near',
+      'far',
+      'near',
+      'far',
+      'near',
+    ]);
+  });
+
   it('offers the configured hero rosters and spawns every enemy type in each pool', () => {
     const heroIds = new Set(listCharacters(GAME_CONTENT).map((hero) => hero.id));
     const input = new InputTracker().update(createEmptyRawInput());
 
     for (const level of listLevels(GAME_CONTENT)) {
+      if (level.mode !== 'brawler') continue; // delivery stages are validated above
       asBrawlerLevel(level);
       expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
       expect(level.musicStartSeconds).toBe(5);
