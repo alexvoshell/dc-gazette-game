@@ -1,0 +1,33 @@
+# Stage 8: Paper Race — delivery race against one rival (paperboy demo path,
+# final stage). No timer and no traffic: the race ends when the player
+# crosses the checkered finish line at x=920 (same line as Stage 7 — the
+# player reaches it in under 10s at full speed). The stage result compares
+# the two riders' delivery counts: WIN / TIE / RIVAL WINS.
+#
+# Eight mailboxes (Stage 1's six plus two more) are spread across the route
+# at a steady 94u spacing (x=160..818), alternating far/near sides so both
+# riders must switch lanes to deliver.
+deliveryWindowX: 30
+throwCooldown: 0.25
+finishX: 920
+targets:
+  - { id: target-1, x: 160, side: far }
+  - { id: target-2, x: 254, side: near }
+  - { id: target-3, x: 348, side: far }
+  - { id: target-4, x: 442, side: near }
+  - { id: target-5, x: 536, side: far }
+  - { id: target-6, x: 630, side: near }
+  - { id: target-7, x: 724, side: far }
+  - { id: target-8, x: 818, side: near }
+# Rival tuning (stage data: difficulty tunes here, not in the simulation):
+# - startOffsetX: -36 — the rival spawns 36 units BEHIND the player (the
+#   player starts at x=68, so the rival starts at x=32).
+# - speed: 96 — the same base travel speed as the player's rider
+#   (street-hero walkSpeedX = PLAYER_CONFIG.walkSpeedX = 96 u/s), so the
+#   36u gap is constant: the race is won by deliveries, not pace.
+# - reactionDelay: 0.35 — seconds between the rival's target decisions, so
+#   it does not react instantly when a building is claimed.
+rival:
+  startOffsetX: -36
+  speed: 96
+  reactionDelay: 0.35

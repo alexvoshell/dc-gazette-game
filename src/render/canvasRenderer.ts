@@ -22,6 +22,7 @@ import type {
   GameState,
   HealthCrate,
   Player,
+  RivalRider,
   TrafficActor,
 } from '../engine/types';
 import {
@@ -555,6 +556,13 @@ const DELIVERY_FAR_STRIPE_DONE = 'rgba(232, 163, 61, 0.07)';
 const DELIVERY_NEAR_STRIPE_DONE = 'rgba(90, 169, 230, 0.07)';
 const DELIVERY_DONE_COLOR = '#35d07f';
 const DELIVERY_PAPER_COLOR = '#ffffff';
+/** Rival e-bike frame: dark red, distinct from the player's grey frame. */
+const RIVAL_FRAME_COLOR = '#6e2727';
+/** Rival delivery bag: bright red, distinct from the player's yellow bag. */
+const RIVAL_BAG_COLOR = '#e84848';
+/** Contested target marker: neutral grey, owned by neither rider. */
+const CONTESTED_MARKER_COLOR = '#8d939c';
+
 /** Vehicles riding with the rider (+1 direction) get the amber tone. */
 const TRAFFIC_WITH_RIDER_COLOR = '#e8c14d';
 /** Vehicles riding against the rider (-1 direction) get the red warning tone. */
@@ -567,7 +575,9 @@ const DELIVERY_COLLISION_FLASH = 'rgba(255, 77, 77, 0.45)';
  * DISTINCT silhouette per side (far = amber gabled house "F" on the far
  * sidewalk, near = blue flat-roof house with an awning "N" on the near
  * sidewalk). Open targets are dim with a white outline; delivered targets
- * turn solid, light their windows, and grow a bright marker.
+ * turn solid, light their windows, and grow a bright marker colored by
+ * who owns the delivery (green = player, red = rival, grey = contested),
+ * so a tester sees at a glance who owns each building.
  */
 function drawDeliveryTarget(
   ctx: CanvasRenderingContext2D,
@@ -611,8 +621,13 @@ function drawDeliveryTarget(
     ctx.fillRect(screenX + 1, bodyTop + 4, 4, 5);
     ctx.fillStyle = '#3f5d7a';
     ctx.fillRect(screenX - 3, baseY - 9, 6, 9);
-    // Bright "delivered" marker floating above the roof.
-    ctx.fillStyle = DELIVERY_DONE_COLOR;
+    // Bright marker floating above the roof, colored by owner.
+    ctx.fillStyle =
+      target.owner === 'rival'
+        ? RIVAL_BAG_COLOR
+        : target.owner === 'contested'
+          ? CONTESTED_MARKER_COLOR
+          : DELIVERY_DONE_COLOR;
     ctx.beginPath();
     ctx.arc(screenX, bodyTop - (far ? 14 : 10), 4, 0, Math.PI * 2);
     ctx.fill();
@@ -720,6 +735,39 @@ function drawDeliveryTraffic(
  * Checkered finish line across the road at `finishX`: two columns of
  * alternating light/dark cells plus a FINISH label. Read-only.
  */
+/**
+ * Rival rider on an e-bike (race stages): same placeholder rig as the
+ * player — two dark wheels, a frame, a bag, hopping with z — but with a
+ * dark-red frame and a bright-red bag so a first-time tester can tell the
+ * two riders apart at a glance. Read-only: reads the rival's x/y/z only.
+ */
+function drawRivalBike(ctx: CanvasRenderingContext2D, rival: RivalRider, cameraX: number): void {
+  const screenX = Math.round(rival.x - cameraX);
+  const footY = Math.round(rival.y - rival.z);
+
+  drawShadow(ctx, screenX, rival.y, rival.z);
+
+  ctx.fillStyle = '#1b1d22';
+  ctx.beginPath();
+  ctx.ellipse(screenX - 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(screenX + 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = RIVAL_FRAME_COLOR;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(screenX - 12, footY - 4);
+  ctx.lineTo(screenX - 2, footY - 13);
+  ctx.lineTo(screenX + 8, footY - 13);
+  ctx.lineTo(screenX + 12, footY - 4);
+  ctx.stroke();
+
+  ctx.fillStyle = RIVAL_BAG_COLOR;
+  ctx.fillRect(screenX - 18, footY - 20, 8, 8);
+}
+
 function drawFinishLine(
   ctx: CanvasRenderingContext2D,
   finishX: number,
@@ -749,10 +797,12 @@ function drawFinishLine(
  * traffic vehicles in their lanes, the checkered finish line, the rider
  * on an e-bike (two dark wheels, a frame, a bright delivery bag, with a
  * red blink while the traffic slowdown is active), and papers in flight.
- * Draw order keeps the far sidewalk behind the rider and the near
- * sidewalk in front; vehicles are Y-sorted against the rider, and the
- * near-lane vehicles draw after the near buildings so a colliding car
- * stays readable instead of being hidden behind a storefront. Read-only.
+ * On race stages the rival rider draws as a red-framed e-bike, Y-sorted
+ * against the player. Draw order keeps the far sidewalk behind the rider
+ * and the near sidewalk in front; vehicles (and the rival) are Y-sorted
+ * against the rider, and the near-lane vehicles draw after the near
+ * buildings so a colliding car stays readable instead of being hidden
+ * behind a storefront. Read-only.
  */
 function drawDeliveryStage(
   ctx: CanvasRenderingContext2D,
@@ -791,6 +841,11 @@ function drawDeliveryStage(
     if (actor.lane === 'mid' && actor.y <= player.y) drawVehicle(actor);
   }
 
+  // Race stages: the rival is Y-sorted against the player like vehicles —
+  // behind the player when it is in a farther lane (or level depth).
+  const rival = state.delivery.rivals[0];
+  if (rival && rival.y <= player.y) drawRivalBike(ctx, rival, state.cameraX);
+
   // The rider on the e-bike: wheels, frame, bag — the rig hops with z.
   const screenX = Math.round(player.x - state.cameraX);
   const footY = Math.round(player.y - player.z);
@@ -828,6 +883,10 @@ function drawDeliveryStage(
     ctx.fill();
   }
 
+  // The rival in a nearer lane draws in front of the player (and in front
+  // of the slowdown flash), but behind the airborne papers.
+  if (rival && rival.y > player.y) drawRivalBike(ctx, rival, state.cameraX);
+
   // Papers are airborne, so they render in front of the rider.
   for (const paper of papers) {
     drawDeliveryPaper(ctx, paper, state.cameraX);
@@ -852,10 +911,11 @@ function drawDeliveryStage(
 }
 
 /**
- * Delivery HUD: stage name, deliveries "n / total", the countdown (red in
- * the final five seconds), a control hint, and the terminal result text
- * (ROUTE COMPLETE / TIME UP) once the stage ends. Pausing shares the
- * brawler overlay.
+ * Delivery HUD: stage name, the delivery line — "DELIVERIES n / total" on
+ * route stages, "YOU n / RIVAL m" on race stages — the countdown (red in
+ * the final five seconds; race stages have no timer), a control hint, and
+ * the terminal result text (ROUTE COMPLETE / TIME UP / YOU WIN! / TIE! /
+ * RIVAL WINS!) once the stage ends. Pausing shares the brawler overlay.
  */
 function drawDeliveryHud(
   ctx: CanvasRenderingContext2D,
@@ -873,7 +933,13 @@ function drawDeliveryHud(
   ctx.fillText(stageLabel.toUpperCase(), 12, 16);
   ctx.fillStyle = delivery.playerDeliveries > 0 ? DELIVERY_DONE_COLOR : '#ffffff';
   ctx.font = 'bold 7px monospace';
-  ctx.fillText(`DELIVERIES ${delivery.playerDeliveries} / ${total}`, 12, 26);
+  if (delivery.rivals.length > 0) {
+    // Race stages score the two riders against each other, not against the
+    // building count.
+    ctx.fillText(`YOU ${delivery.playerDeliveries} / RIVAL ${delivery.rivalDeliveries}`, 12, 26);
+  } else {
+    ctx.fillText(`DELIVERIES ${delivery.playerDeliveries} / ${total}`, 12, 26);
+  }
 
   if (delivery.timerSeconds !== undefined) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -913,6 +979,28 @@ function drawDeliveryHud(
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 7px monospace';
       ctx.fillText(`DELIVERIES ${outcome.playerDeliveries} / ${total}`, VIRTUAL_WIDTH / 2, 64);
+    } else if (outcome.kind === 'race') {
+      // Race result (mirrors the stage-won screen titles): the full result
+      // screen follows on the next frame, so this is a one-tick summary.
+      ctx.fillStyle =
+        outcome.result === 'win'
+          ? DELIVERY_DONE_COLOR
+          : outcome.result === 'rival-wins'
+            ? '#ff4d4d'
+            : '#ffffff';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(
+        outcome.result === 'win' ? 'YOU WIN!' : outcome.result === 'tie' ? 'TIE!' : 'RIVAL WINS!',
+        VIRTUAL_WIDTH / 2,
+        52,
+      );
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(
+        `DELIVERIES YOU ${outcome.playerDeliveries} / RIVAL ${outcome.rivalDeliveries}`,
+        VIRTUAL_WIDTH / 2,
+        64,
+      );
     }
     ctx.textAlign = 'left';
   }

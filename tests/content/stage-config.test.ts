@@ -299,6 +299,10 @@ describe('parseStageDeliveryConfig validation errors', () => {
   it('validates the rival block when present', () => {
     expectError(`${BASE_YAML}rival: 42`, 'Stage "stage-test" must define "rival" as a mapping.');
     expectError(
+      `${BASE_YAML}rival: { speed: 96, reactionDelay: 0.35 }`,
+      'Stage "stage-test" must define "rival.startOffsetX" as a finite number.',
+    );
+    expectError(
       `${BASE_YAML}rival: { startOffsetX: 36, speed: 0, reactionDelay: 0.35 }`,
       'Stage "stage-test" must define "rival.speed" as a positive number.',
     );

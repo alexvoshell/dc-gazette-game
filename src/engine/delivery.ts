@@ -65,6 +65,15 @@ export const HOP_CLEARANCE_Z = 12;
 export const TRAFFIC_HIT_RANGE_X = (PLAYER_CONFIG.bodyWidth + TRAFFIC_VEHICLE_LENGTH_X) / 2;
 
 /**
+ * Maximum lateral (y-axis) speed at which the rival rider steers between
+ * road lanes, in world units per second. Set to the player's own lane-change
+ * speed (`PLAYER_CONFIG.walkSpeedY`), so the rival never moves across lanes
+ * faster than the player can: lane changes are a bounded glide, never a
+ * teleport or snap (see `updateRival`).
+ */
+export const RIVAL_MAX_LATERAL_SPEED = PLAYER_CONFIG.walkSpeedY;
+
+/**
  * `targetId` value for a throw with no eligible building: the paper is
  * still spawned so the miss is visible (it flies off or expires), but no
  * delivery is ever recorded for it.
@@ -218,6 +227,35 @@ export function selectDeliveryTarget(
   return best;
 }
 
+/**
+ * The rival's building choice: the nearest `open` building by horizontal
+ * distance from `x`, using the SAME tie-break as `selectDeliveryTarget`
+ * (exact distance ties go to the smaller x). Unlike the player's throw-time
+ * selection there is no delivery-window or lane gate on the rival's *pick* —
+ * it commits to a building from anywhere on the route and steers to that
+ * lane; the window/lane rule still gates its *throw* (the shared
+ * `selectDeliveryTarget` eligibility, see `updateRival`).
+ */
+export function selectNearestOpenTarget(
+  targets: readonly DeliveryTarget[],
+  x: number,
+): DeliveryTarget | null {
+  let best: DeliveryTarget | null = null;
+  let bestDistance = Infinity;
+  for (const target of targets) {
+    if (target.owner !== 'open') continue;
+    const distance = Math.abs(x - target.x);
+    if (
+      distance < bestDistance ||
+      (best !== null && distance === bestDistance && target.x < best.x)
+    ) {
+      best = target;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** Stage delivery rules from the content registry (headless-safe). */
 function deliveryRules(state: DeliveryGameState, content: GameContent | undefined) {
   const level = content ? getLevelDef(content, state.levelId) : undefined;
@@ -269,17 +307,30 @@ function attemptThrow(
 
 /**
  * Advances every paper by one tick: horizontal flight at a constant speed
- * plus the z-axis toss arc. A paper records its delivery exactly when it
- * reaches its building (owner flips `open` -> `player`, the delivery
- * count increments once); a paper whose target was already claimed
- * vanishes without a second delivery. Miss papers expire once they leave
- * the stage or their toss arc settles.
+ * plus the z-axis toss arc. Arrival settlement happens only AFTER every
+ * paper has moved, and arrivals are grouped per target BEFORE any claim is
+ * applied, so two papers from different owners reaching the same building
+ * on the same tick can never double-claim it:
+ *
+ * - One paper arriving at an `open` building claims it (owner flips
+ *   `open` -> that rider; the rider's delivery count increments once).
+ * - Papers from BOTH owners arriving at one `open` building in the same
+ *   tick mark the building `contested` and award it to NEITHER rider —
+ *   both papers are consumed and neither delivery count increments. The
+ *   result is independent of update order (player first, rival after) and
+ *   of paper list order.
+ * - A paper arriving at a building that is already owned (by either rider
+ *   or `contested`) vanishes without a delivery, exactly as before.
+ *
+ * Miss papers expire once they leave the stage or their toss arc settles.
  */
 function updatePapers(state: DeliveryGameState, dt: number): void {
   const delivery = state.delivery;
   if (delivery.papers.length === 0) return;
 
   const surviving: PaperProjectile[] = [];
+  /** This tick's arrivals, grouped per target id (all papers move first). */
+  const arrivalsByTarget = new Map<string, PaperProjectile[]>();
   for (const paper of delivery.papers) {
     paper.x += paper.vx * dt;
     paper.z += paper.vz * dt;
@@ -297,11 +348,10 @@ function updatePapers(state: DeliveryGameState, dt: number): void {
     if (target) {
       const arrived = paper.vx > 0 ? paper.x >= target.x : paper.x <= target.x;
       if (arrived) {
-        if (target.owner === 'open' && paper.owner === 'player') {
-          target.owner = 'player';
-          delivery.playerDeliveries += 1;
-        }
-        continue; // absorbed into the building
+        const arrivals = arrivalsByTarget.get(target.id);
+        if (arrivals) arrivals.push(paper);
+        else arrivalsByTarget.set(target.id, [paper]);
+        continue; // settled below; consumed by the building
       }
       // Landed short of the building (window larger than the toss range):
       // the paper settles on the street, no delivery.
@@ -316,6 +366,26 @@ function updatePapers(state: DeliveryGameState, dt: number): void {
 
     surviving.push(paper);
   }
+
+  for (const [targetId, arrivals] of arrivalsByTarget) {
+    const target = delivery.targets.find((item) => item.id === targetId);
+    if (!target || target.owner !== 'open') continue; // absorbed, no delivery
+
+    const owners = new Set(arrivals.map((paper) => paper.owner));
+    if (owners.size > 1) {
+      // Same-tick contest: both riders' papers reached this building on
+      // this tick — contested, awarded to neither rider.
+      target.owner = 'contested';
+      continue;
+    }
+    target.owner = arrivals[0]!.owner;
+    if (target.owner === 'player') {
+      delivery.playerDeliveries += 1;
+    } else {
+      delivery.rivalDeliveries += 1;
+    }
+  }
+
   delivery.papers = surviving;
 }
 
@@ -374,6 +444,93 @@ export function updateTraffic(state: DeliveryGameState, dt: number): void {
   }
 }
 
+/**
+ * Deterministic rival-rider update (race stages; no RNG anywhere).
+ *
+ * - Travel: `x` advances at the rival's stage-configured speed, clamped to
+ *   the playfield like the player. The rival always faces down-route.
+ * - Targeting (reaction rhythm): every `reactionDelay` seconds (the rival's
+ *   own `reactionTimer`, seeded with the full delay at spawn so the first
+ *   decision is never instant) the rival (re-)picks the nearest unclaimed
+ *   building — `selectNearestOpenTarget`, the player's own tie-break. The
+ *   rival reacts only on its own cadence: if the player claims the rival's
+ *   committed building, the rival notices at its next reaction tick, not
+ *   the instant of the claim.
+ * - Lane steering: the rival's y moves toward its committed building's
+ *   outer-lane center at most `RIVAL_MAX_LATERAL_SPEED * dt` per tick, so
+ *   it glides between lanes and never teleports or snaps.
+ * - Throwing: the SAME eligibility rule as the player —
+ *   `selectDeliveryTarget` (horizontal delivery window + matching outer
+ *   lane, `open` buildings only) — gated by the rival's own throw cooldown.
+ *   The rival throws only at eligible buildings, so it never spawns miss
+ *   papers. Papers land/contest through the shared `updatePapers`.
+ *
+ * One delivery implementation: the rival reuses `selectDeliveryTarget`,
+ * the paper lifecycle, and the arrival/claim rules — there is no second
+ * independent delivery system.
+ */
+export function updateRival(
+  state: DeliveryGameState,
+  dt: number,
+  windowX: number,
+  throwCooldown: number,
+): void {
+  const delivery = state.delivery;
+  const rival = delivery.rivals[0];
+  if (!rival) return;
+  const playfield = state.playfield;
+
+  rival.animTime += dt;
+  rival.throwCooldown = Math.max(0, rival.throwCooldown - dt);
+
+  rival.x = clamp(rival.x + rival.speed * dt, playfield.minX, playfield.maxX);
+  rival.facing = 1;
+  rival.state = 'walk';
+
+  if (rival.reactionTimer > 0) {
+    rival.reactionTimer = Math.max(0, rival.reactionTimer - dt);
+  }
+  if (rival.reactionTimer <= 0) {
+    rival.targetId = selectNearestOpenTarget(delivery.targets, rival.x)?.id ?? null;
+    rival.reactionTimer = rival.reactionDelay;
+  }
+
+  const target = rival.targetId
+    ? delivery.targets.find((item) => item.id === rival.targetId)
+    : undefined;
+  if (target) {
+    const laneY = laneCenterForLane(playfield, target.side);
+    const dy = laneY - rival.y;
+    const maxStep = RIVAL_MAX_LATERAL_SPEED * dt;
+    rival.y += Math.abs(dy) <= maxStep ? dy : Math.sign(dy) * maxStep;
+    rival.y = clamp(rival.y, playfield.minY, playfield.maxY);
+  }
+
+  if (rival.throwCooldown <= 0) {
+    const throwTarget = selectDeliveryTarget(
+      delivery.targets,
+      playfield,
+      windowX,
+      rival.x,
+      rival.y,
+    );
+    if (throwTarget) {
+      const direction = throwTarget.x >= rival.x ? 1 : -1;
+      delivery.papers.push({
+        id: `paper-${state.tick}-${delivery.papers.length}`,
+        owner: 'rival',
+        targetId: throwTarget.id,
+        x: rival.x,
+        y: rival.y,
+        z: 0,
+        vx: direction * PAPER_SPEED,
+        vz: PAPER_VZ,
+      });
+      rival.throwCooldown = throwCooldown;
+    }
+  }
+}
+
 /** Completes the route exactly once when every building is delivered. */
 function checkRouteComplete(state: DeliveryGameState): void {
   const delivery = state.delivery;
@@ -385,27 +542,51 @@ function checkRouteComplete(state: DeliveryGameState): void {
 }
 
 /**
- * Completes the stage exactly once when the rider crosses the finish
- * line, carrying the delivery count so the result screen can show
- * deliveries completed and whether every target was reached.
+ * Completes the stage exactly once when the player crosses the finish
+ * line, carrying delivery counts so the result screen can show them.
+ *
+ * - Route stages (no rival): `{kind:'completed', playerDeliveries}` —
+ *   the count tells the screen whether every target was reached.
+ * - Race stages (a rival spawned): the finish line is the ONLY terminal
+ *   (route completion is skipped — see `updateDelivery`), so the outcome
+ *   is `{kind:'race', result, playerDeliveries, rivalDeliveries}` where
+ *   `result` compares the final counts. Contested targets count for
+ *   neither rider, so they can only shrink both totals.
  */
 function checkFinishComplete(state: DeliveryGameState): void {
   const delivery = state.delivery;
   if (delivery.outcome !== undefined) return;
   const finishX = delivery.finishX;
   if (finishX === undefined) return;
-  if (state.player.x >= finishX) {
+  if (state.player.x < finishX) return;
+
+  if (delivery.rivals.length > 0) {
+    const { playerDeliveries, rivalDeliveries } = delivery;
+    const result =
+      playerDeliveries > rivalDeliveries
+        ? 'win'
+        : playerDeliveries === rivalDeliveries
+          ? 'tie'
+          : 'rival-wins';
+    setTerminalOutcome(state, { kind: 'race', result, playerDeliveries, rivalDeliveries });
+  } else {
     setTerminalOutcome(state, { kind: 'completed', playerDeliveries: delivery.playerDeliveries });
   }
 }
 
 /**
- * Advances one delivery-mode tick: rider control (at reduced speed while a
- * traffic slowdown is active), throw cooldown decay, throw attempt, paper
+ * Advances one delivery-mode tick: player rider control (at reduced speed
+ * while a traffic slowdown is active), throw cooldown decay, player throw
+ * attempt, rival update + throw (race stages only), shared paper
  * flight/delivery, traffic movement and collision, route/finish
  * completion checks, and the shared timer decay (the stage timer fails
- * the attempt at zero, carrying the deliveries made). Rival races fill in
- * here in a later task.
+ * the attempt at zero, carrying the deliveries made).
+ *
+ * Race-stage terminal handling: `checkRouteComplete` is skipped while a
+ * rival is present, so the race can only end when the player crosses the
+ * finish line — even if the player delivers every building early, the
+ * stage-won screen must report BOTH final counts, which is only true at
+ * the finish line. `checkFinishComplete` then emits the race outcome.
  *
  * Pausing is handled upstream: `stepSimulation` returns before dispatching,
  * so every delivery timer and entity is frozen while paused. Once a
@@ -435,9 +616,13 @@ export function updateDelivery(
   if (delivery.outcome !== undefined) return;
 
   attemptThrow(state, input, content);
+  const rules = deliveryRules(state, content);
+  updateRival(state, dt, rules.windowX, rules.throwCooldown);
   updatePapers(state, dt);
   updateTraffic(state, dt);
-  checkRouteComplete(state);
+  if (delivery.rivals.length === 0) {
+    checkRouteComplete(state);
+  }
   if (delivery.outcome !== undefined) return;
   checkFinishComplete(state);
   if (delivery.outcome !== undefined) return;

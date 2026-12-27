@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GAME_CONTENT } from '../../src/content';
-import { createMenuFlow, enterStageFailed } from '../../src/engine/menu';
-import type { GameState } from '../../src/engine/types';
+import { createMenuFlow, enterStageFailed, enterStageWon } from '../../src/engine/menu';
+import type { GameState, StageOutcome } from '../../src/engine/types';
 import { createGameState } from '../../src/engine/simulation';
 import { renderGame } from '../../src/render/canvasRenderer';
-import { renderStageFailed } from '../../src/render/menuRenderer';
+import { renderStageFailed, renderStageWon } from '../../src/render/menuRenderer';
 
 interface RecordedRect {
   style: unknown;
@@ -15,15 +15,21 @@ interface RecordedFill {
   style: unknown;
 }
 
+interface RecordedStroke {
+  style: unknown;
+}
+
 function makeContext(): {
   context: CanvasRenderingContext2D;
   text: string[];
   rects: RecordedRect[];
   fills: RecordedFill[];
+  strokes: RecordedStroke[];
 } {
   const text: string[] = [];
   const rects: RecordedRect[] = [];
   const fills: RecordedFill[] = [];
+  const strokes: RecordedStroke[] = [];
   const target = {
     fillText(value: unknown) {
       text.push(String(value));
@@ -34,6 +40,9 @@ function makeContext(): {
     fill() {
       fills.push({ style: this.fillStyle });
     },
+    stroke() {
+      strokes.push({ style: this.strokeStyle });
+    },
     createLinearGradient() {
       return { addColorStop() {} };
     },
@@ -43,7 +52,7 @@ function makeContext(): {
       return key in target ? target[key] : () => {};
     },
   }) as unknown as CanvasRenderingContext2D;
-  return { context, text, rects, fills };
+  return { context, text, rects, fills, strokes };
 }
 
 function makeDeliveryState(): Extract<GameState, { mode: 'delivery' }> {
@@ -66,10 +75,20 @@ function makeTrafficState(): Extract<GameState, { mode: 'delivery' }> {
   return state;
 }
 
+function makeRaceState(): Extract<GameState, { mode: 'delivery' }> {
+  const state = createGameState(GAME_CONTENT, {
+    levelId: 'stage-08-paper-race',
+    characterId: 'street-hero',
+    randomSeed: 3,
+  });
+  if (state.mode !== 'delivery') throw new Error('Expected a delivery state.');
+  return state;
+}
+
 function render(state: Extract<GameState, { mode: 'delivery' }>) {
-  const { context, text, rects, fills } = makeContext();
+  const { context, text, rects, fills, strokes } = makeContext();
   renderGame(context, state, { showHitboxes: false, content: GAME_CONTENT });
-  return { text, rects, fills };
+  return { text, rects, fills, strokes };
 }
 
 describe('delivery stage rendering', () => {
@@ -198,6 +217,148 @@ describe('traffic stage rendering', () => {
     const { text } = render(state);
     expect(text).toContain('ROUTE COMPLETE!');
     expect(text).toContain('DELIVERIES 6 / 6  -  ALL ROUTES HIT');
+  });
+});
+
+describe('race stage rendering', () => {
+  it('draws the rival e-bike distinctly from the player (red frame, red bag)', () => {
+    const state = makeRaceState();
+    expect(state.delivery.rivals).toHaveLength(1);
+    const { rects, fills, strokes } = render(state);
+
+    // The player rig keeps its grey frame stroke and yellow bag...
+    expect(strokes.some((stroke) => stroke.style === '#4a5058')).toBe(true);
+    expect(rects.some(({ style }) => style === '#f2c12e')).toBe(true);
+    // ...while the rival draws its own dark-red frame and bright-red bag.
+    expect(strokes.some((stroke) => stroke.style === '#6e2727')).toBe(true);
+    expect(rects.some(({ style }) => style === '#e84848')).toBe(true);
+    // Both bikes share the dark wheel fill (two wheels each).
+    expect(fills.filter((fill) => fill.style === '#1b1d22').length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('shows the race HUD: stage name, YOU n / RIVAL m, finish line, no timer', () => {
+    const state = makeRaceState();
+    const { text } = render(state);
+
+    expect(text).toContain('STAGE 8: PAPER RACE');
+    expect(text).toContain('YOU 0 / RIVAL 0');
+    expect(text).toContain('FINISH');
+    // A race stage scores the riders against each other, not against the
+    // building count, and has no countdown.
+    expect(text.some((line) => line.startsWith('TIME '))).toBe(false);
+    expect(text.some((line) => line.startsWith('DELIVERIES '))).toBe(false);
+  });
+
+  it('announces each race result in the terminal HUD', () => {
+    const outcomeText = (result: 'win' | 'tie' | 'rival-wins', counts: [number, number]) => {
+      const state = makeRaceState();
+      state.delivery.playerDeliveries = counts[0];
+      state.delivery.rivalDeliveries = counts[1];
+      state.delivery.outcome = {
+        kind: 'race',
+        result,
+        playerDeliveries: counts[0],
+        rivalDeliveries: counts[1],
+      };
+      return render(state).text;
+    };
+
+    const winText = outcomeText('win', [3, 2]);
+    expect(winText).toContain('YOU WIN!');
+    expect(winText).toContain('DELIVERIES YOU 3 / RIVAL 2');
+
+    const tieText = outcomeText('tie', [1, 1]);
+    expect(tieText).toContain('TIE!');
+    expect(tieText).toContain('DELIVERIES YOU 1 / RIVAL 1');
+
+    const lossText = outcomeText('rival-wins', [0, 4]);
+    expect(lossText).toContain('RIVAL WINS!');
+    expect(lossText).toContain('DELIVERIES YOU 0 / RIVAL 4');
+  });
+
+  it('marks rival-claimed and contested targets distinctly from player-claimed ones', () => {
+    const state = makeRaceState();
+    state.delivery.targets[0]!.owner = 'player';
+    state.delivery.targets[1]!.owner = 'rival';
+    state.delivery.targets[2]!.owner = 'contested';
+    const { fills } = render(state);
+
+    // The player-claimed building keeps the green marker...
+    expect(fills.filter((fill) => fill.style === '#35d07f')).toHaveLength(1);
+    // ...the rival-claimed building marks red (the marker reuses the
+    // rival's bag tone; the bag itself is a fillRect, not an arc fill)...
+    expect(fills.filter((fill) => fill.style === '#e84848')).toHaveLength(1);
+    // ...and the contested building marks grey, owned by neither rider.
+    expect(fills.filter((fill) => fill.style === '#8d939c')).toHaveLength(1);
+  });
+});
+
+describe('stage won race result', () => {
+  /**
+   * The stage-won screen entered right when a paperboy race ended (tick 0
+   * is inside a blink-on window, so the hint line renders).
+   */
+  function raceStageWonFlow(outcome: StageOutcome) {
+    return enterStageWon(
+      {
+        ...createMenuFlow(GAME_CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-08-paper-race',
+        characterId: 'street-hero',
+        pathId: 'paperboy',
+      },
+      outcome,
+    );
+  }
+
+  it('shows a race win with delivery counts and the path-complete hint', () => {
+    const { context, text } = makeContext();
+    renderStageWon(
+      context,
+      raceStageWonFlow({ kind: 'race', result: 'win', playerDeliveries: 5, rivalDeliveries: 3 }),
+      GAME_CONTENT,
+      { getImage: vi.fn(() => null) },
+    );
+
+    expect(text).toContain('YOU WIN!');
+    expect(text).not.toContain('YOU WON!');
+    expect(text).toContain('DELIVERIES — YOU 5, RIVAL 3');
+    // Stage 8 is the final paperboy stage, so the hint announces the
+    // return to the title screen — progression works for every result.
+    expect(text).toContain('PATH COMPLETE - RETURNING TO TITLE');
+  });
+
+  it('shows a tie with delivery counts', () => {
+    const { context, text } = makeContext();
+    renderStageWon(
+      context,
+      raceStageWonFlow({ kind: 'race', result: 'tie', playerDeliveries: 2, rivalDeliveries: 2 }),
+      GAME_CONTENT,
+      { getImage: vi.fn(() => null) },
+    );
+
+    expect(text).toContain('TIE!');
+    expect(text).toContain('DELIVERIES — YOU 2, RIVAL 2');
+    expect(text).toContain('PATH COMPLETE - RETURNING TO TITLE');
+  });
+
+  it('shows a rival win with delivery counts', () => {
+    const { context, text } = makeContext();
+    renderStageWon(
+      context,
+      raceStageWonFlow({
+        kind: 'race',
+        result: 'rival-wins',
+        playerDeliveries: 1,
+        rivalDeliveries: 4,
+      }),
+      GAME_CONTENT,
+      { getImage: vi.fn(() => null) },
+    );
+
+    expect(text).toContain('RIVAL WINS!');
+    expect(text).toContain('DELIVERIES — YOU 1, RIVAL 4');
+    expect(text).toContain('PATH COMPLETE - RETURNING TO TITLE');
   });
 });
 

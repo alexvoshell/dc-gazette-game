@@ -16,7 +16,7 @@ import { asBrawlerLevel } from '../../src/engine/schemas';
 import { TRAFFIC_VEHICLE_LENGTH_X } from '../../src/engine/delivery';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
 import { asBrawlerState } from '../../src/engine/types';
-import { FIXED_DT } from '../../src/engine/constants';
+import { FIXED_DT, PLAYER_CONFIG } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 
 describe('content registry integrity', () => {
@@ -78,6 +78,7 @@ describe('content registry integrity', () => {
     expect(stagesForPath(GAME_CONTENT, 'paperboy').map((stage) => stage.id)).toEqual([
       'stage-06-paper-route',
       'stage-07-paper-traffic',
+      'stage-08-paper-race',
     ]);
     expect(GAME_CONTENT.defaultPathId).toBe('night-market-campaign');
   });
@@ -157,6 +158,14 @@ describe('content registry integrity', () => {
           expect(actor.speed).toBeGreaterThan(0);
           expect(actor.x).toBeGreaterThanOrEqual(level.playfield.minX);
           expect(actor.x).toBeLessThanOrEqual(level.playfield.maxX);
+        }
+        const rival = delivery.rival;
+        if (rival) {
+          expect(rival.speed).toBeGreaterThan(0);
+          expect(rival.reactionDelay).toBeGreaterThanOrEqual(0);
+          expect(Number.isFinite(rival.startOffsetX)).toBe(true);
+          // A race ends at the finish line, so a rival stage must have one.
+          expect(delivery.finishX).toBeDefined();
         }
         continue;
       }
@@ -367,6 +376,59 @@ describe('content registry integrity', () => {
         );
       }
     }
+  });
+
+  it('configures the Paper Race stage per the paperboy design brief', () => {
+    const paperRace = getLevelDef(GAME_CONTENT, 'stage-08-paper-race')!;
+    expect(paperRace.mode).toBe('delivery');
+    if (paperRace.mode !== 'delivery') throw new Error('Expected a delivery level.');
+    expect(paperRace.displayName).toBe('Stage 8: Paper Race');
+    expect(paperRace.availableCharacterIds).toEqual(['street-hero']);
+    expect(paperRace.layers).toEqual({});
+    expect(paperRace.musicUrl).toBeUndefined();
+
+    // Race stage: no timer, no traffic, the established delivery rules,
+    // and the same finish line as Stage 7.
+    expect(paperRace.delivery.timerSeconds).toBeUndefined();
+    expect(paperRace.delivery.traffic).toBeUndefined();
+    expect(paperRace.delivery.deliveryWindowX).toBe(30);
+    expect(paperRace.delivery.throwCooldown).toBe(0.25);
+    expect(paperRace.delivery.finishX).toBe(920);
+
+    // Eight mailboxes (Stage 1's six plus two more) at a steady 94u
+    // spacing, alternating far/near so both riders must switch lanes.
+    expect(paperRace.delivery.targets.map((target) => target.id)).toEqual([
+      'target-1',
+      'target-2',
+      'target-3',
+      'target-4',
+      'target-5',
+      'target-6',
+      'target-7',
+      'target-8',
+    ]);
+    expect(paperRace.delivery.targets.map((target) => target.x)).toEqual([
+      160, 254, 348, 442, 536, 630, 724, 818,
+    ]);
+    expect(paperRace.delivery.targets.map((target) => target.side)).toEqual([
+      'far',
+      'near',
+      'far',
+      'near',
+      'far',
+      'near',
+      'far',
+      'near',
+    ]);
+
+    // Rival tuning from the brief: spawns 36u behind the player, travels
+    // at the player's own base speed (so the gap never closes), and
+    // re-decides every 0.35s.
+    const rival = paperRace.delivery.rival!;
+    expect(rival.startOffsetX).toBe(-36);
+    expect(rival.speed).toBe(96);
+    expect(rival.speed).toBe(PLAYER_CONFIG.walkSpeedX);
+    expect(rival.reactionDelay).toBe(0.35);
   });
 
   it('the Paper Traffic middle lane is a collision-free safe route to the finish', () => {

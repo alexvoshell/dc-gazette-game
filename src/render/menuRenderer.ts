@@ -214,6 +214,11 @@ export function renderPathSelect(
  * Brief victory interstitial shown between completed stages. Announces
  * the next stage of the current path, or that the path is complete and
  * the title screen is coming back.
+ *
+ * Race stages (outcome.kind === 'race') show the race result as the
+ * title (YOU WIN! / TIE! / RIVAL WINS!) with a delivery-count line below;
+ * progression works the same either way — the race is a score, not a
+ * softlock, so the next-stage hint still shows.
  */
 export function renderStageWon(
   ctx: CanvasRenderingContext2D,
@@ -230,7 +235,29 @@ export function renderStageWon(
     assets,
   });
   drawDimOverlay(ctx, 0.6);
-  drawTitle(ctx, 'YOU WON!', 92);
+
+  const outcome = flow.outcome;
+  const raceTitle =
+    outcome?.kind === 'race'
+      ? outcome.result === 'win'
+        ? 'YOU WIN!'
+        : outcome.result === 'tie'
+          ? 'TIE!'
+          : 'RIVAL WINS!'
+      : 'YOU WON!';
+  drawTitle(ctx, raceTitle, 92);
+
+  if (outcome?.kind === 'race') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `DELIVERIES — YOU ${outcome.playerDeliveries}, RIVAL ${outcome.rivalDeliveries}`,
+      VIRTUAL_WIDTH / 2,
+      106,
+    );
+    ctx.textAlign = 'left';
+  }
 
   const nextLevelId = nextStageInPath(content, flow.pathId, flow.levelId);
   const nextLevel = nextLevelId ? content.levels[nextLevelId] : undefined;
@@ -242,38 +269,32 @@ export function renderStageWon(
   drawMenuHint(ctx, flow, nextHint);
 }
 
+/**
+ * Race outcomes never reach the failed screen: main.ts routes every
+ * non-timed-out delivery outcome to the stage-won screen, where the race
+ * result and counts are shown. Only defeat (STAGE FAILED) and the delivery
+ * timeout (TIME UP!) can be shown here.
+ */
 function stageFailedTitle(outcome: StageOutcome | undefined): string {
-  if (!outcome || outcome.kind === 'completed' || outcome.kind === 'defeated') {
-    return 'STAGE FAILED';
-  }
-  if (outcome.kind === 'timed-out') return 'TIME UP!';
-  if (outcome.result === 'win') return 'YOU WIN!';
-  if (outcome.result === 'tie') return 'TIE!';
-  return 'RIVAL WINS!';
+  return outcome?.kind === 'timed-out' ? 'TIME UP!' : 'STAGE FAILED';
 }
 
-/** Optional sub-line under the failed title (race counts / timeout deliveries). */
+/** Optional sub-line under the failed title (timeout deliveries). */
 function stageFailedDetail(
   outcome: StageOutcome | undefined,
   level: LevelDef | null,
 ): string | null {
-  if (!outcome) return null;
-  if (outcome.kind === 'race') {
-    return `DELIVERIES ${outcome.playerDeliveries} - ${outcome.rivalDeliveries}`;
-  }
-  if (outcome.kind === 'timed-out') {
-    const total = level?.mode === 'delivery' ? level.delivery.targets.length : 0;
-    return total > 0
-      ? `DELIVERIES ${outcome.playerDeliveries} / ${total}`
-      : `DELIVERIES ${outcome.playerDeliveries}`;
-  }
-  return null;
+  if (outcome?.kind !== 'timed-out') return null;
+  const total = level?.mode === 'delivery' ? level.delivery.targets.length : 0;
+  return total > 0
+    ? `DELIVERIES ${outcome.playerDeliveries} / ${total}`
+    : `DELIVERIES ${outcome.playerDeliveries}`;
 }
 
 /**
- * Stage failure screen (delivery timeout / race loss): the result text
- * placeholder plus Retry (re-starts the same stage) and Back (returns to
- * the stage select) rows, driven by the shared menu controls — up/down
+ * Stage failure screen (brawler defeat / delivery timeout): the result
+ * text placeholder plus Retry (re-starts the same stage) and Back (returns
+ * to the stage select) rows, driven by the shared menu controls — up/down
  * selects, Z confirms the selection, C goes back.
  */
 export function renderStageFailed(

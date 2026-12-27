@@ -934,7 +934,7 @@ describe('real content (GAME_CONTENT)', () => {
     expect(flow.levelId).toBe('stage-02-night-market');
   });
 
-  it('completing Paper Traffic (the last paperboy stage) returns to the title screen', () => {
+  it('completing Paper Traffic advances to the Paper Race stage', () => {
     let flow = enterStageWon(
       {
         ...createMenuFlow(GAME_CONTENT),
@@ -945,11 +945,39 @@ describe('real content (GAME_CONTENT)', () => {
       },
       { kind: 'completed', playerDeliveries: 6 },
     );
+    for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
+      flow = advance(flow, frame(), GAME_CONTENT).flow;
+    }
+    // Paper Traffic is no longer the final paperboy stage: the closing
+    // tick moves on to the Delivery Race with the single-hero fast start.
+    const result = advance(flow, frame(), GAME_CONTENT);
+    expect(result.flow.pathId).toBe('paperboy');
+    expect(result.flow.levelId).toBe('stage-08-paper-race');
+    expect(result.flow.characterId).toBe('street-hero');
+    expect(result.start).toEqual({
+      characterId: 'street-hero',
+      levelId: 'stage-08-paper-race',
+      pathId: 'paperboy',
+    });
+  });
+
+  it('completing Paper Race (the last paperboy stage) returns to the title screen', () => {
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(GAME_CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-08-paper-race',
+        characterId: 'street-hero',
+        pathId: 'paperboy',
+      },
+      { kind: 'race', result: 'win', playerDeliveries: 5, rivalDeliveries: 2 },
+    );
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       flow = advance(flow, frame(), GAME_CONTENT).flow;
     }
-    // Paper Traffic is the final stage of the paperboy path, so clearing
-    // it returns to the splash screen reset to the default campaign path.
+    // Paper Race is the final stage of the paperboy path: any race result
+    // (the race is a score, not a softlock) returns to the splash screen
+    // reset to the default campaign path.
     expect(flow.screen).toBe('splash');
     expect(flow.pathId).toBe('night-market-campaign');
     expect(flow.levelId).toBe('stage-02-night-market');

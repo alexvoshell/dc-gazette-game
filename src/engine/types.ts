@@ -178,6 +178,15 @@ export interface RivalRider {
   reactionTimer: number;
   throwCooldown: number;
   animTime: number;
+  /**
+   * Spawn-time snapshot of the stage's rival tuning (mirrors how
+   * `TrafficActor` carries its config fields on the state). Kept on the
+   * state so the rival is a pure function of state alone — deterministic
+   * even when `updateDelivery` runs without a content registry.
+   */
+  speed: number;
+  /** Seconds between the rival's target decisions (stage `reactionDelay`). */
+  reactionDelay: number;
 }
 
 export interface DeliveryModeState {

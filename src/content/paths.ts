@@ -6,6 +6,7 @@ import { stage04MaduroChambers } from './levels/stages/stage-04-maduro-chambers'
 import { stage05MaduroBathroom } from './levels/stages/stage-05-maduro-bathroom';
 import { stage06PaperRoute } from './levels/stages/stage-06-paper-route';
 import { stage07PaperTraffic } from './levels/stages/stage-07-paper-traffic';
+import { stage08PaperRace } from './levels/stages/stage-08-paper-race';
 
 /** Quick single-stage trial run on the Downtown Strip. */
 export const demoPath: PathDef = {
@@ -29,15 +30,15 @@ export const nightMarketCampaign: PathDef = {
 };
 
 /**
- * Paperboy demo path: the timed Paper Route, then the Traffic Route.
- * Stage 3 (the rival race) is added by Task 4 and appended here when it
- * lands.
+ * Paperboy demo path: the timed Paper Route, the Traffic Route, then the
+ * Delivery Race (the path's final stage; completing it returns to the
+ * title screen).
  */
 export const paperboyPath: PathDef = {
   id: 'paperboy',
   displayName: 'Paperboy',
   description: 'Deliver the papers on time — a paperboy route run.',
-  levelIds: [stage06PaperRoute.id, stage07PaperTraffic.id],
+  levelIds: [stage06PaperRoute.id, stage07PaperTraffic.id, stage08PaperRace.id],
 };
 
 export const PATH_REGISTRY: Readonly<Record<string, PathDef>> = {

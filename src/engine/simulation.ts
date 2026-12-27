@@ -287,7 +287,32 @@ export function createGameState(
         y: laneCenterForLane(level.playfield, actor.lane),
         collisionCooldown: 0,
       })),
-      rivals: [],
+      // Race stages: one rival spawns `startOffsetX` behind (or ahead of)
+      // the player, in the player's starting lane, with the stage's rival
+      // tuning snapshotted on the state. `reactionTimer` starts at the
+      // full delay, so the rival's first decision is not instant.
+      rivals: level.delivery.rival
+        ? [
+            {
+              id: 'rival',
+              x: clamp(
+                level.playerStart.x + level.delivery.rival.startOffsetX,
+                level.playfield.minX,
+                level.playfield.maxX,
+              ),
+              y: level.playerStart.y,
+              z: 0,
+              facing: 1,
+              state: 'idle',
+              targetId: null,
+              reactionTimer: level.delivery.rival.reactionDelay,
+              throwCooldown: 0,
+              animTime: 0,
+              speed: level.delivery.rival.speed,
+              reactionDelay: level.delivery.rival.reactionDelay,
+            },
+          ]
+        : [],
       playerDeliveries: 0,
       rivalDeliveries: 0,
       throwCooldown: 0,

@@ -6,6 +6,7 @@ import { stage04MaduroChambers } from './stages/stage-04-maduro-chambers';
 import { stage05MaduroBathroom } from './stages/stage-05-maduro-bathroom';
 import { stage06PaperRoute } from './stages/stage-06-paper-route';
 import { stage07PaperTraffic } from './stages/stage-07-paper-traffic';
+import { stage08PaperRace } from './stages/stage-08-paper-race';
 
 export const LEVEL_REGISTRY: Readonly<Record<string, LevelDef>> = {
   [stage01Downtown.id]: stage01Downtown,
@@ -15,6 +16,7 @@ export const LEVEL_REGISTRY: Readonly<Record<string, LevelDef>> = {
   [stage05MaduroBathroom.id]: stage05MaduroBathroom,
   [stage06PaperRoute.id]: stage06PaperRoute,
   [stage07PaperTraffic.id]: stage07PaperTraffic,
+  [stage08PaperRace.id]: stage08PaperRace,
 };
 
 // Path definitions live in ../paths.ts; re-exported here so content

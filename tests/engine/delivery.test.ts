@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIXED_DT, PLAYFIELD, STAGE_WIDTH } from '../../src/engine/constants';
 import {
   HOP_CLEARANCE_Z,
+  RIVAL_MAX_LATERAL_SPEED,
   SLOWDOWN_DURATION,
   TRAFFIC_HIT_RANGE_X,
   setTerminalOutcome,
@@ -721,6 +722,23 @@ function makeTrafficLevel(
   });
 }
 
+/** No-timer, no-traffic delivery race stage with the given rival tuning. */
+function makeRaceLevel(
+  rival: NonNullable<DeliveryLevelDef['delivery']['rival']>,
+  options: { finishX?: number; targets?: DeliveryLevelDef['delivery']['targets'] } = {},
+): DeliveryLevelDef {
+  return makeDeliveryLevel('stage-delivery-race-test', {
+    deliveryWindowX: 30,
+    throwCooldown: 0.25,
+    finishX: options.finishX ?? 920,
+    targets: options.targets ?? [
+      { id: 'target-1', x: 300, side: 'far' },
+      { id: 'target-2', x: 600, side: 'near' },
+    ],
+    rival,
+  });
+}
+
 describe('traffic movement', () => {
   it('advances each actor along its lane at speed * direction, holding the lane center', () => {
     const state = makeState(
@@ -992,5 +1010,439 @@ describe('finish line', () => {
     }
     expect(state.player.x).toBeLessThan(920);
     expect(state.delivery.outcome).toBeUndefined();
+  });
+});
+
+/** A rival whose first target decision is far after the race would end. */
+const FROZEN_RIVAL = { startOffsetX: -36, speed: 96, reactionDelay: 10 } as const;
+
+/** Step until the player crosses the finish line (or the bound, then fail). */
+function rideToFinish(state: DeliveryGameState, tracker: InputTracker, ticks = 1000): void {
+  for (let i = 0; i < ticks && state.delivery.outcome === undefined; i += 1) {
+    stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+  }
+}
+
+describe('rival rider', () => {
+  it('spawns one rival behind the player with the stage tuning snapshotted', () => {
+    const state = makeState(
+      makeContent(makeRaceLevel({ startOffsetX: -36, speed: 96, reactionDelay: 0.35 })),
+    );
+
+    expect(state.delivery.rivals).toEqual([
+      {
+        id: 'rival',
+        x: 32, // player start 68 + startOffsetX -36
+        y: 174, // the player's starting lane
+        z: 0,
+        facing: 1,
+        state: 'idle',
+        targetId: null,
+        reactionTimer: 0.35,
+        throwCooldown: 0,
+        animTime: 0,
+        speed: 96,
+        reactionDelay: 0.35,
+      },
+    ]);
+  });
+
+  it('waits out the reaction delay before committing, then picks the nearest open building', () => {
+    const state = makeState(
+      makeContent(makeRaceLevel({ startOffsetX: -36, speed: 96, reactionDelay: 0.35 })),
+    );
+    const tracker = new InputTracker();
+    const rival = state.delivery.rivals[0]!;
+
+    // 10 ticks = 0.167s, safely inside the 0.35s reaction delay: no
+    // decision yet, no lane steering, only forward travel.
+    for (let i = 0; i < 10; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(rival.targetId).toBeNull();
+    expect(rival.y).toBe(174);
+    expect(rival.x).toBeCloseTo(32 + 10 * 96 * FIXED_DT, 6);
+
+    // Once the delay expires the rival commits to the nearest open
+    // building (target-1 at x=300, ahead of target-2 at x=600).
+    for (let i = 0; i < 20 && rival.targetId === null; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(rival.targetId).toBe('target-1');
+  });
+
+  it('re-picks a building on its next reaction tick after its target is claimed', () => {
+    // A one-second reaction cadence gives the test slack: the player's
+    // claim lands mid-cycle, well clear of either reaction tick.
+    const state = makeState(
+      makeContent(
+        makeRaceLevel(
+          { startOffsetX: -36, speed: 96, reactionDelay: 1 },
+          {
+            targets: [
+              { id: 'target-1', x: 400, side: 'far' },
+              { id: 'target-2', x: 700, side: 'near' },
+            ],
+          },
+        ),
+      ),
+    );
+    const tracker = new InputTracker();
+    const rival = state.delivery.rivals[0]!;
+
+    // The rival commits to target-1 (nearest from x=32) on its first
+    // reaction tick.
+    for (let i = 0; i < 80 && rival.targetId === null; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(rival.targetId).toBe('target-1');
+
+    // The player claims target-1 while the rival is still far behind its
+    // delivery window, so only the player's paper arrives.
+    deliverTarget(state, tracker, 390, FAR_LANE_Y);
+    const target1 = state.delivery.targets.find((item) => item.id === 'target-1')!;
+    expect(target1.owner).toBe('player');
+    // The rival notices on its own cadence, not the instant of the claim.
+    expect(rival.targetId).toBe('target-1');
+
+    for (let i = 0; i < 80 && rival.targetId === 'target-1'; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(rival.targetId).toBe('target-2');
+  });
+
+  it('steers toward the committed lane at a bounded rate, never teleporting', () => {
+    const state = makeState(
+      makeContent(makeRaceLevel({ startOffsetX: -36, speed: 96, reactionDelay: 0.35 })),
+    );
+    const tracker = new InputTracker();
+    const rival = state.delivery.rivals[0]!;
+
+    for (let i = 0; i < 30 && rival.targetId === null; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(rival.targetId).toBe('target-1'); // far lane
+
+    let previousY = rival.y;
+    let maxStep = 0;
+    for (let i = 0; i < 120; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+      maxStep = Math.max(maxStep, Math.abs(rival.y - previousY));
+      previousY = rival.y;
+    }
+    expect(maxStep).toBeLessThanOrEqual(RIVAL_MAX_LATERAL_SPEED * FIXED_DT + 1e-9);
+    // Committed to the far lane: the rival glides to the far lane center
+    // (145.33) and holds it.
+    expect(rival.y).toBeCloseTo(145.333, 1);
+  });
+
+  it('throws at eligible buildings with its own cooldown, never at misses', () => {
+    const state = makeState(
+      makeContent(makeRaceLevel({ startOffsetX: -36, speed: 96, reactionDelay: 0.35 })),
+    );
+    const tracker = new InputTracker();
+
+    let threw = false;
+    for (let i = 0; i < 400 && !threw; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+      const rivalPaper = state.delivery.papers.find((paper) => paper.owner === 'rival');
+      if (rivalPaper) {
+        threw = true;
+        // Eligibility is the shared player rule: a real building in the
+        // window on the rival's lane, and the throw armed its cooldown.
+        expect(rivalPaper.targetId).toBe('target-1');
+        expect(state.delivery.rivals[0]!.throwCooldown).toBe(0.25);
+      }
+    }
+    expect(threw).toBe(true);
+    // The rival's paper goes on to deliver through the shared lifecycle.
+    for (let i = 0; i < 100 && state.delivery.rivalDeliveries === 0; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(state.delivery.rivalDeliveries).toBe(1);
+    expect(state.delivery.targets.find((item) => item.id === 'target-1')!.owner).toBe('rival');
+  });
+
+  it('marks a same-tick double arrival contested, awarding it to neither rider', () => {
+    const state = makeState(makeContent(makeRaceLevel(FROZEN_RIVAL)));
+    const tracker = new InputTracker();
+
+    // Both riders' papers one paper-width (4u) behind target-1: both cross
+    // the building during the same tick.
+    state.delivery.papers.push(
+      {
+        id: 'paper-player',
+        owner: 'player',
+        targetId: 'target-1',
+        x: 296,
+        y: 145,
+        z: 0,
+        vx: 240,
+        vz: 0,
+      },
+      {
+        id: 'paper-rival',
+        owner: 'rival',
+        targetId: 'target-1',
+        x: 296,
+        y: 172,
+        z: 0,
+        vx: 240,
+        vz: 0,
+      },
+    );
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+
+    expect(state.delivery.targets.find((item) => item.id === 'target-1')!.owner).toBe('contested');
+    expect(state.delivery.playerDeliveries).toBe(0);
+    expect(state.delivery.rivalDeliveries).toBe(0);
+    expect(state.delivery.papers).toEqual([]); // both papers consumed
+  });
+
+  it("delivers once when the same rider's papers arrive together", () => {
+    const state = makeState(makeContent(makeRaceLevel(FROZEN_RIVAL)));
+    const tracker = new InputTracker();
+
+    state.delivery.papers.push(
+      {
+        id: 'paper-rival-a',
+        owner: 'rival',
+        targetId: 'target-1',
+        x: 296,
+        y: 145,
+        z: 0,
+        vx: 240,
+        vz: 0,
+      },
+      {
+        id: 'paper-rival-b',
+        owner: 'rival',
+        targetId: 'target-1',
+        x: 296,
+        y: 172,
+        z: 0,
+        vx: 240,
+        vz: 0,
+      },
+    );
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+
+    expect(state.delivery.targets.find((item) => item.id === 'target-1')!.owner).toBe('rival');
+    expect(state.delivery.rivalDeliveries).toBe(1);
+    expect(state.delivery.playerDeliveries).toBe(0);
+  });
+
+  it('replays a contested arrival identically', () => {
+    const content = makeContent(makeRaceLevel(FROZEN_RIVAL));
+    const stateA = makeState(content);
+    const stateB = makeState(content);
+    const trackerA = new InputTracker();
+    const trackerB = new InputTracker();
+    for (const state of [stateA, stateB]) {
+      state.delivery.papers.push(
+        {
+          id: 'paper-player',
+          owner: 'player',
+          targetId: 'target-1',
+          x: 296,
+          y: 145,
+          z: 0,
+          vx: 240,
+          vz: 0,
+        },
+        {
+          id: 'paper-rival',
+          owner: 'rival',
+          targetId: 'target-1',
+          x: 296,
+          y: 172,
+          z: 0,
+          vx: 240,
+          vz: 0,
+        },
+      );
+    }
+
+    stepSimulation(stateA, trackerA.update(raw()), FIXED_DT);
+    stepSimulation(stateB, trackerB.update(raw()), FIXED_DT);
+
+    expect(stateA).toEqual(stateB);
+    expect(stateA.delivery.targets.find((item) => item.id === 'target-1')!.owner).toBe('contested');
+  });
+
+  it('ends in a player win when the player out-delivers the rival', () => {
+    const state = makeState(makeContent(makeRaceLevel(FROZEN_RIVAL)));
+    const tracker = new InputTracker();
+
+    deliverTarget(state, tracker, 290, FAR_LANE_Y);
+    expect(state.delivery.playerDeliveries).toBe(1);
+    state.player.x = 919;
+    rideToFinish(state, tracker);
+
+    expect(state.delivery.outcome).toEqual({
+      kind: 'race',
+      result: 'win',
+      playerDeliveries: 1,
+      rivalDeliveries: 0,
+    });
+  });
+
+  it('ends in a tie when both riders finish with equal deliveries', () => {
+    const state = makeState(makeContent(makeRaceLevel(FROZEN_RIVAL)));
+    const tracker = new InputTracker();
+
+    // No deliveries by either rider: the player rides straight, the rival
+    // never gets its first target decision before the finish line.
+    rideToFinish(state, tracker);
+
+    expect(state.delivery.outcome).toEqual({
+      kind: 'race',
+      result: 'tie',
+      playerDeliveries: 0,
+      rivalDeliveries: 0,
+    });
+  });
+
+  it('ends in a rival win when the rival out-delivers the player', () => {
+    const state = makeState(
+      makeContent(
+        makeRaceLevel({ startOffsetX: -36, speed: 96, reactionDelay: 0.35 }, { finishX: 500 }),
+      ),
+    );
+    const tracker = new InputTracker();
+
+    // The player rides straight (no throws, no lane changes); the rival
+    // delivers on its own policy before the finish line.
+    rideToFinish(state, tracker);
+
+    expect(state.delivery.outcome).toMatchObject({
+      kind: 'race',
+      result: 'rival-wins',
+      playerDeliveries: 0,
+    });
+    expect(state.delivery.rivalDeliveries).toBeGreaterThanOrEqual(1);
+  });
+
+  it('carries the final counts into the race outcome, excluding contested targets', () => {
+    const state = makeState(
+      makeContent(
+        makeRaceLevel(FROZEN_RIVAL, {
+          targets: [
+            { id: 'target-1', x: 300, side: 'far' },
+            { id: 'target-2', x: 600, side: 'near' },
+            { id: 'target-3', x: 800, side: 'far' },
+          ],
+        }),
+      ),
+    );
+    const tracker = new InputTracker();
+
+    // Player claims target-1, rival claims target-2...
+    state.delivery.papers.push({
+      id: 'paper-1',
+      owner: 'player',
+      targetId: 'target-1',
+      x: 296,
+      y: 145,
+      z: 0,
+      vx: 240,
+      vz: 0,
+    });
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.playerDeliveries).toBe(1);
+
+    state.delivery.papers.push({
+      id: 'paper-2',
+      owner: 'rival',
+      targetId: 'target-2',
+      x: 596,
+      y: 200,
+      z: 0,
+      vx: 240,
+      vz: 0,
+    });
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.rivalDeliveries).toBe(1);
+
+    // ...and both riders' papers hit target-3 on the same tick.
+    state.delivery.papers.push(
+      {
+        id: 'paper-3',
+        owner: 'player',
+        targetId: 'target-3',
+        x: 796,
+        y: 145,
+        z: 0,
+        vx: 240,
+        vz: 0,
+      },
+      {
+        id: 'paper-4',
+        owner: 'rival',
+        targetId: 'target-3',
+        x: 796,
+        y: 145,
+        z: 0,
+        vx: 240,
+        vz: 0,
+      },
+    );
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.targets.find((item) => item.id === 'target-3')!.owner).toBe('contested');
+    expect(state.delivery.playerDeliveries).toBe(1);
+    expect(state.delivery.rivalDeliveries).toBe(1);
+
+    state.player.x = 919;
+    rideToFinish(state, tracker);
+    expect(state.delivery.outcome).toEqual({
+      kind: 'race',
+      result: 'tie',
+      playerDeliveries: 1,
+      rivalDeliveries: 1,
+    });
+  });
+
+  it('does not end the race at route completion: the finish line is the only terminal', () => {
+    const state = makeState(makeContent(makeRaceLevel(FROZEN_RIVAL)));
+    const tracker = new InputTracker();
+
+    deliverTarget(state, tracker, 290, FAR_LANE_Y);
+    deliverTarget(state, tracker, 590, NEAR_LANE_Y);
+    expect(state.delivery.playerDeliveries).toBe(2);
+    // Every building is delivered, but the race keeps running...
+    expect(state.delivery.outcome).toBeUndefined();
+
+    rideToFinish(state, tracker);
+    expect(state.delivery.outcome).toEqual({
+      kind: 'race',
+      result: 'win',
+      playerDeliveries: 2,
+      rivalDeliveries: 0,
+    });
+  });
+
+  it('replays a full race identically for the same seed and inputs', () => {
+    const content = makeContent(
+      makeRaceLevel({ startOffsetX: -36, speed: 96, reactionDelay: 0.35 }),
+    );
+    const stateA = makeState(content);
+    const stateB = makeState(content);
+    const inputA = new InputTracker();
+    const inputB = new InputTracker();
+
+    const run = (state: DeliveryGameState, tracker: InputTracker) => {
+      // Ride the route with periodic throw attempts (the mid lane throws
+      // visible misses); the rival plays its own policy throughout.
+      for (let i = 0; i < 600 && state.delivery.outcome === undefined; i += 1) {
+        const input = i % 45 === 0 ? raw({ moveX: 1, attack: true }) : raw({ moveX: 1 });
+        stepSimulation(state, tracker.update(input), FIXED_DT);
+      }
+    };
+
+    run(stateA, inputA);
+    run(stateB, inputB);
+
+    expect(stateA).toEqual(stateB);
+    expect(stateA.delivery.outcome?.kind).toBe('race');
   });
 });
