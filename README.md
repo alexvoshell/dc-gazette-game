@@ -1,6 +1,6 @@
 # DC Gazette Game
 
-An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer. Gameplay starts from an arcade-style flow: **splash → path select → level select → hero select → fight**, with per-stage hero rosters and stages grouped into selectable paths (Demo and the Night Market campaign).
+An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer. Gameplay starts from an arcade-style flow: **splash → path select → level select → hero select → fight**, with per-stage hero rosters and stages grouped into selectable paths — the single-stage **Demo** route, the four-stage **Night Market campaign**, and the three-stage **Paperboy** delivery route (timed paper route, traffic route, and a rival delivery race; delivery stages skip hero select and replace combat with a throw-papers loop).
 
 ## Quick Start
 
@@ -65,6 +65,8 @@ _(Equivalently: `make check` or `npm run check`.)_
 | Move                             | Arrow keys or `WASD`                    |
 | Attack                           | `Z` or `J`                              |
 | Jump                             | `X`, `K`, or `Space`                    |
+| Throw paper (delivery stages)    | `Z` or `J` (attack repurposed)          |
+| Bike hop (delivery stages)       | `X`, `K`, or `Space` (jump repurposed)  |
 | Special                          | `C` or `L` (placeholder hook)           |
 | Pause                            | `P` or `Enter`                          |
 | Toggle hitboxes and enemy labels | `H`                                     |
@@ -80,6 +82,8 @@ _(Equivalently: `make check` or `npm run check`.)_
 
 The touch overlay starts **off** and does not persist between visits; flip it on with the bottom-edge pill. Taller screens place the controls below the width-fitted game; wider screens fit the game to available height and place the joystick and stacked action buttons at its sides. The secondary button is Jump during gameplay and Back (`B`) in menus. Tapping the canvas confirms the highlighted menu choice. Every keyboard control should have a touch equivalent as controls and menus evolve. Keyboard input always works, with or without the overlay.
 
+The Paperboy delivery stages use the same input pipeline: `Z`/`J` (touch `A`) throws paper at the nearest eligible building and `X`/`K`/`Space` (touch `J`) is the bike hop — the existing attack and jump bindings repurposed in delivery stages, so the touch overlay works unchanged and pause stays `P`/`Enter`. These stages currently ship with procedural placeholder Canvas art rather than final sprite assets.
+
 Night Market music starts on the first key press or a click on the game screen. It starts and loops from 5 seconds into the track. Use **Start music** or **Mute music** below the screen to control playback. Music pauses with the game and when the tab is hidden. Punch effects play when a hit lands. Two health crates appear per stage, after waves two and three. They take two hits and heal the actor who breaks them, with a sound when HP is restored. Stage clear appears only after the final wave. Commando’s magic-wave sound plays on every attack, including misses.
 
 ## Documentation
@@ -94,7 +98,7 @@ Night Market music starts on the first key press or a click on the game screen. 
 | [docs/GDD.md](docs/GDD.md)                               | Game design document (concept, core loop, mechanics, roadmap)                                                                                                                                                                                       |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)             | Engine architecture, content registry, 2.5D coordinates, input abstraction                                                                                                                                                                          |
 | [docs/TODO.md](docs/TODO.md)                             | Path progression and mobile control design notes, task breakdowns, and acceptance criteria                                                                                                                                                          |
-| [docs/PAPERBOY_PATH_PLAN.md](docs/PAPERBOY_PATH_PLAN.md) | Paperboy demo stages: gameplay designs, implementation handoffs, and balance checklist                                                                                                                                                              |
+| [docs/PAPERBOY_PATH_PLAN.md](docs/PAPERBOY_PATH_PLAN.md) | Paperboy demo stages: gameplay designs, implementation handoffs, balance checklist, and initial headless playtest notes                                                                                                                             |
 | [public/assets/README.md](public/assets/README.md)       | Drop-in PNG asset folder tree                                                                                                                                                                                                                       |
 | [AGENTS.md](AGENTS.md)                                   | Repo conventions, doc checklist, and verification gates for AI contributors                                                                                                                                                                         |
 
@@ -103,8 +107,8 @@ Night Market music starts on the first key press or a click on the game screen. 
 ```text
 public/assets/   Drop-in PNG sprite sheets, portraits, and parallax stage layers
 src/
-  engine/        Headless 2.5D simulation, schemas, registry, and menu flow (zero DOM/browser deps)
-  content/       Data-only characters, enemies, and levels (validated by unit tests)
+  engine/        Headless 2.5D simulation (brawler + delivery stage modes), schemas, registry, and menu flow (zero DOM/browser deps)
+  content/       Data-only characters, enemies, levels (incl. per-stage delivery.yaml), and paths (validated by unit tests)
   input/         Browser input adapters (keyboard and touch; gamepad ready)
   render/        Thin HTML5 Canvas 2D renderer, menu screens, sprite slicer, and fallback asset loader
   main.ts        Wires the fixed-timestep loop across the menu flow and simulation, content, and renderer

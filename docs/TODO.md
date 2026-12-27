@@ -2,7 +2,7 @@
 
 Design notes and implementation breakdowns for the two structural changes below.
 
-**Status (2026-12-26): path progression and the first touch-control pass are implemented** in commit `cf30bbb`. The responsive 10:7 viewport layout and touch Back control are now implemented as follow-up changes. Feature A's acceptance criteria are covered by unit tests (`tests/engine/menu.test.ts`, `tests/content/content.test.ts`, `tests/render/path-select.test.ts`); touch input mapping is covered by `tests/input/touch.test.ts`. Real-device verification of the updated responsive layout remains outstanding; see the [manual device checklist](CONTRIBUTING.md#touch-controls-manual-device-checklist).
+**Status (2026-12-26): path progression and the first touch-control pass are implemented** in commit `cf30bbb`. A third path — the Paperboy demo route with three delivery stages — was added later on the `paperboy-demo-path` branch; see [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md). The responsive 10:7 viewport layout and touch Back control are now implemented as follow-up changes. Feature A's acceptance criteria are covered by unit tests (`tests/engine/menu.test.ts`, `tests/content/content.test.ts`, `tests/render/path-select.test.ts`); touch input mapping is covered by `tests/input/touch.test.ts`. Real-device verification of the updated responsive layout remains outstanding; see the [manual device checklist](CONTRIBUTING.md#touch-controls-manual-device-checklist).
 
 ## A. Replace the global stage order with paths
 
@@ -35,6 +35,8 @@ Initial paths:
 | --------------------- | ------------------------------------------------------------------ |
 | Demo                  | Downtown Strip                                                     |
 | Night Market campaign | Night Market → Maduro Compound → Maduro Chambers → Maduro Bathroom |
+
+(A third path, **Paperboy** = Paper Route → Paper Traffic → Paper Race, shipped later on the `paperboy-demo-path` branch; see [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md).)
 
 The same stage may be included in more than one path if a future design needs it. A stage may appear only once within an individual path.
 

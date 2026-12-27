@@ -3,7 +3,7 @@
 Guide for developers and artists contributing to **DC Gazette Game**.
 
 - Just dropping in art or previewing sprites? Jump to [Replace or Preview Existing Art](#replace-or-preview-existing-art).
-- Adding new game content? Jump to [Add a Character](#add-a-character), [Add an Enemy](#add-an-enemy), [Add a Level](#add-a-level), or [Add a Path](#add-a-path).
+- Adding new game content? Jump to [Add a Character](#add-a-character), [Add an Enemy](#add-an-enemy), [Add a Level](#add-a-level), [Add a Delivery Stage](#add-a-delivery-stage), or [Add a Path](#add-a-path).
 - Building the Paperboy demo path? Start with [Paperboy Path: Demo Design and Handoff Plan](PAPERBOY_PATH_PLAN.md).
 
 ---
@@ -101,6 +101,8 @@ No TypeScript edits needed!
 
 ## Add a Level
 
+_Brawler stages only — delivery stages follow the [Add a Delivery Stage](#add-a-delivery-stage) guide below._
+
 1. **Pick a numbered lowercase kebab-case ID** (e.g., `stage-02-newsroom`).
 2. **Prepare parallax layer art (optional during prototyping):**
    - Follow the layer table and prompts in [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#stage-layer-stack--parallax-speeds).
@@ -126,6 +128,38 @@ No TypeScript edits needed!
 8. **Verify:**
    - `tests/content/content.test.ts` checks bounds, wave sizes, enemy pool references, hero whitelists, and stage registration.
    - Run all 5 verification commands listed in [Workflow](#workflow).
+
+---
+
+## Add a Delivery Stage
+
+Delivery stages (the Paperboy path's three stages are the reference) use `mode: 'delivery'` and run on the shared throw-paper / lane-traffic / rival pipeline documented in [ARCHITECTURE.md](ARCHITECTURE.md#stage-modes-brawler-and-delivery). This guide mirrors [Add a Level](#add-a-level), which still applies to anything not repeated here (playfield bounds, registration, path append, doc updates).
+
+1. **Pick a numbered lowercase kebab-case ID** (e.g., `stage-09-late-edition`).
+2. **Create the stage directory** `src/content/levels/stages/<id>/` with:
+   - `index.ts` — copy [stage-06-paper-route/index.ts](../src/content/levels/stages/stage-06-paper-route/index.ts): set `mode: 'delivery'`, `availableCharacterIds` (all shipped delivery stages allow only `['street-hero']`), a `playerStart` inside the playfield, empty `layers` (placeholder Canvas art — no parallax files), and no `musicUrl`. The module loads its sibling YAML via `?raw` and validates it with `parseStageDeliveryConfig(..., {...PLAYFIELD})`.
+   - `delivery.yaml` — copy [stage-06-paper-route/delivery.yaml](../src/content/levels/stages/stage-06-paper-route/delivery.yaml) and tune. The behavior variants are selected by which fields are present:
+     - `timerSeconds` — timed route; expiring the timer fails the stage (`timed-out`).
+     - `finishX` — the stage ends when the player crosses the line; with a rival, the delivery counts are compared (WIN / TIE / RIVAL WINS).
+     - `deliveryWindowX` and `throwCooldown` — required: horizontal throw window and per-throw cooldown.
+     - `targets:` — non-empty list in route order; each entry needs a unique `id`, an `x`, and `side: far | near`.
+     - `traffic:` (optional) — lane-locked vehicles: `id`, `x`, `lane: far | mid | near`, `direction: 1 | -1`, `speed`.
+     - `rival:` (optional, single) — `startOffsetX`, `speed`, `reactionDelay` (the deterministic benchmark rider; difficulty tunes here, not in the simulation).
+     - A stage with neither `timerSeconds` nor `finishX` completes when every target is claimed.
+   - `parseStageDeliveryConfig` (`src/content/levels/stageConfig.ts`) validates at load and throws stage-specific errors for: unparseable or non-mapping YAML; missing/non-positive `deliveryWindowX`, `throwCooldown`, `timerSeconds`, `finishX`; a `finishX` or target/traffic `x` outside the playfield; empty target lists; empty, non-string, or **duplicate** ids (target and traffic actor ids share one namespace); a target `side` other than `far|near`; a traffic `lane` other than `far|mid|near`; traffic `direction` other than ±1; non-positive traffic speed; and two same-lane traffic actors spawning closer than the vehicle length (36u), which the collision rule would treat as an unavoidable contact.
+3. **Register it:**
+   - Add `[newLevel.id]: newLevel` to `LEVEL_REGISTRY` in [src/content/levels/index.ts](../src/content/levels/index.ts).
+   - Append the id to the owning path's `levelIds` in [src/content/paths.ts](../src/content/paths.ts) (or create a new path first — see [Add a Path](#add-a-path)). Its position defines progression order; a single-hero level skips hero select.
+4. **Update docs:**
+   - If the stage belongs to the Paperboy path, add its brief and tuning to [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md).
+   - If it will eventually need final art, note the slots in [public/assets/README.md](../public/assets/README.md) (sheets follow [SPRITE_SPEC.md](SPRITE_SPEC.md)).
+5. **Test checklist:**
+   - **Design-values test:** add a case to `tests/content/content.test.ts` mirroring the paperboy cases — create the stage from `GAME_CONTENT`, assert `mode`, roster, player start, and every `delivery.yaml` value.
+   - **Engine tests:** cover the new stage's terminal behavior under `tests/engine/` (reuse `tests/engine/delivery.test.ts` patterns: initialization, terminal outcomes, determinism).
+   - **Render test:** if the renderer changes, extend the `createGameState` + Proxy-canvas pattern in `tests/render/delivery.test.ts`.
+   - **Menu flow:** if the stage joins a path, verify progression and back navigation in `tests/engine/menu.test.ts`.
+   - **Balance-notes discipline:** when you playtest the stage headlessly, record observed numbers in the balance notes in [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md) — record results, don't tune from one playthrough.
+6. **Verify:** run all 5 verification commands listed in [Workflow](#workflow).
 
 ---
 
@@ -183,16 +217,16 @@ Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), 
 
 ## Documentation Map
 
-| Doc                                                   | Purpose                                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| [README.md](../README.md)                             | Quick start commands, controls, repo overview                            |
-| [AGENTS.md](../AGENTS.md)                             | Rules & verification checklist for AI contributors                       |
-| [GDD.md](GDD.md)                                      | Vision, core loop, mechanics, milestones                                 |
-| [ARCHITECTURE.md](ARCHITECTURE.md)                    | Headless engine, `(x, y, z)` coordinates, data-driven content            |
-| [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md)                | Start-here guide & delivery checklist for artists                        |
-| [SPRITE_SPEC.md](SPRITE_SPEC.md)                      | Pixel dimensions, `64×64` sheet rows, anchors, style rules               |
-| [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)          | Pose prompts and hero/enemy cast briefs                                  |
-| [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                  | Stage layer specs, prop/pickup prompts, stage briefs                     |
-| [TODO.md](TODO.md)                                    | Path & touch control design notes, task breakdowns                       |
-| [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md)        | Paperboy demo stage designs, implementation tasks, and balance checklist |
-| [public/assets/README.md](../public/assets/README.md) | Drop-in folder tree for PNG assets                                       |
+| Doc                                                   | Purpose                                                                                  |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [README.md](../README.md)                             | Quick start commands, controls, repo overview                                            |
+| [AGENTS.md](../AGENTS.md)                             | Rules & verification checklist for AI contributors                                       |
+| [GDD.md](GDD.md)                                      | Vision, core loop, mechanics, milestones                                                 |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                    | Headless engine, `(x, y, z)` coordinates, data-driven content                            |
+| [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md)                | Start-here guide & delivery checklist for artists                                        |
+| [SPRITE_SPEC.md](SPRITE_SPEC.md)                      | Pixel dimensions, `64×64` sheet rows, anchors, style rules                               |
+| [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)          | Pose prompts and hero/enemy cast briefs                                                  |
+| [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                  | Stage layer specs, prop/pickup prompts, stage briefs                                     |
+| [TODO.md](TODO.md)                                    | Path & touch control design notes, task breakdowns                                       |
+| [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md)        | Paperboy demo stage designs, implementation tasks, balance checklist, and playtest notes |
+| [public/assets/README.md](../public/assets/README.md) | Drop-in folder tree for PNG assets                                                       |

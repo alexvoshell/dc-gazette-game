@@ -45,6 +45,8 @@ Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3
 
 Stage combat tuning lives in `src/content/levels/stages/<stage-id>/combat.yaml`; it is source content rather than a served art asset. See [Add a Level](../../docs/CONTRIBUTING.md#add-a-level) for the roster, enemy pool, and wave format.
 
+The Paperboy delivery stages (`stage-06-paper-route`, `stage-07-paper-traffic`, `stage-08-paper-race`) use procedural placeholder Canvas art **by design** — there are no asset slots or `stages/<stage-id>/` folders for them, and their route tuning lives in each stage's `delivery.yaml` (source content, like `combat.yaml`). When final art is delivered, the sheets follow the [SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md) `64×64` row layout: the rider would reuse `sprites/characters/street-hero/` or get its own dedicated sheet there, the rival rider would take a new sheet folder under `sprites/`, and any future parallax layers would slot into `stages/<stage-id>/` like the other stages. See [Add a Delivery Stage](../../docs/CONTRIBUTING.md#add-a-delivery-stage).
+
 The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Commando’s attack uses `audio/commando-attack.wav`, a 0.4-second excerpt from the supplied clip. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
 
 Caracas Lead uses the standing and walking poses from the supplied references. Rebuild the sheet with `scripts/build_sprite_sheet.py`, using the standing reference for both idle and attack. Only the idle and walk rows are rendered.
@@ -65,5 +67,5 @@ Use `--flip-idle`, `--flip-move` or `--flip-attack` when the corresponding sourc
 - [docs/SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md) — Pixel dimensions, `64×64` sheet rows, and anchor specs
 - [docs/CHARACTER_PROMPTS.md](../../docs/CHARACTER_PROMPTS.md) — Copy-paste pose prompts & cast briefs
 - [docs/LEVEL_PROMPTS.md](../../docs/LEVEL_PROMPTS.md) — Stage layer specs, prop/pickup prompts, and stage briefs
-- [docs/CONTRIBUTING.md](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art) — [Preview Art](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art), [Add a Character](../../docs/CONTRIBUTING.md#add-a-character), [Add an Enemy](../../docs/CONTRIBUTING.md#add-an-enemy), [Add a Level](../../docs/CONTRIBUTING.md#add-a-level)
+- [docs/CONTRIBUTING.md](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art) — [Preview Art](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art), [Add a Character](../../docs/CONTRIBUTING.md#add-a-character), [Add an Enemy](../../docs/CONTRIBUTING.md#add-an-enemy), [Add a Level](../../docs/CONTRIBUTING.md#add-a-level), [Add a Delivery Stage](../../docs/CONTRIBUTING.md#add-a-delivery-stage)
 - [README.md](../../README.md) — Quick start commands (`npm run dev`, `npm test`)

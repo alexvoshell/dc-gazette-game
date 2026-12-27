@@ -836,6 +836,47 @@ describe('real content (GAME_CONTENT)', () => {
     expect(flow.characterId).toBe('lars');
   });
 
+  it('pathSelect lists all three paths in registry order and wraps navigation', () => {
+    expect(listPaths(GAME_CONTENT).map((path) => path.id)).toEqual([
+      'demo',
+      'night-market-campaign',
+      'paperboy',
+    ]);
+
+    let flow = toPathSelect(createMenuFlow(GAME_CONTENT), GAME_CONTENT);
+    expect(flow.pathId).toBe('night-market-campaign'); // default opens the campaign
+    flow = tapDown(flow, GAME_CONTENT);
+    expect(flow.pathId).toBe('paperboy');
+    flow = tapDown(flow, GAME_CONTENT);
+    expect(flow.pathId).toBe('demo'); // wraps around
+    flow = tapDown(flow, GAME_CONTENT);
+    expect(flow.pathId).toBe('night-market-campaign');
+    flow = tapUp(flow, GAME_CONTENT);
+    expect(flow.pathId).toBe('demo'); // wraps up to the first path
+    flow = tapUp(flow, GAME_CONTENT);
+    expect(flow.pathId).toBe('paperboy');
+  });
+
+  it('the paperboy level select lists the three delivery stages in order and backs to path select', () => {
+    let flow = toLevelSelectAt('paperboy', 'stage-06-paper-route', GAME_CONTENT);
+    expect(flow.pathId).toBe('paperboy');
+    expect(flow.levelId).toBe('stage-06-paper-route');
+
+    const expected = ['stage-06-paper-route', 'stage-07-paper-traffic', 'stage-08-paper-race'];
+    const visited: string[] = [];
+    for (let i = 0; i < expected.length; i += 1) {
+      visited.push(flow.levelId);
+      flow = tapDown(flow, GAME_CONTENT);
+    }
+    expect(visited).toEqual(expected);
+    expect(flow.levelId).toBe(expected[0]); // wraps within the paperboy path
+
+    // Back from level select returns to path select with paperboy highlighted.
+    const back = tapBack(flow, GAME_CONTENT);
+    expect(back.screen).toBe('pathSelect');
+    expect(back.pathId).toBe('paperboy');
+  });
+
   it('Demo path can only start Downtown, and completion returns to the title', () => {
     let flow = toPathSelect(createMenuFlow(GAME_CONTENT), GAME_CONTENT);
     flow = tapUp(flow, GAME_CONTENT); // night-market-campaign -> demo (wraps)
@@ -932,6 +973,33 @@ describe('real content (GAME_CONTENT)', () => {
     expect(flow.screen).toBe('splash');
     expect(flow.pathId).toBe('night-market-campaign');
     expect(flow.levelId).toBe('stage-02-night-market');
+  });
+
+  it('completing the Paper Route advances to the Paper Traffic stage (single-hero fast start)', () => {
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(GAME_CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-06-paper-route',
+        characterId: 'street-hero',
+        pathId: 'paperboy',
+      },
+      { kind: 'completed', playerDeliveries: 6 },
+    );
+    for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
+      flow = advance(flow, frame(), GAME_CONTENT).flow;
+    }
+    // Paper Traffic allows exactly one hero, so the closing tick starts it
+    // directly (no hero select).
+    const result = advance(flow, frame(), GAME_CONTENT);
+    expect(result.flow.pathId).toBe('paperboy');
+    expect(result.flow.levelId).toBe('stage-07-paper-traffic');
+    expect(result.flow.characterId).toBe('street-hero');
+    expect(result.start).toEqual({
+      characterId: 'street-hero',
+      levelId: 'stage-07-paper-traffic',
+      pathId: 'paperboy',
+    });
   });
 
   it('completing Paper Traffic advances to the Paper Race stage', () => {

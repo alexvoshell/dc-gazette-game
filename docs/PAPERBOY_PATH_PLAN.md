@@ -2,7 +2,7 @@
 
 This document is the implementation brief for three playable Paperboy-style demo stages. It is written for developers who are new to the codebase. Build placeholder graphics and tune the game loop first; final character, vehicle, traffic, building, music, and sound assets can replace the placeholders later.
 
-**Scope:** design and task breakdown only. This document does not say the stages are implemented.
+**Scope:** design and task breakdown. Status: Tasks 0–4 shipped the three delivery stages and the Paperboy path (branch `paperboy-demo-path`); Task 5 completed the integration, headless playtests, and documentation. The "Balance Notes (initial headless playtests)" section below records the first observed playtest numbers.
 
 ## Goals
 
@@ -224,6 +224,41 @@ Record the results instead of tuning from one playthrough:
 - Test with keyboard and touch. On touch, confirm movement can be held while tapping Attack and that the secondary button's bike hop works.
 - Initial target: a new tester should complete Stage 1 in one or two attempts; after a few attempts, Stage 2 should feel avoidable and Stage 3 should produce varied outcomes rather than a guaranteed winner.
 - Change one tuning category at a time (timer/window, traffic speed/density, or rival pace/reaction). Keep a short before/after note so the team knows why values changed.
+
+## Balance Notes (initial headless playtests)
+
+Recorded with a temporary scripted headless harness (a vitest file driving `stepSimulation` with fixed inputs, deleted after recording — the numbers below are the record). The "competent delivery" script always targets the first open target in route order, glides into its side lane, and throws the moment the rider enters the horizontal delivery window (30u). Diagonal movement is normalized exactly as in game (simultaneous X+Y input runs at ~70% of single-axis speed, so scripted approaches are a little slower than pure sprints). Fixed seeds 1 / 42 / 7 were used; all delivery stages contain no RNG, so every run reproduced identical results across seeds — the numbers below are deterministic.
+
+### Stage 1 — Paper Route (28s timer, 6 targets)
+
+- Competent run: **8.65s to complete, 6/6 deliveries, first delivery at 0.88s, 0 misses** (rider ends at x≈802, about 18u short of the last target at x=820 — that paper was delivered from inside the 30u window).
+- Idle run: **TIME UP at 28.02s with 0 deliveries** — the timeout failure path works as designed.
+
+First impression: a competent player finishes in roughly a third of the timer (~3.2× headroom). Near/far lane targeting read unambiguously to the script, and the 30u window was easy to hit. 28s is generous for the demo; tighten it only if manual playtests confirm the same headroom.
+
+### Stage 2 — Traffic Route (finish at x=920, 6 targets, 6 cars)
+
+- Safe mid-lane sprint (no throws): **8.88s to complete, 0 collisions, 0 deliveries** — the empty mid lane is a guaranteed clean route, as designed.
+- Delivery attempt (all 6 targets): **10.75s to complete, 6/6 deliveries, 0 misses, 1 collision event / 3.00s cumulative slowdown**. Net cost of delivering over the safe route: +1.87s.
+
+Collision detail: the hit came at t≈4.60s from car-4 (near lane, moving right at 48u/s) while the script cruised the near lane toward target 4. While slowed the rider crawls at 30% speed (28.8u/s); car-4 is faster, so it keeps passing through the rider's ±28u collision window — one sustained overlap re-armed the 0.75s slowdown timer three more times, totalling 3.00s. A rider who keeps running straight through a car's lane cannot outrun it; lane changes and the hop (z ≥ 12 clears traffic) are the escapes.
+
+First impression: the collision penalty (slowdown, no damage) is readable, and the safe route is discoverable. All six cars (45–60u/s) outrun a slowed rider, so any near/far-lane collision risks a ~3s crawl unless the player reacts with a hop or lane change. Noted as an observation, not a defect.
+
+### Stage 3 — Delivery Race (finish at x=920, 8 targets, rival speed 96u/s, reaction 0.35s)
+
+| Player script                                  | Result                                                              | Time   | Player / rival deliveries      |
+| ---------------------------------------------- | ------------------------------------------------------------------- | ------ | ------------------------------ |
+| Full delivery (park and throw at every target) | **RIVAL WINS**                                                      | 10.25s | 2 / 6                          |
+| Sprint only (no throws)                        | **RIVAL WINS**                                                      | 8.88s  | 0 / 8                          |
+| Mixed (first 4 deliveries, then sprint)        | **RIVAL WINS**                                                      | 10.25s | 2 / 6                          |
+| Idle (30s cap)                                 | no outcome (race only ends when the player crosses the finish line) | 30.00s | 0 / 8 (rival clamped at x=944) |
+
+_Caveat — script limitation, not a stage verdict:_ all four rows are scripted park-and-throw or no-throw runs, so the all-RIVAL-WINS results describe those scripts, not a finding that the player cannot win. The natural counter (throwing while passing through instead of parking) is untested headlessly and awaits manual playtest.
+
+The rival never stops advancing in x (full-speed streaming) and re-selects the nearest open target every 0.35s, so it delivers while passing the scripted park-and-throw pattern. The scripted full-delivery player took the first two targets before being overtaken; throws at targets the rival had already claimed are absorbed silently (no delivery, no miss — the run recorded 0 misses, and all 8 targets ended claimed: 2 + 6, no contested buildings). The "mixed" script degenerated into the full-delivery behavior because the rival out-delivered it before the 4th delivery landed.
+
+First impression: against a rider who parks at each target, the rival is very strong — the race rewards keeping speed up while delivering, which is exactly what the rival does. A player who throws while passing through (instead of parking) is the natural counter and should be confirmed in manual playtests. No tuning was changed: the rival is a deterministic benchmark rider, not a knob.
 
 ## Out of Scope for the Demo
 
