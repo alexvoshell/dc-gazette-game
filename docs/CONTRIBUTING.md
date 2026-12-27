@@ -3,7 +3,7 @@
 Guide for developers and artists contributing to **DC Gazette Game**.
 
 - Just dropping in art or previewing sprites? Jump to [Replace or Preview Existing Art](#replace-or-preview-existing-art).
-- Adding new game content? Jump to [Add a Character](#add-a-character), [Add an Enemy](#add-an-enemy), or [Add a Level](#add-a-level).
+- Adding new game content? Jump to [Add a Character](#add-a-character), [Add an Enemy](#add-an-enemy), [Add a Level](#add-a-level), or [Add a Path](#add-a-path).
 
 ---
 
@@ -113,10 +113,10 @@ No TypeScript edits needed!
    ```
    `enemies` is the eligible enemy pool; each wave draws from it using the deterministic simulation. `waves` entries must be positive integers. Character and enemy IDs must match registered content.
 5. Keep the player start inside `playfield.minX..maxX` and `playfield.minY..maxY`. Enemies spawn in the playfield during each wave.
-6. **Register it** in [src/content/levels/index.ts](../src/content/levels/index.ts):
-   - Add `[newLevel.id]: newLevel` to `LEVEL_REGISTRY`.
-   - Add `newLevel.id` to `STAGE_ORDER` in progression order.
-   - Optionally set `DEFAULT_LEVEL_ID` while testing the new stage directly.
+6. **Register it:**
+   - Add `[newLevel.id]: newLevel` to `LEVEL_REGISTRY` in [src/content/levels/index.ts](../src/content/levels/index.ts).
+   - Add `newLevel.id` to a path's `levelIds` in [src/content/paths.ts](../src/content/paths.ts) (or create a new path first — see [Add a Path](#add-a-path)). Its position within `levelIds` defines the progression order.
+   - `DEFAULT_LEVEL_ID` in `src/content/paths.ts` must stay the first stage of the default path (enforced by `tests/content/content.test.ts`); change it only when the default path's first stage changes.
 7. **Update docs:**
    - Add the new stage row to [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md#levels).
    - Add its brief and palette to [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md#ready-to-use-stage-briefs).
@@ -124,6 +124,47 @@ No TypeScript edits needed!
 8. **Verify:**
    - `tests/content/content.test.ts` checks bounds, wave sizes, enemy pool references, hero whitelists, and stage registration.
    - Run all 5 verification commands listed in [Workflow](#workflow).
+
+---
+
+## Add a Path
+
+A path is an ordered route through one or more stages (`PathDef` in `src/engine/schemas.ts`). Stages keep their own definitions; paths only reference stage IDs.
+
+1. **Pick a lowercase kebab-case ID** (e.g., `maduro-gauntlet`).
+2. **Define the path** in [src/content/paths.ts](../src/content/paths.ts):
+   ```ts
+   export const maduroGauntlet: PathDef = {
+     id: 'maduro-gauntlet',
+     displayName: 'Maduro Gauntlet',
+     description: 'One hero, three rooms.',
+     levelIds: [maduroCompound.id, maduroChambers.id, maduroBathroom.id],
+   };
+   ```
+   - Each stage ID must be registered; a stage may appear in several paths but only once per path.
+   - Add it to `PATH_REGISTRY` (order there is the menu order on the path-select screen).
+3. **Optionally change the default** by setting `DEFAULT_PATH_ID` (splash preview, and where completion returns after the final stage of any path). Keep `DEFAULT_LEVEL_ID` equal to the default path's first stage.
+4. **Update docs:**
+   - Describe the route in [GDD.md](GDD.md) (core loop / stage notes).
+   - Add the path's stage list to [ARCHITECTURE.md](ARCHITECTURE.md) (paths bullet) if the shipped paths change.
+5. **Verify:**
+   - Add a case to `tests/content/content.test.ts` (known stages, no duplicates, expected order).
+   - Add a menu-flow test to `tests/engine/menu.test.ts` for progression and final-stage reset on the new path.
+   - Run all 5 verification commands listed in [Workflow](#workflow).
+
+---
+
+## Touch Controls: Manual Device Checklist
+
+Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), but the DOM binding (`src/input/touchAdapter.ts`) and responsive CSS need a real device before release. Verify on at least one iOS Safari and one Android Chrome device:
+
+- **Viewport shapes:** wide phone (aspect ratio ≥ 3:2, e.g. iPhone landscape) — controls sit below the playfield; squarer screen (e.g. portrait phone) — controls overlap the playfield's bottom corners with the center of the screen visible.
+- **Multi-touch:** hold the joystick in one direction while pressing `A` (and then `J`) with another finger — movement and actions work at the same time.
+- **Interruptions:** no control stays stuck after: lifting a finger, `pointercancel` (e.g. an incoming call), switching tabs / minimizing (blur), rotating the device, or closing and reopening the browser.
+- **Safe areas:** on a notched device the joystick, buttons, and the toggle pill are not hidden behind the notch or home indicator.
+- **Toggle:** the “Touch” pill starts **off** on every fresh load (state is intentionally not persisted); toggling on/off shows/hides all controls and a toggle-off while playing releases everything.
+- **Menus:** use the joystick or keyboard to highlight a path/level/hero, then tap the game canvas to confirm; the one-hero fast path still skips hero select (e.g. choose Night Market → straight to gameplay as Lars).
+- **Keyboard coexistence:** with the overlay on, keyboard play and menu navigation still work normally.
 
 ---
 
@@ -150,4 +191,5 @@ No TypeScript edits needed!
 | [SPRITE_SPEC.md](SPRITE_SPEC.md)                      | Pixel dimensions, `64×64` sheet rows, anchors, style rules    |
 | [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)          | Pose prompts and hero/enemy cast briefs                       |
 | [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                  | Stage layer specs, prop/pickup prompts, stage briefs          |
+| [TODO.md](TODO.md)                                    | Path & touch control design notes, task breakdowns            |
 | [public/assets/README.md](../public/assets/README.md) | Drop-in folder tree for PNG assets                            |

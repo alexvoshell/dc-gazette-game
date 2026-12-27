@@ -1,6 +1,6 @@
 # DC Gazette Game
 
-An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer. Gameplay starts from an arcade-style flow: **splash → level select → hero select → fight**, with per-stage hero rosters.
+An early-90s arcade belt-scroller web game (inspired by _The Simpsons_ and _Teenage Mutant Ninja Turtles_), built with a headless, unit-tested TypeScript 2.5D engine and a custom HTML5 Canvas 2D renderer. Gameplay starts from an arcade-style flow: **splash → path select → level select → hero select → fight**, with per-stage hero rosters and stages grouped into selectable paths (Demo and the Night Market campaign).
 
 ## Quick Start
 
@@ -71,6 +71,13 @@ _(Equivalently: `make check` or `npm run check`.)_
 | Menu: move                       | Arrow keys or `WASD`                    |
 | Menu: confirm                    | `Z`, `J`, `X`, `K`, `Space`, or `Enter` |
 | Menu: back                       | `C` or `L`                              |
+| Touch: show/hide overlay         | “Touch” pill along the bottom edge      |
+| Touch: move                      | Virtual joystick (bottom-left)          |
+| Touch: attack                    | `A` button (bottom-right)               |
+| Touch: jump                      | `J` button (bottom-right)               |
+| Touch: menu confirm              | Tap the game canvas                     |
+
+The touch overlay starts **off** and does not persist between visits; flip it on with the bottom-edge pill. Tapping only confirms while menus are showing — during gameplay the joystick and `A`/`J` buttons are the touch interface, and movement + attack can be held at the same time. Keyboard input always works, with or without the overlay.
 
 Night Market music starts on the first key press or a click on the game screen. It starts and loops from 5 seconds into the track. Use **Start music** or **Mute music** below the screen to control playback. Music pauses with the game and when the tab is hidden. Punch effects play when a hit lands. Two health crates appear per stage, after waves two and three. They take two hits and heal the actor who breaks them, with a sound when HP is restored. Stage clear appears only after the final wave. Commando’s magic-wave sound plays on every attack, including misses.
 
@@ -85,6 +92,7 @@ Night Market music starts on the first key press or a click on the game screen. 
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)           | Workflow + guides: [Add a Character](docs/CONTRIBUTING.md#add-a-character), [Add an Enemy](docs/CONTRIBUTING.md#add-an-enemy), [Add a Level](docs/CONTRIBUTING.md#add-a-level), [Preview Art](docs/CONTRIBUTING.md#replace-or-preview-existing-art) |
 | [docs/GDD.md](docs/GDD.md)                             | Game design document (concept, core loop, mechanics, roadmap)                                                                                                                                                                                       |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | Engine architecture, content registry, 2.5D coordinates, input abstraction                                                                                                                                                                          |
+| [docs/TODO.md](docs/TODO.md)                           | Path progression and mobile control design notes, task breakdowns, and acceptance criteria                                                                                                                                                          |
 | [public/assets/README.md](public/assets/README.md)     | Drop-in PNG asset folder tree                                                                                                                                                                                                                       |
 | [AGENTS.md](AGENTS.md)                                 | Repo conventions, doc checklist, and verification gates for AI contributors                                                                                                                                                                         |
 
@@ -95,13 +103,14 @@ public/assets/   Drop-in PNG sprite sheets, portraits, and parallax stage layers
 src/
   engine/        Headless 2.5D simulation, schemas, registry, and menu flow (zero DOM/browser deps)
   content/       Data-only characters, enemies, and levels (validated by unit tests)
-  input/         Browser input adapters (keyboard now; touch/gamepad ready)
+  input/         Browser input adapters (keyboard and touch; gamepad ready)
   render/        Thin HTML5 Canvas 2D renderer, menu screens, sprite slicer, and fallback asset loader
   main.ts        Wires the fixed-timestep loop across the menu flow and simulation, content, and renderer
 tests/
   engine/        Fast deterministic Vitest engine tests (simulation, combat, menu flow)
   content/       Schema, bounds, and spawn validation tests
-  render/        Pure sprite-frame indexing tests
+  input/         Touch-to-RawInput mapping tests (pure core, no DOM)
+  render/        Menu screen and sprite-frame indexing tests
 docs/            Design, architecture, contributor, and artist handoff documentation
 ```
 

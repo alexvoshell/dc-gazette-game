@@ -8,7 +8,7 @@ A punchy, brightly colored early-90s arcade belt-scroller set in a stylized stre
 
 1. Scroll along a 2.5D street stage from left to right.
 2. Fight waves of enemies using positioning (X/Y lane alignment), jumping (Z height), and primary attacks. Commando’s magic wave hits the first eligible enemy ahead within range.
-3. Defeat each enemy wave, move forward to bring on the next wave, and choose a hero for the next stage after victory. Stages loop after the final win.
+3. Defeat each enemy wave, move forward to bring on the next wave, and choose a hero for the next stage after victory. Stages are grouped into selectable paths; the next stage is always the following stage of the selected path, and completing a path's final stage returns to the title screen with the default path selected.
 4. Break health crates in two hits to restore up to 35 HP to the actor who breaks them.
 5. Rack up score and survive with limited HP (and future lives/continues).
 
@@ -24,7 +24,7 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 ## Input Philosophy
 
 - Simple web interface with keyboard controls first.
-- Clean input abstraction (`RawInput`) so on-screen mobile touch controls and Gamepad support can plug in later without touching engine code.
+- Clean input abstraction (`RawInput`) so new input sources never touch engine code: keyboard comes first, the on-screen touch overlay (virtual joystick, Attack/Jump, tap-to-confirm) merges into the same pipeline, and Gamepad support remains a future adapter.
 - Pre-game menus reuse the same input pipeline: confirm = attack/jump edge, back = special edge, navigation = rising edges of `moveY`. The menu flow itself is a pure headless reducer (`src/engine/menu.ts`).
 
 ## Milestones
@@ -33,14 +33,16 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 - [x] **M0.5 — Extensible Content & Artist Pipeline:** Data-driven characters/enemies/levels (`src/content/`), sprite sheet slicer + fallback loader, artist handoff specs and prompts.
 - [ ] **M1 — Combat Feel:** 3-hit jab combo, jump kick, dash attack, grab/throw, enemy knockdowns and invulnerability frames.
 - [ ] **M2 — Stage Flow:** Camera-lock wave zones ("GO!" arrow prompt), destructible street props, health pickups, boss encounter.
-- [x] **M2.5 — Pre-game Flow:** Splash screen (reuses Night Market parallax), level select, and hero select driven by a headless, unit-tested menu state machine; per-stage hero rosters via `LevelDef.availableCharacterIds`.
+- [x] **M2.5 — Pre-game Flow:** Splash screen (reuses Night Market parallax), path select, level select, and hero select driven by a headless, unit-tested menu state machine; per-stage hero rosters via `LevelDef.availableCharacterIds`.
+- [x] **M2.6 — Paths & Touch Controls:** Stages grouped into selectable paths (Demo; Night Market campaign) with path-scoped progression and reset to the default path on completion; responsive touch overlay (fixed digital joystick, Attack/Jump, tap-to-confirm, safe-area aware) feeding the shared `RawInput` pipeline.
 - [ ] **M3 — Art & Audio:** Final pixel art characters/tiles delivered into `public/assets/`, Web Audio retro SFX & music hooks.
-- [ ] **M4 — Multiplayer & Mobile:** Local 2–4 player input slots, optional responsive touch controls overlay.
+- [ ] **M4 — Multiplayer:** Local 2–4 player input slots (the mobile touch overlay shipped in M2.6).
 
 ## Related Docs
 
 - [README.md](../README.md) — Quick start & controls
 - [ARCHITECTURE.md](ARCHITECTURE.md) — Headless engine & data-driven content design
+- [TODO.md](TODO.md) — Path progression and mobile control implementation notes with device checks
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Step-by-step guides to add characters, enemies, levels, and art
 - [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Start-here artist checklist
 - [SPRITE_SPEC.md](SPRITE_SPEC.md) — Sprite sheet & resolution specs
