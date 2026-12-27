@@ -3,7 +3,8 @@ import { GAME_CONTENT } from '../../src/content';
 import { ENEMY_CONFIG, FIXED_DT, PLAYER_CONFIG, PLAYFIELD } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
-import type { RawInput } from '../../src/engine/types';
+import { asBrawlerLevel } from '../../src/engine/schemas';
+import { asBrawlerState, type RawInput } from '../../src/engine/types';
 
 function makeFrame(overrides: Partial<RawInput> = {}) {
   const raw = { ...createEmptyRawInput(), ...overrides };
@@ -20,6 +21,8 @@ describe('stepSimulation', () => {
       levelId: 'stage-01-downtown',
       randomSeed: 1234,
     });
+    asBrawlerState(state);
+    asBrawlerState(replay);
 
     expect(state.waveCount).toBe(4);
     expect(state.waveIndex).toBe(0);
@@ -55,13 +58,12 @@ describe('stepSimulation', () => {
       levelId: 'stage-02-night-market',
       randomSeed: 4321,
     });
+    asBrawlerState(state);
+    const level = GAME_CONTENT.levels['stage-02-night-market']!;
+    asBrawlerLevel(level);
 
     expect(state.enemies).toHaveLength(1);
-    expect(
-      state.enemies.every((enemy) =>
-        GAME_CONTENT.levels['stage-02-night-market']!.enemyPool.includes(enemy.kind),
-      ),
-    ).toBe(true);
+    expect(state.enemies.every((enemy) => level.enemyPool.includes(enemy.kind))).toBe(true);
 
     for (const enemy of state.enemies) enemy.state = 'defeated';
     stepSimulation(state, makeFrame(), FIXED_DT, GAME_CONTENT);
@@ -120,6 +122,7 @@ describe('stepSimulation', () => {
 
   it('lands attacks, triggers hitstop, damages enemies, and awards score on defeat', () => {
     const state = createGameState();
+    asBrawlerState(state);
     const enemy = state.enemies[0]!;
     enemy.x = state.player.x + 30;
     enemy.y = state.player.y;
@@ -146,6 +149,7 @@ describe('stepSimulation', () => {
 
   it('does not report a hit when a punch misses', () => {
     const state = createGameState();
+    asBrawlerState(state);
     const tracker = new InputTracker();
     stepSimulation(state, tracker.update({ ...createEmptyRawInput(), attack: true }), FIXED_DT);
     for (let i = 0; i < 8; i += 1) {

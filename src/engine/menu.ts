@@ -1,5 +1,5 @@
 import type { GameContent, LevelDef } from './schemas';
-import type { InputFrame } from './types';
+import type { InputFrame, StageOutcome } from './types';
 import { availableCharactersFor, listPaths } from './registry';
 
 /**
@@ -13,7 +13,12 @@ import { availableCharactersFor, listPaths } from './registry';
  *
  *   splash -> pathSelect -> levelSelect -> heroSelect -> (start)
  *      ^           ^              ^            |          |
- *      +---(back)---+---(back)-----+---(back)--+  stageWon <-+
+ *      +---(back)---+---(back)-----+---(back)--+          |
+ *                                               stageWon <-+
+ *
+ *   After a stage ends, main.ts enters stageWon (path progression) or
+ *   stageFailed (confirm Retry -> (start) for the same stage; confirm
+ *   Back or specialPressed -> levelSelect).
  *
  * Path navigation wraps through all registered paths. Stage navigation
  * and stage-win progression are scoped to the selected path; completing
@@ -21,9 +26,13 @@ import { availableCharactersFor, listPaths } from './registry';
  * reset to the configured default path.
  */
 
-export type MenuScreen = 'splash' | 'pathSelect' | 'levelSelect' | 'heroSelect' | 'stageWon';
+export type MenuScreen =
+  'splash' | 'pathSelect' | 'levelSelect' | 'heroSelect' | 'stageWon' | 'stageFailed';
 
 export const STAGE_WON_TICKS = 180;
+
+/** Selection on the stageFailed screen: retry the stage or return to it. */
+export type FailedSelection = 'retry' | 'back';
 
 export interface MenuFlow {
   screen: MenuScreen;
@@ -37,6 +46,10 @@ export interface MenuFlow {
   characterId: string;
   /** Previous frame's moveY for rising-edge navigation. */
   prevMoveY: number;
+  /** Outcome of the last finished stage; drives the stageWon/stageFailed text. */
+  outcome?: StageOutcome;
+  /** Highlighted row on the stageFailed screen. */
+  failedSelection: FailedSelection;
 }
 
 /** Set on the frame the player confirms heroSelect (or a single-hero stage). */
@@ -112,11 +125,28 @@ export function createMenuFlow(content: GameContent): MenuFlow {
     levelId,
     characterId: defaultHeroForLevel(content, levelId),
     prevMoveY: 0,
+    failedSelection: 'retry',
   };
 }
 
-export function enterStageWon(flow: MenuFlow): MenuFlow {
-  return { ...flow, screen: 'stageWon', tick: 0, prevMoveY: 0 };
+export function enterStageWon(flow: MenuFlow, outcome: StageOutcome): MenuFlow {
+  return { ...flow, screen: 'stageWon', tick: 0, prevMoveY: 0, outcome, failedSelection: 'retry' };
+}
+
+/**
+ * Enters the stage-failure screen (delivery timeout / defeat): offers
+ * Retry (re-starts the same stage with fresh state) and Back (returns to
+ * the level select screen).
+ */
+export function enterStageFailed(flow: MenuFlow, outcome: StageOutcome): MenuFlow {
+  return {
+    ...flow,
+    screen: 'stageFailed',
+    tick: 0,
+    prevMoveY: 0,
+    outcome,
+    failedSelection: 'retry',
+  };
 }
 
 /**
@@ -148,6 +178,7 @@ export function advanceMenuFlow(
   let levelId = flow.levelId;
   let characterId = flow.characterId;
   let prevMoveY = input.moveY;
+  let failedSelection: FailedSelection = flow.failedSelection;
   let start: MenuStartRequest | undefined;
 
   if (screen === 'splash') {
@@ -236,6 +267,22 @@ export function advanceMenuFlow(
       tick = 0;
       prevMoveY = 0;
     }
+  } else if (screen === 'stageFailed') {
+    if (upPressed || downPressed) {
+      failedSelection = failedSelection === 'retry' ? 'back' : 'retry';
+    }
+
+    if (backPressed) {
+      screen = 'levelSelect';
+    } else if (confirmPressed) {
+      if (failedSelection === 'retry') {
+        // Re-enter the same stage through the normal start flow, which
+        // builds a fresh GameState (retry resets timer and all targets).
+        start = { characterId, levelId, pathId };
+      } else {
+        screen = 'levelSelect';
+      }
+    }
   } else {
     const available = availableCharactersFor(content, levelId);
     if (available.length > 1) {
@@ -268,6 +315,7 @@ export function advanceMenuFlow(
       levelId,
       characterId,
       prevMoveY,
+      failedSelection,
     },
     start,
   };

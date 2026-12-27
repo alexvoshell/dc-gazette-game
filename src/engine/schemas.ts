@@ -102,7 +102,12 @@ export interface StageLayersSpec {
   groundUrl?: string;
 }
 
-export interface LevelDef {
+/**
+ * Common stage data shared by every mode: identity, dimensions, start
+ * position, presentation layers, music, and character roster. Mode-specific
+ * rules live in the `BrawlerLevelDef` / `DeliveryLevelDef` branches.
+ */
+export interface StageDef {
   id: string;
   displayName: string;
   description: string;
@@ -117,14 +122,8 @@ export interface LevelDef {
     x: number;
     y: number;
   };
-  /** Crates appear near the player after the specified number of waves. */
-  healthCrates?: readonly { id: string; afterWave: number; offsetX: number; y: number }[];
   /** Decorative walkers on the sidewalk, separate from combat actors. */
   backgroundWalkers?: readonly BackgroundWalkerDef[];
-  /** Enemy IDs selected randomly for each wave. */
-  enemyPool: readonly string[];
-  /** Number of enemies in each wave. */
-  waveSizes: readonly number[];
   /**
    * Character IDs playable in this level. When omitted, every character in
    * the game is available. When present, the list must be non-empty and must
@@ -137,6 +136,78 @@ export interface LevelDef {
   /** Optional video played after the final wave of this level. */
   completionCutsceneUrl?: string;
   fallbackPalette: LevelPalette;
+}
+
+export interface BrawlerLevelDef extends StageDef {
+  mode: 'brawler';
+  /** Crates appear near the player after the specified number of waves. */
+  healthCrates?: readonly { id: string; afterWave: number; offsetX: number; y: number }[];
+  /** Enemy IDs selected randomly for each wave. */
+  enemyPool: readonly string[];
+  /** Number of enemies in each wave. */
+  waveSizes: readonly number[];
+}
+
+export type DeliverySide = 'far' | 'near';
+export type RoadLane = 'far' | 'mid' | 'near';
+
+export interface DeliveryTargetConfig {
+  id: string;
+  x: number;
+  side: DeliverySide;
+}
+
+export interface TrafficActorConfig {
+  id: string;
+  x: number;
+  lane: RoadLane;
+  direction: 1 | -1;
+  speed: number;
+}
+
+export interface RivalConfig {
+  startOffsetX: number;
+  speed: number;
+  reactionDelay: number;
+}
+
+/**
+ * Authored per-stage delivery rules (parsed from delivery.yaml in
+ * src/content/levels/stageConfig.ts). Stage variants (timed / traffic /
+ * race) are data, not sub-modes: the presence of `timerSeconds`, `traffic`,
+ * and `rival` selects the active rules.
+ */
+export interface DeliveryStageConfig {
+  /** Countdown in seconds; when present the stage fails at zero. */
+  timerSeconds?: number;
+  /** Horizontal distance from a target within which a throw can reach it. */
+  deliveryWindowX: number;
+  /** Seconds between consecutive throws. */
+  throwCooldown: number;
+  /** Finish-line position for traffic/race stages; undefined for timed. */
+  finishX?: number;
+  targets: readonly DeliveryTargetConfig[];
+  traffic?: readonly TrafficActorConfig[];
+  rival?: RivalConfig;
+}
+
+export interface DeliveryLevelDef extends StageDef {
+  mode: 'delivery';
+  delivery: DeliveryStageConfig;
+}
+
+export type LevelDef = BrawlerLevelDef | DeliveryLevelDef;
+
+/**
+ * Checked narrowing for the brawler branch: throws when the level is not a
+ * brawler stage so tests and consumers fail loudly instead of casting.
+ */
+export function asBrawlerLevel(level: LevelDef): asserts level is BrawlerLevelDef {
+  if (level.mode !== 'brawler') {
+    throw new Error(
+      `Expected a brawler level, found mode "${level.mode}" for level "${level.id}".`,
+    );
+  }
 }
 
 export interface BackgroundWalkerDef {

@@ -1,14 +1,15 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
-import type { LevelDef } from '../../../../engine/schemas';
+import type { BrawlerLevelDef } from '../../../../engine/schemas';
 import combatYaml from './combat.yaml?raw';
 import { parseStageCombatConfig } from '../../stageConfig';
 import { stage02NightMarket } from '../stage-02-night-market';
 
 const combat = parseStageCombatConfig(combatYaml, 'stage-03-maduro-compound');
 
-export const stage03MaduroCompound: LevelDef = {
+export const stage03MaduroCompound: BrawlerLevelDef = {
   id: 'stage-03-maduro-compound',
   displayName: 'Stage 3: Maduro Compound',
+  mode: 'brawler',
   description: 'A rain-soaked approach to the fortified compound beneath a mountain skyline.',
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },

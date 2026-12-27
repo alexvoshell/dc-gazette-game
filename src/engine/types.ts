@@ -1,3 +1,5 @@
+import type { DeliverySide, TrafficActorConfig } from './schemas';
+
 export type Facing = 1 | -1;
 
 export type ActorState = 'idle' | 'walk' | 'jump' | 'attack' | 'hurt' | 'defeated';
@@ -75,7 +77,23 @@ export interface InputFrame extends RawInput {
   pausePressed: boolean;
 }
 
-export interface GameState {
+/**
+ * Terminal result of a stage. Rendering and path progression read this
+ * instead of inferring the outcome from mode-specific fields.
+ */
+export type StageOutcome =
+  | { kind: 'completed' }
+  | { kind: 'defeated' }
+  | { kind: 'timed-out' }
+  | {
+      kind: 'race';
+      result: 'win' | 'tie' | 'rival-wins';
+      playerDeliveries: number;
+      rivalDeliveries: number;
+    };
+
+/** Common per-tick state shared by every stage mode. */
+export interface StageState {
   tick: number;
   elapsed: number;
   paused: boolean;
@@ -89,19 +107,96 @@ export interface GameState {
   };
   cameraX: number;
   score: number;
-  combatHitCount: number;
-  healthPickupCount: number;
-  waveIndex: number;
-  waveCount: number;
   randomState: number;
-  remainingEnemyIds: string[];
-  awaitingWaveAdvance: boolean;
-  waveAdvanceX: number;
-  stageCleared: boolean;
   hitstopTimer: number;
   shakeTimer: number;
   shakeIntensity: number;
   player: Player;
+}
+
+export interface BrawlerGameState extends StageState {
+  mode: 'brawler';
+  combatHitCount: number;
+  healthPickupCount: number;
+  waveIndex: number;
+  waveCount: number;
+  remainingEnemyIds: string[];
+  awaitingWaveAdvance: boolean;
+  waveAdvanceX: number;
+  stageCleared: boolean;
   enemies: Enemy[];
   healthCrates: HealthCrate[];
+}
+
+export type DeliveryTargetOwner = 'open' | 'player' | 'rival' | 'contested';
+
+export interface DeliveryTarget {
+  id: string;
+  x: number;
+  side: DeliverySide;
+  owner: DeliveryTargetOwner;
+}
+
+export interface PaperProjectile {
+  id: string;
+  owner: 'player' | 'rival';
+  targetId: string;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+}
+
+export interface TrafficActor extends TrafficActorConfig {
+  y: number;
+  collisionCooldown: number;
+}
+
+export interface RivalRider {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  facing: Facing;
+  state: ActorState;
+  targetId: string | null;
+  reactionTimer: number;
+  throwCooldown: number;
+  animTime: number;
+}
+
+export interface DeliveryModeState {
+  /** Stage countdown; undefined for stages without a timer. */
+  timerSeconds: number | undefined;
+  /** Finish-line position; undefined for timed stages. */
+  finishX: number | undefined;
+  targets: DeliveryTarget[];
+  papers: PaperProjectile[];
+  traffic: TrafficActor[];
+  rivals: RivalRider[];
+  playerDeliveries: number;
+  rivalDeliveries: number;
+  throwCooldown: number;
+  slowdownTimer: number;
+  /** Set once, on the terminal tick. */
+  outcome: StageOutcome | undefined;
+}
+
+export interface DeliveryGameState extends StageState {
+  mode: 'delivery';
+  delivery: DeliveryModeState;
+}
+
+export type GameState = BrawlerGameState | DeliveryGameState;
+
+/**
+ * Checked narrowing for the brawler branch: throws when the state is not a
+ * brawler stage so tests and consumers fail loudly instead of casting.
+ */
+export function asBrawlerState(state: GameState): asserts state is BrawlerGameState {
+  if (state.mode !== 'brawler') {
+    throw new Error(
+      `Expected a brawler game state, found mode "${state.mode}" for level "${state.levelId}".`,
+    );
+  }
 }

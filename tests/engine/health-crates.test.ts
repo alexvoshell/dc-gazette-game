@@ -3,10 +3,13 @@ import { GAME_CONTENT } from '../../src/content';
 import { HEALTH_CRATE_HEAL, HEALTH_CRATE_REVEAL_SECONDS } from '../../src/engine/healthCrates';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 import { listLevels } from '../../src/engine/registry';
+import { asBrawlerLevel } from '../../src/engine/schemas';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
+import { asBrawlerState } from '../../src/engine/types';
 
 function setup() {
   const state = createGameState(GAME_CONTENT);
+  asBrawlerState(state);
   state.enemies = [];
   state.healthCrates = [{ id: 'crate', x: 280, y: 174, hitsRemaining: 2, revealTimer: 0 }];
   state.player.x = 250;
@@ -25,7 +28,9 @@ describe('health crates', () => {
     for (const level of listLevels(GAME_CONTENT)) {
       const levelId = level.id;
       const state = createGameState(GAME_CONTENT, { levelId });
-      const scheduledCrates = GAME_CONTENT.levels[levelId]!.healthCrates ?? [];
+      asBrawlerState(state);
+      asBrawlerLevel(level);
+      const scheduledCrates = level.healthCrates ?? [];
       expect(state.healthCrates).toHaveLength(
         scheduledCrates.filter((crate) => crate.afterWave === 0).length,
       );
@@ -72,7 +77,9 @@ describe('health crates', () => {
     state.player.state = 'idle';
     state.player.x = 100;
     crate.hitsRemaining = 1;
-    const enemy = createGameState(GAME_CONTENT).enemies[0]!;
+    const templateState = createGameState(GAME_CONTENT);
+    asBrawlerState(templateState);
+    const enemy = templateState.enemies[0]!;
     enemy.kind = 'brawler';
     enemy.x = 250;
     enemy.y = 174;
@@ -101,7 +108,9 @@ describe('health crates', () => {
     const { state, input, crate } = setup();
     state.player.characterId = 'commando';
     state.player.stateTimer = 0.15;
-    const enemy = createGameState(GAME_CONTENT).enemies[0]!;
+    const templateState = createGameState(GAME_CONTENT);
+    asBrawlerState(templateState);
+    const enemy = templateState.enemies[0]!;
     enemy.x = 320;
     enemy.y = 174;
     const hp = enemy.hp;

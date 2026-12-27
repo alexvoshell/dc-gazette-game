@@ -12,7 +12,9 @@ import {
   stagesForPath,
 } from '../../src/engine/registry';
 import { defaultHeroForLevel } from '../../src/engine/menu';
+import { asBrawlerLevel } from '../../src/engine/schemas';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
+import { asBrawlerState } from '../../src/engine/types';
 import { FIXED_DT } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 
@@ -112,6 +114,7 @@ describe('content registry integrity', () => {
 
   it('validates level bounds, enemy pools, waves, and crate schedules', () => {
     for (const level of listLevels(GAME_CONTENT)) {
+      asBrawlerLevel(level);
       expect(level.stageWidth).toBeGreaterThan(0);
       expect(level.playfield.minX).toBeLessThan(level.playfield.maxX);
       expect(level.playfield.minY).toBeLessThan(level.playfield.maxY);
@@ -166,13 +169,18 @@ describe('content registry integrity', () => {
   });
 
   it('configures the demo, Night Market, and Maduro Compound stages', () => {
-    const demoStage = getLevelDef(GAME_CONTENT, 'stage-01-downtown');
-    const nightMarket = getLevelDef(GAME_CONTENT, 'stage-02-night-market');
-    const compound = getLevelDef(GAME_CONTENT, 'stage-03-maduro-compound');
-    const chambers = getLevelDef(GAME_CONTENT, 'stage-04-maduro-chambers');
-    const bathroom = getLevelDef(GAME_CONTENT, 'stage-05-maduro-bathroom');
+    const demoStage = getLevelDef(GAME_CONTENT, 'stage-01-downtown')!;
+    const nightMarket = getLevelDef(GAME_CONTENT, 'stage-02-night-market')!;
+    const compound = getLevelDef(GAME_CONTENT, 'stage-03-maduro-compound')!;
+    const chambers = getLevelDef(GAME_CONTENT, 'stage-04-maduro-chambers')!;
+    const bathroom = getLevelDef(GAME_CONTENT, 'stage-05-maduro-bathroom')!;
+    asBrawlerLevel(demoStage);
+    asBrawlerLevel(nightMarket);
+    asBrawlerLevel(compound);
+    asBrawlerLevel(chambers);
+    asBrawlerLevel(bathroom);
 
-    expect(demoStage?.displayName).toContain('Demo Stage');
+    expect(demoStage.displayName).toContain('Demo Stage');
     expect(new Set(demoStage?.enemyPool)).toEqual(
       new Set(
         listEnemies(GAME_CONTENT)
@@ -235,6 +243,7 @@ describe('content registry integrity', () => {
     const input = new InputTracker().update(createEmptyRawInput());
 
     for (const level of listLevels(GAME_CONTENT)) {
+      asBrawlerLevel(level);
       expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
       expect(level.musicStartSeconds).toBe(5);
       const availableIds = new Set(
@@ -243,6 +252,7 @@ describe('content registry integrity', () => {
       expect(availableIds).toEqual(new Set(level.availableCharacterIds ?? heroIds));
       expect(level.enemyPool.length).toBeGreaterThan(0);
       const state = createGameState(GAME_CONTENT, { levelId: level.id });
+      asBrawlerState(state);
       const spawned = new Set<string>();
       for (let wave = 0; wave < level.waveSizes.length; wave += 1) {
         for (const enemy of state.enemies.filter((item) => item.waveIndex === wave)) {
@@ -261,6 +271,7 @@ describe('content registry integrity', () => {
 
   it('boots and steps simulation cleanly using GAME_CONTENT', () => {
     const state = createGameState(GAME_CONTENT);
+    asBrawlerState(state);
     expect(state.player.characterId).toBe(GAME_CONTENT.defaultCharacterId);
     expect(state.levelId).toBe(GAME_CONTENT.defaultLevelId);
 

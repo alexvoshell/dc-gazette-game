@@ -12,6 +12,7 @@ import {
   advanceMenuFlow,
   createMenuFlow,
   defaultHeroForLevel,
+  enterStageFailed,
   enterStageWon,
   nextStageInPath,
   STAGE_WON_TICKS,
@@ -102,6 +103,7 @@ function makeLevel(id: string, availableCharacterIds?: readonly string[]): Level
     id,
     displayName: id.toUpperCase(),
     description: `Test level ${id}.`,
+    mode: 'brawler',
     stageWidth: 960,
     playfield: { minX: 16, maxX: 944, minY: 132, maxY: 212 },
     playerStart: { x: 68, y: 174 },
@@ -451,11 +453,14 @@ describe('levelSelect navigation', () => {
 
   it('starts a one-hero next level directly after the stage-win pause', () => {
     // stage-a is first in the campaign; its next stage is stage-c (bravo only).
-    let flow = enterStageWon({
-      ...createMenuFlow(CONTENT),
-      screen: 'heroSelect',
-      levelId: 'stage-a',
-    });
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-a',
+      },
+      { kind: 'completed' },
+    );
 
     for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
       flow = advance(flow, frame()).flow;
@@ -542,12 +547,15 @@ describe('heroSelect navigation', () => {
 describe('stageWon progression', () => {
   it('waits on the victory screen before opening hero select for the next stage', () => {
     // stage-c is the middle campaign stage; its successor is stage-b.
-    let flow = enterStageWon({
-      ...createMenuFlow(CONTENT),
-      screen: 'heroSelect',
-      levelId: 'stage-c',
-      characterId: 'bravo',
-    });
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-c',
+        characterId: 'bravo',
+      },
+      { kind: 'completed' },
+    );
 
     for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
       flow = advance(flow, frame()).flow;
@@ -564,12 +572,15 @@ describe('stageWon progression', () => {
   it('advances in PATH order, not level-registry order', () => {
     // Registry order is stage-a, stage-b, stage-c; the campaign is
     // stage-a -> stage-c -> stage-b.
-    let flow = enterStageWon({
-      ...createMenuFlow(CONTENT),
-      screen: 'heroSelect',
-      levelId: 'stage-a',
-      characterId: 'bravo',
-    });
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-a',
+        characterId: 'bravo',
+      },
+      { kind: 'completed' },
+    );
 
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       flow = advance(flow, frame()).flow;
@@ -580,12 +591,15 @@ describe('stageWon progression', () => {
 
   it('returns to splash reset to the default path after the final stage', () => {
     // stage-b is the campaign's final stage.
-    let flow = enterStageWon({
-      ...createMenuFlow(CONTENT),
-      screen: 'heroSelect',
-      levelId: 'stage-b',
-      characterId: 'alpha',
-    });
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-b',
+        characterId: 'alpha',
+      },
+      { kind: 'completed' },
+    );
 
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       flow = advance(flow, frame()).flow;
@@ -603,13 +617,16 @@ describe('stageWon progression', () => {
   it('a one-stage path completes back to the title, reset to the default path', () => {
     // Demo acceptance: clearing the only demo stage returns to the splash
     // screen and reselects the default (campaign) path.
-    let flow = enterStageWon({
-      ...createMenuFlow(CONTENT),
-      screen: 'heroSelect',
-      levelId: 'stage-a',
-      characterId: 'bravo',
-      pathId: 'path-demo',
-    });
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-a',
+        characterId: 'bravo',
+        pathId: 'path-demo',
+      },
+      { kind: 'completed' },
+    );
 
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       flow = advance(flow, frame()).flow;
@@ -619,6 +636,84 @@ describe('stageWon progression', () => {
     expect(flow.pathId).toBe('path-campaign');
     expect(flow.levelId).toBe('stage-a');
     expect(flow.characterId).toBe('bravo');
+  });
+});
+
+describe('stageFailed', () => {
+  function failedFlow(outcome: Parameters<typeof enterStageFailed>[1]): MenuFlow {
+    return enterStageFailed(
+      {
+        ...createMenuFlow(CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-a',
+        characterId: 'bravo',
+      },
+      outcome,
+    );
+  }
+
+  it('enters with the outcome payload, tick reset, and retry preselected', () => {
+    const flow = failedFlow({ kind: 'timed-out' });
+    expect(flow.screen).toBe('stageFailed');
+    expect(flow.outcome).toEqual({ kind: 'timed-out' });
+    expect(flow.tick).toBe(0);
+    expect(flow.prevMoveY).toBe(0);
+    expect(flow.failedSelection).toBe('retry');
+  });
+
+  it('up and down toggle between retry and back (wrapping)', () => {
+    let flow = failedFlow({ kind: 'timed-out' });
+    flow = tapDown(flow);
+    expect(flow.failedSelection).toBe('back');
+    flow = tapDown(flow);
+    expect(flow.failedSelection).toBe('retry'); // wraps back to the top row
+    flow = tapUp(flow);
+    expect(flow.failedSelection).toBe('back');
+    flow = tapUp(flow);
+    expect(flow.failedSelection).toBe('retry');
+  });
+
+  it('confirm on retry re-enters the same stage with the same hero and path', () => {
+    const flow = failedFlow({ kind: 'timed-out' });
+    const result = advance(flow, frame({ attackPressed: true, attack: true }));
+    expect(result.start).toEqual({
+      characterId: 'bravo',
+      levelId: 'stage-a',
+      pathId: 'path-campaign',
+    });
+    // The menu stays put until main.ts consumes the start request.
+    expect(result.flow.screen).toBe('stageFailed');
+  });
+
+  it('confirm on back returns to level select without starting', () => {
+    let flow = failedFlow({ kind: 'timed-out' });
+    flow = tapDown(flow); // highlight Back
+    const result = advance(flow, frame({ attackPressed: true, attack: true }));
+    expect(result.flow.screen).toBe('levelSelect');
+    expect(result.flow.levelId).toBe('stage-a');
+    expect(result.start).toBeUndefined();
+  });
+
+  it('the back button always returns to level select, even with retry highlighted', () => {
+    const flow = failedFlow({ kind: 'timed-out' });
+    const result = advance(flow, frame({ specialPressed: true, special: true }));
+    expect(result.flow.screen).toBe('levelSelect');
+    expect(result.start).toBeUndefined();
+  });
+
+  it('carries a race outcome on the failure screen', () => {
+    const flow = failedFlow({
+      kind: 'race',
+      result: 'rival-wins',
+      playerDeliveries: 2,
+      rivalDeliveries: 5,
+    });
+    expect(flow.outcome).toEqual({
+      kind: 'race',
+      result: 'rival-wins',
+      playerDeliveries: 2,
+      rivalDeliveries: 5,
+    });
   });
 });
 
@@ -743,12 +838,15 @@ describe('real content (GAME_CONTENT)', () => {
 
     // Clearing the only demo stage returns to the splash screen reset to
     // the default path.
-    let won = enterStageWon({
-      ...result.flow,
-      screen: 'heroSelect',
-      levelId: 'stage-01-downtown',
-      pathId: 'demo',
-    });
+    let won = enterStageWon(
+      {
+        ...result.flow,
+        screen: 'heroSelect',
+        levelId: 'stage-01-downtown',
+        pathId: 'demo',
+      },
+      { kind: 'completed' },
+    );
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       won = advance(won, frame(), GAME_CONTENT).flow;
     }
@@ -780,12 +878,15 @@ describe('real content (GAME_CONTENT)', () => {
   });
 
   it('advances campaign stages in configured order and exits after the last one', () => {
-    let flow = enterStageWon({
-      ...createMenuFlow(GAME_CONTENT),
-      screen: 'heroSelect',
-      levelId: 'stage-02-night-market',
-      characterId: 'lars',
-    });
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(GAME_CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-02-night-market',
+        characterId: 'lars',
+      },
+      { kind: 'completed' },
+    );
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       flow = advance(flow, frame(), GAME_CONTENT).flow;
     }
@@ -793,12 +894,15 @@ describe('real content (GAME_CONTENT)', () => {
     expect(flow.levelId).toBe('stage-03-maduro-compound');
     expect(flow.characterId).toBe('commando');
 
-    flow = enterStageWon({
-      ...flow,
-      screen: 'stageWon',
-      levelId: 'stage-05-maduro-bathroom',
-      characterId: 'commando',
-    });
+    flow = enterStageWon(
+      {
+        ...flow,
+        screen: 'stageWon',
+        levelId: 'stage-05-maduro-bathroom',
+        characterId: 'commando',
+      },
+      { kind: 'completed' },
+    );
     for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
       flow = advance(flow, frame(), GAME_CONTENT).flow;
     }

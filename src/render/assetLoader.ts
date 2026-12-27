@@ -57,7 +57,7 @@ export class BrowserAssetLoader implements AssetStore {
       this.preload(level.layers.midUrl);
       this.preload(level.layers.groundUrl);
       for (const walker of level.backgroundWalkers ?? []) this.preload(walker.sheetUrl);
-      if (level.healthCrates?.length) {
+      if (level.mode === 'brawler' && level.healthCrates?.length) {
         for (const pose of ['intact', 'damaged', 'broken']) {
           this.preload(`/assets/sprites/props/health-crate/${pose}.png`);
         }

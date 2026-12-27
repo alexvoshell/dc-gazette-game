@@ -1,13 +1,14 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
-import type { LevelDef } from '../../../../engine/schemas';
+import type { BrawlerLevelDef } from '../../../../engine/schemas';
 import combatYaml from './combat.yaml?raw';
 import { parseStageCombatConfig } from '../../stageConfig';
 
 const combat = parseStageCombatConfig(combatYaml, 'stage-01-downtown');
 
-export const stage01Downtown: LevelDef = {
+export const stage01Downtown: BrawlerLevelDef = {
   id: 'stage-01-downtown',
   displayName: 'Demo Stage: Downtown Strip',
+  mode: 'brawler',
   description:
     'A dusk city demo with neighborhood enemy types, set among brick storefronts and alleyways.',
   stageWidth: STAGE_WIDTH,

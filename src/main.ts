@@ -4,7 +4,7 @@ import { GAME_CONTENT } from './content';
 import { FIXED_DT, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from './engine/constants';
 import { InputTracker } from './engine/input';
 import { advanceTimestep, createTimestepState } from './engine/loop';
-import { advanceMenuFlow, createMenuFlow, enterStageWon } from './engine/menu';
+import { advanceMenuFlow, createMenuFlow, enterStageFailed, enterStageWon } from './engine/menu';
 import { listCharacters, listLevels } from './engine/registry';
 import { createGameState, stepSimulation } from './engine/simulation';
 import type { GameState } from './engine/types';
@@ -18,6 +18,7 @@ import {
   renderLevelSelect,
   renderPathSelect,
   renderSplash,
+  renderStageFailed,
   renderStageWon,
 } from './render/menuRenderer';
 
@@ -136,29 +137,42 @@ function frame(now: number): void {
     touch.setMenuMode(!state && !cutscene.active);
     const inputFrame = inputTracker.update(mergeRawInputs(keyboard.read(), touch.read()));
     if (state) {
-      const previousHits = state.combatHitCount;
-      const previousHealthPickups = state.healthPickupCount;
+      const previousHits = state.mode === 'brawler' ? state.combatHitCount : 0;
+      const previousHealthPickups = state.mode === 'brawler' ? state.healthPickupCount : 0;
       const previousPlayerState = state.player.state;
       const previousAttackHasHit = state.player.attackHasHit;
       stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
-      for (let pickup = previousHealthPickups; pickup < state.healthPickupCount; pickup += 1) {
-        audio.playHealthPickup();
-      }
-      const isCommando = state.player.characterId === 'commando';
-      if (isCommando && previousPlayerState !== 'attack' && state.player.state === 'attack') {
-        audio.playCommandoAttack(GAME_CONTENT.characters.commando!.primaryAttack.duration);
-      }
-      // Commando's attack already has its own sound. Other hits still use the impact effect.
-      const commandoHit = isCommando && !previousAttackHasHit && state.player.attackHasHit ? 1 : 0;
-      for (let hit = previousHits + commandoHit; hit < state.combatHitCount; hit += 1) {
-        audio.playPunch();
-      }
-      if (state.stageCleared) {
-        const cutsceneUrl = GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl;
+      if (state.mode === 'brawler') {
+        for (let pickup = previousHealthPickups; pickup < state.healthPickupCount; pickup += 1) {
+          audio.playHealthPickup();
+        }
+        const isCommando = state.player.characterId === 'commando';
+        if (isCommando && previousPlayerState !== 'attack' && state.player.state === 'attack') {
+          audio.playCommandoAttack(GAME_CONTENT.characters.commando!.primaryAttack.duration);
+        }
+        // Commando's attack already has its own sound. Other hits still use the impact effect.
+        const commandoHit =
+          isCommando && !previousAttackHasHit && state.player.attackHasHit ? 1 : 0;
+        for (let hit = previousHits + commandoHit; hit < state.combatHitCount; hit += 1) {
+          audio.playPunch();
+        }
+        if (state.stageCleared) {
+          const cutsceneUrl = GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl;
+          state = null;
+          menuFlow = enterStageWon(menuFlow, { kind: 'completed' });
+          inputTracker.reset();
+          if (cutsceneUrl) cutscene.start(cutsceneUrl);
+        }
+      } else if (state.delivery.outcome) {
+        // Terminal delivery result: the timed-out stage fails (retry/back),
+        // every other outcome (completed, race win) wins the stage.
+        const outcome = state.delivery.outcome;
+        menuFlow =
+          outcome.kind === 'timed-out'
+            ? enterStageFailed(menuFlow, outcome)
+            : enterStageWon(menuFlow, outcome);
         state = null;
-        menuFlow = enterStageWon(menuFlow);
         inputTracker.reset();
-        if (cutsceneUrl) cutscene.start(cutsceneUrl);
       }
     } else if (!cutscene.active) {
       const result = advanceMenuFlow(menuFlow, inputFrame, GAME_CONTENT);
@@ -179,6 +193,8 @@ function frame(now: number): void {
     renderLevelSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   } else if (menuFlow.screen === 'heroSelect') {
     renderHeroSelect(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
+  } else if (menuFlow.screen === 'stageFailed') {
+    renderStageFailed(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   } else {
     renderStageWon(renderCtx, menuFlow, GAME_CONTENT, assetLoader);
   }

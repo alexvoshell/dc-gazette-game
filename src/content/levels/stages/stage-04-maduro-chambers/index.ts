@@ -1,11 +1,11 @@
-import type { LevelDef } from '../../../../engine/schemas';
+import type { BrawlerLevelDef } from '../../../../engine/schemas';
 import combatYaml from './combat.yaml?raw';
 import { parseStageCombatConfig } from '../../stageConfig';
 import { stage03MaduroCompound } from '../stage-03-maduro-compound';
 
 const combat = parseStageCombatConfig(combatYaml, 'stage-04-maduro-chambers');
 
-export const stage04MaduroChambers: LevelDef = {
+export const stage04MaduroChambers: BrawlerLevelDef = {
   ...stage03MaduroCompound,
   id: 'stage-04-maduro-chambers',
   displayName: 'Stage 4: Maduro Chambers',

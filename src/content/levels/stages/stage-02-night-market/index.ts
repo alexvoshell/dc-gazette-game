@@ -1,13 +1,14 @@
 import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
-import type { LevelDef } from '../../../../engine/schemas';
+import type { BrawlerLevelDef } from '../../../../engine/schemas';
 import combatYaml from './combat.yaml?raw';
 import { parseStageCombatConfig } from '../../stageConfig';
 
 const combat = parseStageCombatConfig(combatYaml, 'stage-02-night-market');
 
-export const stage02NightMarket: LevelDef = {
+export const stage02NightMarket: BrawlerLevelDef = {
   id: 'stage-02-night-market',
   displayName: 'Stage 2: Night Market',
+  mode: 'brawler',
   description: 'A neighborhood market street beneath a glowing violet city skyline.',
   ...(combat.characters ? { availableCharacterIds: combat.characters } : {}),
   stageWidth: STAGE_WIDTH,

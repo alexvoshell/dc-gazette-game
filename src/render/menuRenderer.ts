@@ -1,5 +1,5 @@
 import { PLAYFIELD, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
-import { nextStageInPath, type MenuFlow } from '../engine/menu';
+import { nextStageInPath, type FailedSelection, type MenuFlow } from '../engine/menu';
 import {
   availableCharactersFor,
   isCharacterAvailableForLevel,
@@ -7,6 +7,7 @@ import {
   listPaths,
 } from '../engine/registry';
 import type { CharacterDef, GameContent, LevelDef } from '../engine/schemas';
+import type { StageOutcome } from '../engine/types';
 import type { AssetStore } from './assetLoader';
 import { getAnimationMap } from './animationMaps';
 import { drawStageLayers } from './canvasRenderer';
@@ -239,6 +240,98 @@ export function renderStageWon(
       : `NEXT: ${truncate(nextLevel.displayName.toUpperCase(), 24)} - CHOOSE YOUR HERO`
     : 'PATH COMPLETE - RETURNING TO TITLE';
   drawMenuHint(ctx, flow, nextHint);
+}
+
+function stageFailedTitle(outcome: StageOutcome | undefined): string {
+  if (!outcome || outcome.kind === 'completed' || outcome.kind === 'defeated') {
+    return 'STAGE FAILED';
+  }
+  if (outcome.kind === 'timed-out') return 'TIME UP!';
+  if (outcome.result === 'win') return 'YOU WIN!';
+  if (outcome.result === 'tie') return 'TIE!';
+  return 'RIVAL WINS!';
+}
+
+/** Optional sub-line under the failed title (race delivery counts). */
+function stageFailedDetail(outcome: StageOutcome | undefined): string | null {
+  if (!outcome || outcome.kind !== 'race') return null;
+  return `DELIVERIES ${outcome.playerDeliveries} - ${outcome.rivalDeliveries}`;
+}
+
+/**
+ * Stage failure screen (delivery timeout / race loss): the result text
+ * placeholder plus Retry (re-starts the same stage) and Back (returns to
+ * the stage select) rows, driven by the shared menu controls — up/down
+ * selects, Z confirms the selection, C goes back.
+ */
+export function renderStageFailed(
+  ctx: CanvasRenderingContext2D,
+  flow: MenuFlow,
+  content: GameContent,
+  assets: AssetStore | undefined,
+): void {
+  ctx.imageSmoothingEnabled = false;
+
+  const level = content.levels[flow.levelId] ?? null;
+  drawStageLayers(ctx, {
+    level,
+    cameraX: menuCameraX(flow),
+    playfield: level?.playfield ?? PLAYFIELD,
+    assets,
+  });
+  drawDimOverlay(ctx, 0.6);
+  drawTitle(ctx, stageFailedTitle(flow.outcome), 64);
+
+  const detail = stageFailedDetail(flow.outcome);
+  if (detail) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(detail, VIRTUAL_WIDTH / 2, 78);
+    ctx.textAlign = 'left';
+  }
+
+  const rows: { key: FailedSelection; label: string }[] = [
+    { key: 'retry', label: 'RETRY STAGE' },
+    { key: 'back', label: 'BACK TO STAGE SELECT' },
+  ];
+
+  const rowHeight = 34;
+  const top = 94;
+  const barX = 80;
+  const barWidth = 200;
+
+  rows.forEach((row, index) => {
+    const y = top + index * rowHeight;
+    const isSelected = row.key === flow.failedSelection;
+
+    ctx.fillStyle = isSelected ? 'rgba(242, 193, 46, 0.18)' : 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(barX, y, barWidth, rowHeight - 6);
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeRect(barX + 0.5, y + 0.5, barWidth - 1, rowHeight - 7);
+
+    if (isSelected) {
+      const arrowX = barX - 12;
+      const arrowY = y + (rowHeight - 6) / 2;
+      ctx.fillStyle = '#35d07f';
+      ctx.beginPath();
+      ctx.moveTo(arrowX, arrowY - 4);
+      ctx.lineTo(arrowX + 6, arrowY);
+      ctx.lineTo(arrowX, arrowY + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.75)';
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(truncate(row.label, 24), barX + barWidth / 2, y + 17);
+    ctx.textAlign = 'left';
+  });
+
+  drawMenuHint(ctx, flow, 'Z: CONFIRM   C: BACK');
 }
 
 /**

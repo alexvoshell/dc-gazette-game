@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { GAME_CONTENT } from '../../src/content';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
+import { asBrawlerState } from '../../src/engine/types';
 
 function setup() {
   const state = createGameState(GAME_CONTENT, { characterId: 'commando' });
+  asBrawlerState(state);
   const template = state.enemies[0]!;
   state.player.x = 250;
   state.player.y = 174;

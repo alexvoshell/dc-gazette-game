@@ -14,10 +14,19 @@ import {
   STAGE_WIDTH,
   VIRTUAL_WIDTH,
 } from './constants';
+import { updateDelivery } from './delivery';
 import { getHealthCrateBox, HEALTH_CRATE_HITS, hitHealthCrate } from './healthCrates';
 import { getCharacterDef, getEnemyDef, getLevelDef } from './registry';
-import type { CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
-import type { Enemy, GameState, InputFrame, Player } from './types';
+import { asBrawlerLevel } from './schemas';
+import type { BrawlerLevelDef, CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
+import type {
+  BrawlerGameState,
+  DeliveryGameState,
+  Enemy,
+  GameState,
+  InputFrame,
+  Player,
+} from './types';
 
 const WAVE_ADVANCE_DISTANCE = 32;
 
@@ -111,10 +120,11 @@ const DEFAULT_FALLBACK_ENEMY: EnemyDef = {
   },
 };
 
-const DEFAULT_FALLBACK_LEVEL: LevelDef = {
+const DEFAULT_FALLBACK_LEVEL: BrawlerLevelDef = {
   id: 'default-stage',
   displayName: 'Default Street',
   description: 'Default fallback level.',
+  mode: 'brawler',
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
@@ -213,7 +223,41 @@ export function createGameState(
     : DEFAULT_FALLBACK_CHARACTER;
 
   const seed = (options.randomSeed ?? 1) >>> 0;
-  const state: GameState = {
+
+  if (level.mode === 'brawler') {
+    const state: BrawlerGameState = {
+      tick: 0,
+      elapsed: 0,
+      paused: false,
+      levelId: level.id,
+      stageWidth: level.stageWidth,
+      playfield: { ...level.playfield },
+      cameraX: 0,
+      score: 0,
+      mode: 'brawler',
+      combatHitCount: 0,
+      healthPickupCount: 0,
+      waveIndex: 0,
+      waveCount: level.waveSizes.length,
+      randomState: seed === 0 ? 0x6d2b79f5 : seed,
+      remainingEnemyIds: [],
+      awaitingWaveAdvance: false,
+      waveAdvanceX: 0,
+      stageCleared: false,
+      hitstopTimer: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      player: createPlayer(character, level.playerStart.x, level.playerStart.y),
+      enemies: [],
+      healthCrates: [],
+    };
+
+    spawnHealthCrates(state, level, 0);
+    state.enemies = createWaveEnemies(state, level, content, 0);
+    return state;
+  }
+
+  const state: DeliveryGameState = {
     tick: 0,
     elapsed: 0,
     paused: false,
@@ -222,29 +266,34 @@ export function createGameState(
     playfield: { ...level.playfield },
     cameraX: 0,
     score: 0,
-    combatHitCount: 0,
-    healthPickupCount: 0,
-    waveIndex: 0,
-    waveCount: level.waveSizes.length,
+    mode: 'delivery',
     randomState: seed === 0 ? 0x6d2b79f5 : seed,
-    remainingEnemyIds: [],
-    awaitingWaveAdvance: false,
-    waveAdvanceX: 0,
-    stageCleared: false,
     hitstopTimer: 0,
     shakeTimer: 0,
     shakeIntensity: 0,
     player: createPlayer(character, level.playerStart.x, level.playerStart.y),
-    enemies: [],
-    healthCrates: [],
+    delivery: {
+      timerSeconds: level.delivery.timerSeconds,
+      finishX: level.delivery.finishX,
+      targets: [],
+      papers: [],
+      traffic: [],
+      rivals: [],
+      playerDeliveries: 0,
+      rivalDeliveries: 0,
+      throwCooldown: 0,
+      slowdownTimer: 0,
+      outcome: undefined,
+    },
   };
-
-  spawnHealthCrates(state, level, 0);
-  state.enemies = createWaveEnemies(state, level, content, 0);
   return state;
 }
 
-function spawnHealthCrates(state: GameState, level: LevelDef, completedWaves: number): void {
+function spawnHealthCrates(
+  state: BrawlerGameState,
+  level: BrawlerLevelDef,
+  completedWaves: number,
+): void {
   for (const crate of level.healthCrates ?? []) {
     if (crate.afterWave !== completedWaves) continue;
     state.healthCrates.push({
@@ -258,8 +307,8 @@ function spawnHealthCrates(state: GameState, level: LevelDef, completedWaves: nu
 }
 
 function damageHealthCrate(
-  state: GameState,
-  crate: GameState['healthCrates'][number],
+  state: BrawlerGameState,
+  crate: BrawlerGameState['healthCrates'][number],
   recipient: { hp: number; maxHp: number },
 ): void {
   const previousHp = recipient.hp;
@@ -278,7 +327,7 @@ function nextRandom(state: GameState): number {
 }
 
 /** Draw each enemy type once per shuffled pool before repeating it. */
-function nextEnemyId(state: GameState, pool: readonly string[]): string {
+function nextEnemyId(state: BrawlerGameState, pool: readonly string[]): string {
   if (state.remainingEnemyIds.length === 0) {
     state.remainingEnemyIds = [...pool];
     for (let i = state.remainingEnemyIds.length - 1; i > 0; i -= 1) {
@@ -292,8 +341,8 @@ function nextEnemyId(state: GameState, pool: readonly string[]): string {
 }
 
 function createWaveEnemies(
-  state: GameState,
-  level: LevelDef,
+  state: BrawlerGameState,
+  level: BrawlerLevelDef,
   content: GameContent | undefined,
   waveIndex: number,
 ): Enemy[] {
@@ -317,7 +366,7 @@ function createWaveEnemies(
   });
 }
 
-function triggerShake(state: GameState, intensity: number): void {
+function triggerShake(state: BrawlerGameState, intensity: number): void {
   state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
   state.shakeTimer = Math.max(state.shakeTimer, 0.14);
 }
@@ -492,7 +541,7 @@ function updateEnemy(
 }
 
 function resolveCombat(
-  state: GameState,
+  state: BrawlerGameState,
   playerDef: CharacterDef,
   content: GameContent | undefined,
 ): void {
@@ -590,7 +639,7 @@ function updateCamera(state: GameState): void {
   state.cameraX += (clamped - state.cameraX) * 0.14;
 }
 
-function advanceWaveIfCleared(state: GameState, content: GameContent | undefined): void {
+function advanceWaveIfCleared(state: BrawlerGameState, content: GameContent | undefined): void {
   if (state.stageCleared) return;
 
   const currentWaveEnemies = state.enemies.filter((enemy) => enemy.waveIndex === state.waveIndex);
@@ -617,6 +666,7 @@ function advanceWaveIfCleared(state: GameState, content: GameContent | undefined
   state.waveIndex = nextWaveIndex;
   state.awaitingWaveAdvance = false;
   const level = resolveLevel(content, state.levelId);
+  asBrawlerLevel(level);
   spawnHealthCrates(state, level, nextWaveIndex);
   state.enemies.push(...createWaveEnemies(state, level, content, nextWaveIndex));
 }
@@ -637,8 +687,10 @@ export function stepSimulation(
 
   state.tick += 1;
   state.elapsed += dt;
-  for (const crate of state.healthCrates) {
-    crate.revealTimer = Math.max(0, crate.revealTimer - dt);
+  if (state.mode === 'brawler') {
+    for (const crate of state.healthCrates) {
+      crate.revealTimer = Math.max(0, crate.revealTimer - dt);
+    }
   }
 
   if (state.shakeTimer > 0) {
@@ -651,14 +703,18 @@ export function stepSimulation(
     return;
   }
 
-  const playerDef = resolveCharacter(content, state.player.characterId);
-  updatePlayer(state.player, playerDef, state.playfield, input, dt);
+  if (state.mode === 'brawler') {
+    const playerDef = resolveCharacter(content, state.player.characterId);
+    updatePlayer(state.player, playerDef, state.playfield, input, dt);
 
-  for (const enemy of state.enemies) {
-    updateEnemy(enemy, resolveEnemy(content, enemy.kind), state.player, state.playfield, dt);
+    for (const enemy of state.enemies) {
+      updateEnemy(enemy, resolveEnemy(content, enemy.kind), state.player, state.playfield, dt);
+    }
+
+    resolveCombat(state, playerDef, content);
+    advanceWaveIfCleared(state, content);
+  } else {
+    updateDelivery(state, input, dt, content);
   }
-
-  resolveCombat(state, playerDef, content);
-  advanceWaveIfCleared(state, content);
   updateCamera(state);
 }

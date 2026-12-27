@@ -13,7 +13,15 @@ import type {
   LevelDef,
   LevelPalette,
 } from '../engine/schemas';
-import type { Box2D5, Enemy, GameState, HealthCrate, Player } from '../engine/types';
+import type {
+  BrawlerGameState,
+  Box2D5,
+  DeliveryGameState,
+  Enemy,
+  GameState,
+  HealthCrate,
+  Player,
+} from '../engine/types';
 import { HEALTH_CRATE_HITS, HEALTH_CRATE_REVEAL_SECONDS } from '../engine/healthCrates';
 import { sampleBackgroundWalker } from '../engine/backgroundWalkers';
 import { getAnimationMap } from './animationMaps';
@@ -464,9 +472,19 @@ function drawEnemyTypeLabel(
   ctx.restore();
 }
 
+function drawPausedOverlay(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('PAUSED', VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2);
+  ctx.textAlign = 'left';
+}
+
 function drawHud(
   ctx: CanvasRenderingContext2D,
-  state: GameState,
+  state: BrawlerGameState,
   characterDef: CharacterDef | null,
   levelDef: LevelDef | null,
 ): void {
@@ -500,13 +518,7 @@ function drawHud(
   ctx.fillText(`${stageLabel.toUpperCase()}  ${waveStatus}`, 12, 34);
 
   if (state.paused) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-    ctx.fillStyle = '#f2c12e';
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('PAUSED', VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2);
-    ctx.textAlign = 'left';
+    drawPausedOverlay(ctx);
   } else if (state.player.state === 'defeated') {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
@@ -524,6 +536,83 @@ function drawHud(
     ctx.textAlign = 'center';
     ctx.fillText('STAGE CLEAR!', VIRTUAL_WIDTH / 2, 56);
     ctx.textAlign = 'left';
+  }
+}
+
+/**
+ * Placeholder delivery-stage rendering (the full delivery art and HUD
+ * land in Task 2): the rider on a simple e-bike silhouette — two dark
+ * wheels, a frame, and a bright delivery bag — drawn read-only from
+ * state. The whole rig hops with the player's z height.
+ */
+function drawDeliveryStage(
+  ctx: CanvasRenderingContext2D,
+  state: DeliveryGameState,
+  playerDef: CharacterDef | null,
+  assets: AssetStore | undefined,
+): void {
+  const player = state.player;
+  const screenX = Math.round(player.x - state.cameraX);
+  const footY = Math.round(player.y - player.z);
+
+  drawShadow(ctx, screenX, player.y, player.z);
+
+  ctx.fillStyle = '#1b1d22';
+  ctx.beginPath();
+  ctx.ellipse(screenX - 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(screenX + 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#4a5058';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(screenX - 12, footY - 4);
+  ctx.lineTo(screenX - 2, footY - 13);
+  ctx.lineTo(screenX + 8, footY - 13);
+  ctx.lineTo(screenX + 12, footY - 4);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f2c12e';
+  ctx.fillRect(screenX - 18, footY - 20, 8, 8);
+
+  drawPlayer(ctx, player, state.cameraX, playerDef, assets);
+}
+
+/**
+ * Minimal delivery HUD (Task 2 replaces it with the full paperboy HUD):
+ * stage name plus delivered count, and the countdown when the stage has
+ * a timer. Pausing shares the brawler overlay.
+ */
+function drawDeliveryHud(
+  ctx: CanvasRenderingContext2D,
+  state: DeliveryGameState,
+  levelDef: LevelDef | null,
+): void {
+  const delivery = state.delivery;
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(8, 8, 156, 18);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 8px monospace';
+  const stageLabel = levelDef ? levelDef.displayName : 'DELIVERY STAGE';
+  ctx.fillText(
+    `${stageLabel.toUpperCase()}  DELIVERED ${delivery.playerDeliveries}/${delivery.targets.length}`,
+    12,
+    20,
+  );
+
+  if (delivery.timerSeconds !== undefined) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(VIRTUAL_WIDTH - 96, 8, 88, 18);
+    ctx.fillStyle = delivery.timerSeconds <= 5 ? '#ff4d4d' : '#ffffff';
+    ctx.font = 'bold 8px monospace';
+    ctx.fillText(`TIME ${delivery.timerSeconds.toFixed(1)}s`, VIRTUAL_WIDTH - 90, 20);
+  }
+
+  if (state.paused) {
+    drawPausedOverlay(ctx);
   }
 }
 
@@ -550,43 +639,56 @@ export function renderGame(
   drawBackground(ctx, state, levelDef, assets);
   drawBackgroundWalkers(ctx, state, levelDef, assets);
 
-  const actors: RenderActor[] = [
-    { kind: 'player', y: state.player.y, data: state.player },
-    ...state.enemies.map((enemy) => ({ kind: 'enemy' as const, y: enemy.y, data: enemy })),
-    ...state.healthCrates.map((crate) => ({ kind: 'crate' as const, y: crate.y, data: crate })),
-  ];
+  if (state.mode === 'brawler') {
+    const actors: RenderActor[] = [
+      { kind: 'player', y: state.player.y, data: state.player },
+      ...state.enemies.map((enemy) => ({ kind: 'enemy' as const, y: enemy.y, data: enemy })),
+      ...state.healthCrates.map((crate) => ({ kind: 'crate' as const, y: crate.y, data: crate })),
+    ];
 
-  actors.sort((a, b) => a.y - b.y);
+    actors.sort((a, b) => a.y - b.y);
 
-  for (const actor of actors) {
-    if (actor.kind === 'player') {
-      drawPlayer(ctx, actor.data, state.cameraX, playerDef, assets);
-    } else if (actor.kind === 'enemy') {
-      const enemyDef = content ? getEnemyDef(content, actor.data.kind) : null;
-      drawEnemy(ctx, actor.data, state.cameraX, enemyDef, assets);
-    } else {
-      drawHealthCrate(ctx, actor.data, state.cameraX, assets);
+    for (const actor of actors) {
+      if (actor.kind === 'player') {
+        drawPlayer(ctx, actor.data, state.cameraX, playerDef, assets);
+      } else if (actor.kind === 'enemy') {
+        const enemyDef = content ? getEnemyDef(content, actor.data.kind) : null;
+        drawEnemy(ctx, actor.data, state.cameraX, enemyDef, assets);
+      } else {
+        drawHealthCrate(ctx, actor.data, state.cameraX, assets);
+      }
     }
-  }
 
-  drawPlayerWave(ctx, state.player, state.cameraX, playerDef);
+    drawPlayerWave(ctx, state.player, state.cameraX, playerDef);
 
-  if (options.showHitboxes) {
-    drawBoxOverlay(ctx, getPlayerHurtBox(state.player, playerDef?.body), state.cameraX, '#00e5ff');
-    const pAtk = getPlayerAttackBox(state.player, playerDef?.body, playerDef?.primaryAttack);
-    if (pAtk) drawBoxOverlay(ctx, pAtk, state.cameraX, '#ffea00');
+    if (options.showHitboxes) {
+      drawBoxOverlay(
+        ctx,
+        getPlayerHurtBox(state.player, playerDef?.body),
+        state.cameraX,
+        '#00e5ff',
+      );
+      const pAtk = getPlayerAttackBox(state.player, playerDef?.body, playerDef?.primaryAttack);
+      if (pAtk) drawBoxOverlay(ctx, pAtk, state.cameraX, '#ffea00');
 
-    for (const enemy of state.enemies) {
-      if (enemy.state === 'defeated') continue;
-      const enemyDef = content ? getEnemyDef(content, enemy.kind) : null;
-      drawBoxOverlay(ctx, getEnemyHurtBox(enemy, enemyDef?.body), state.cameraX, '#ff595e');
-      const eAtk = getEnemyAttackBox(enemy, enemyDef?.body, enemyDef?.primaryAttack);
-      if (eAtk) drawBoxOverlay(ctx, eAtk, state.cameraX, '#ff9f1c');
-      drawEnemyTypeLabel(ctx, enemy, enemyDef?.displayName ?? enemy.kind, state.cameraX);
+      for (const enemy of state.enemies) {
+        if (enemy.state === 'defeated') continue;
+        const enemyDef = content ? getEnemyDef(content, enemy.kind) : null;
+        drawBoxOverlay(ctx, getEnemyHurtBox(enemy, enemyDef?.body), state.cameraX, '#ff595e');
+        const eAtk = getEnemyAttackBox(enemy, enemyDef?.body, enemyDef?.primaryAttack);
+        if (eAtk) drawBoxOverlay(ctx, eAtk, state.cameraX, '#ff9f1c');
+        drawEnemyTypeLabel(ctx, enemy, enemyDef?.displayName ?? enemy.kind, state.cameraX);
+      }
     }
+  } else {
+    drawDeliveryStage(ctx, state, playerDef, assets);
   }
 
   ctx.restore();
 
-  drawHud(ctx, state, playerDef, levelDef);
+  if (state.mode === 'brawler') {
+    drawHud(ctx, state, playerDef, levelDef);
+  } else {
+    drawDeliveryHud(ctx, state, levelDef);
+  }
 }
