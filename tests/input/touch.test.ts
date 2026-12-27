@@ -204,6 +204,28 @@ describe('TouchInputCore action buttons', () => {
     expect(core.read().jump).toBe(false);
   });
 
+  it('maps the secondary button to Back in menus and Jump during gameplay', () => {
+    const core = createCore();
+    core.setMenuMode(true);
+    down(core, 1, 240, 340);
+    expect(core.read()).toEqual({ ...emptyRaw(), special: true });
+
+    up(core, 1, 240, 340);
+    core.setMenuMode(false);
+    down(core, 2, 240, 340);
+    expect(core.read()).toEqual({ ...emptyRaw(), jump: true });
+  });
+
+  it('keeps the pressed action stable if menu mode changes before release', () => {
+    const core = createCore();
+    core.setMenuMode(true);
+    down(core, 1, 240, 340);
+    core.setMenuMode(false);
+    expect(core.read()).toEqual({ ...emptyRaw(), special: true });
+    up(core, 1, 240, 340);
+    expect(core.read()).toEqual(emptyRaw());
+  });
+
   it('latches a button even if the finger slides away', () => {
     const core = createCore();
     down(core, 1, 340, 340);

@@ -15,7 +15,9 @@ import { clampAxis } from '../engine/input';
  * - The joystick is FIXED-POSITION (bottom-left zone, anchored to the
  *   screen edge) and DIGITAL 8-way, matching the keyboard adapter; output
  *   components are always exactly -1/0/1.
- * - Attack and Jump trigger ONCE PER PRESS: latched on pointer down,
+ * - Attack and the context-sensitive secondary button trigger once per
+ *   press. The secondary button sends Jump during gameplay and Back
+ *   (`special`) in menus, latched to its meaning on pointer down,
  *   cleared on pointer up/cancel. No auto-repeat while held. A finger that
  *   slides off a button keeps it held (arcade latch semantics); only
  *   up/cancel (or focus loss) releases it.
@@ -140,6 +142,8 @@ export class TouchInputCore {
   private joystickPointer: number | null = null;
   private attackPointer: number | null = null;
   private jumpPointer: number | null = null;
+  /** Meaning is latched on pointerdown so a mode change cannot remap a held button. */
+  private jumpPointerAction: 'jump' | 'special' | null = null;
 
   private moveX = 0;
   private moveY = 0;
@@ -208,8 +212,8 @@ export class TouchInputCore {
       moveX: this.moveX,
       moveY: this.moveY,
       attack,
-      jump: this.jumpPointer !== null,
-      special: false,
+      jump: this.jumpPointer !== null && this.jumpPointerAction === 'jump',
+      special: this.jumpPointer !== null && this.jumpPointerAction === 'special',
       pause: false,
     };
   }
@@ -223,6 +227,7 @@ export class TouchInputCore {
     this.joystickPointer = null;
     this.attackPointer = null;
     this.jumpPointer = null;
+    this.jumpPointerAction = null;
     this.moveX = 0;
     this.moveY = 0;
     this.knobX = 0;
@@ -255,6 +260,7 @@ export class TouchInputCore {
     }
     if (rectContains(jump, x, y) && this.jumpPointer === null) {
       this.jumpPointer = pointerId;
+      this.jumpPointerAction = this.menuMode ? 'special' : 'jump';
       return;
     }
     // Exactly one pointer drives the joystick.
@@ -289,7 +295,10 @@ export class TouchInputCore {
       this.knobY = 0;
     }
     if (this.attackPointer === event.pointerId) this.attackPointer = null;
-    if (this.jumpPointer === event.pointerId) this.jumpPointer = null;
+    if (this.jumpPointer === event.pointerId) {
+      this.jumpPointer = null;
+      this.jumpPointerAction = null;
+    }
   }
 
   private updateJoystick(x: number, y: number): void {

@@ -34,6 +34,7 @@ export class TouchInputAdapter {
    * choice is not persisted (deferred design decision, see docs/TODO.md).
    */
   private enabled = false;
+  private menuMode = false;
   /** Scales the knob visual down so it stays inside the base ring. */
   private knobScale = 0.5;
 
@@ -98,7 +99,11 @@ export class TouchInputAdapter {
    * `state === null && !cutscene.active`.
    */
   setMenuMode(menuMode: boolean): void {
+    if (this.menuMode === menuMode) return;
+    this.menuMode = menuMode;
     this.core.setMenuMode(menuMode);
+    this.els.jump.textContent = menuMode ? 'B' : 'J';
+    this.els.jump.setAttribute('aria-label', menuMode ? 'Back' : 'Jump');
   }
 
   isEnabled(): boolean {

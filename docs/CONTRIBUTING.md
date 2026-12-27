@@ -15,13 +15,14 @@ Guide for developers and artists contributing to **DC Gazette Game**.
    ```
 2. Keep engine (`src/engine/`) and content (`src/content/`) code completely headless and covered by Vitest tests under `tests/`.
 3. Update the relevant docs listed in the [Documentation Map](#documentation-map) whenever controls, mechanics, asset paths, or content change.
-4. Before every commit, run **all** checks and verify zero failures:
+4. Keep touch controls in parity with keyboard controls: when adding or changing a player or menu action, provide an on-screen touch equivalent and document its context-sensitive behavior.
+5. Before every commit, run **all** checks and verify zero failures:
    ```bash
    make test
    # or equivalently: npm run check
    ```
    _(Runs `typecheck`, `lint`, `format:check`, `test`, and `build`. Run `npm run format` first if `format:check` reports style diffs.)_
-5. Use clear, concise commit messages (Conventional Commits style: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`).
+6. Use clear, concise commit messages (Conventional Commits style: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:`).
 
 ## Module Boundaries
 
@@ -156,14 +157,14 @@ A path is an ordered route through one or more stages (`PathDef` in `src/engine/
 
 ## Touch Controls: Manual Device Checklist
 
-Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), but the DOM binding (`src/input/touchAdapter.ts`) and responsive CSS need a real device before release. Verify on at least one iOS Safari and one Android Chrome device:
+Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), but the DOM binding (`src/input/touchAdapter.ts`) and responsive CSS need a real device before release. The layout compares the viewport with the game’s 10:7 aspect ratio. Verify on at least one iOS Safari and one Android Chrome device:
 
-- **Viewport shapes:** wide phone (aspect ratio ≥ 3:2, e.g. iPhone landscape) — controls sit below the playfield; squarer screen (e.g. portrait phone) — controls overlap the playfield's bottom corners with the center of the screen visible.
+- **Viewport shapes:** taller than 10:7 — game fits screen width and controls sit below it; wider than 10:7 — game fits available height with joystick at the left and vertically stacked buttons at the right. Rotate across the breakpoint and confirm there is no clipping or unexpected scroll.
 - **Multi-touch:** hold the joystick in one direction while pressing `A` (and then `J`) with another finger — movement and actions work at the same time.
 - **Interruptions:** no control stays stuck after: lifting a finger, `pointercancel` (e.g. an incoming call), switching tabs / minimizing (blur), rotating the device, or closing and reopening the browser.
 - **Safe areas:** on a notched device the joystick, buttons, and the toggle pill are not hidden behind the notch or home indicator.
 - **Toggle:** the “Touch” pill starts **off** on every fresh load (state is intentionally not persisted); toggling on/off shows/hides all controls and a toggle-off while playing releases everything.
-- **Menus:** use the joystick or keyboard to highlight a path/level/hero, then tap the game canvas to confirm; the one-hero fast path still skips hero select (e.g. choose Night Market → straight to gameplay as Lars).
+- **Menus:** use the joystick or keyboard to highlight a path/level/hero, tap the game canvas to confirm, and press the secondary touch button (`B`/Back) to navigate back; during gameplay that same button is labelled `J`/Jump. The one-hero fast path still skips hero select (e.g. choose Night Market → straight to gameplay as Lars).
 - **Keyboard coexistence:** with the overlay on, keyboard play and menu navigation still work normally.
 
 ---

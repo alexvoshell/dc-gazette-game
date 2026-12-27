@@ -72,12 +72,13 @@ _(Equivalently: `make check` or `npm run check`.)_
 | Menu: confirm                    | `Z`, `J`, `X`, `K`, `Space`, or `Enter` |
 | Menu: back                       | `C` or `L`                              |
 | Touch: show/hide overlay         | “Touch” pill along the bottom edge      |
-| Touch: move                      | Virtual joystick (bottom-left)          |
-| Touch: attack                    | `A` button (bottom-right)               |
-| Touch: jump                      | `J` button (bottom-right)               |
+| Touch: move                      | Virtual joystick (left side)            |
+| Touch: attack                    | `A` button (right side)                 |
+| Touch: jump                      | `J` button during gameplay              |
 | Touch: menu confirm              | Tap the game canvas                     |
+| Touch: menu back                 | `B` button (secondary action button)    |
 
-The touch overlay starts **off** and does not persist between visits; flip it on with the bottom-edge pill. Tapping only confirms while menus are showing — during gameplay the joystick and `A`/`J` buttons are the touch interface, and movement + attack can be held at the same time. Keyboard input always works, with or without the overlay.
+The touch overlay starts **off** and does not persist between visits; flip it on with the bottom-edge pill. Taller screens place the controls below the width-fitted game; wider screens fit the game to available height and place the joystick and stacked action buttons at its sides. The secondary button is Jump during gameplay and Back (`B`) in menus. Tapping the canvas confirms the highlighted menu choice. Every keyboard control should have a touch equivalent as controls and menus evolve. Keyboard input always works, with or without the overlay.
 
 Night Market music starts on the first key press or a click on the game screen. It starts and loops from 5 seconds into the track. Use **Start music** or **Mute music** below the screen to control playback. Music pauses with the game and when the tab is hidden. Punch effects play when a hit lands. Two health crates appear per stage, after waves two and three. They take two hits and heal the actor who breaks them, with a sound when HP is restored. Stage clear appears only after the final wave. Commando’s magic-wave sound plays on every attack, including misses.
 

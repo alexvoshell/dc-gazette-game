@@ -131,20 +131,24 @@ body {
 }
 
 /* --- Touch controls (Feature B) -------------------------------------- */
-/* The overlay is OFF by default. When ON it renders as a flex row:
-   joystick bottom-left, Attack/Jump bottom-right. In portrait/squarier
-   viewports it overlaps the canvas corners (center stays visible); in
-   wide viewports it flows below the playfield. */
+/* The overlay is OFF by default. Taller viewports put controls below the
+   width-fitted playfield; wider viewports place controls beside the
+   height-fitted playfield. */
 
 .stage {
   position: relative;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .touch-overlay {
   display: none;
-  position: absolute;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  min-height: 96px;
+  margin-top: 0.5rem;
   flex-direction: row;
   align-items: flex-end;
   justify-content: space-between;
@@ -207,13 +211,81 @@ body {
   background: rgba(242, 193, 46, 0.35);
 }
 
-/* Wide, short viewports: park the controls below the playfield instead
-   of overlapping it. */
-@media (min-aspect-ratio: 3 / 2) {
-  .touch-overlay {
-    position: relative;
-    inset: auto;
-    margin-top: 0.5rem;
+/* Compare the viewport to the cabinet's 320:224 (10:7) aspect ratio.
+   Taller viewports keep the canvas width-led and reserve the control row
+   below it. Wider viewports use the available height for the canvas and
+   place controls in columns at its left and right edges. */
+@media (min-aspect-ratio: 10 / 7) {
+  body {
+    min-height: 100dvh;
+    place-items: stretch;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding: calc(env(safe-area-inset-top) + 0.6rem) calc(env(safe-area-inset-right) + 0.9rem)
+      calc(env(safe-area-inset-bottom) + 0.6rem) calc(env(safe-area-inset-left) + 0.9rem);
+  }
+
+  .stage {
+    min-height: 0;
+    height: 100%;
+    flex-direction: row;
+    justify-content: center;
+    gap: clamp(0.5rem, 2vw, 1.25rem);
+  }
+
+  .cabinet {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .stage:has(.touch-overlay.on) .cabinet {
+    /* Leave room for both control columns and the stage gaps. */
+    height: min(100%, calc(70vw - 10rem));
+  }
+
+  .touch-overlay.on {
+    display: contents;
+  }
+
+  .touch-joystick {
+    order: -1;
+    align-self: center;
+    width: clamp(64px, 11vh, 96px);
+    height: clamp(64px, 11vh, 96px);
+  }
+
+  .touch-actions {
+    order: 1;
+    flex-direction: column;
+    gap: clamp(0.4rem, 1.5vh, 0.75rem);
+  }
+
+  .touch-overlay.on .touch-joystick {
+    margin-left: max(0px, env(safe-area-inset-left));
+  }
+
+  .touch-overlay.on .touch-actions {
+    margin-right: max(0px, env(safe-area-inset-right));
+  }
+
+  .touch-btn {
+    width: clamp(48px, 9vh, 64px);
+    height: clamp(48px, 9vh, 64px);
+  }
+
+  .controls {
+    gap: 0.4rem 0.8rem;
+    font-size: clamp(0.65rem, 1.2vh, 0.8rem);
   }
 }
 

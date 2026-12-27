@@ -23,8 +23,8 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 
 ## Input Philosophy
 
-- Simple web interface with keyboard controls first.
-- Clean input abstraction (`RawInput`) so new input sources never touch engine code: keyboard comes first, the on-screen touch overlay (virtual joystick, Attack/Jump, tap-to-confirm) merges into the same pipeline, and Gamepad support remains a future adapter.
+- Simple web interface with keyboard and touch controls kept in parity.
+- Clean input abstraction (`RawInput`) so new input sources never touch engine code: keyboard and the on-screen touch overlay (virtual joystick, Attack, context-sensitive Jump/Back, tap-to-confirm) merge into the same pipeline, and Gamepad support remains a future adapter. When a control is added or changed, provide a touch equivalent.
 - Pre-game menus reuse the same input pipeline: confirm = attack/jump edge, back = special edge, navigation = rising edges of `moveY`. The menu flow itself is a pure headless reducer (`src/engine/menu.ts`).
 
 ## Milestones
@@ -34,7 +34,7 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 - [ ] **M1 — Combat Feel:** 3-hit jab combo, jump kick, dash attack, grab/throw, enemy knockdowns and invulnerability frames.
 - [ ] **M2 — Stage Flow:** Camera-lock wave zones ("GO!" arrow prompt), destructible street props, health pickups, boss encounter.
 - [x] **M2.5 — Pre-game Flow:** Splash screen (reuses Night Market parallax), path select, level select, and hero select driven by a headless, unit-tested menu state machine; per-stage hero rosters via `LevelDef.availableCharacterIds`.
-- [x] **M2.6 — Paths & Touch Controls:** Stages grouped into selectable paths (Demo; Night Market campaign) with path-scoped progression and reset to the default path on completion; responsive touch overlay (fixed digital joystick, Attack/Jump, tap-to-confirm, safe-area aware) feeding the shared `RawInput` pipeline.
+- [x] **M2.6 — Paths & Touch Controls:** Stages grouped into selectable paths (Demo; Night Market campaign) with path-scoped progression and reset to the default path on completion; responsive touch overlay (fixed digital joystick, Attack, context-sensitive Jump/Back, tap-to-confirm, safe-area aware) feeding the shared `RawInput` pipeline. Layout compares viewport to the 10:7 playfield: controls sit below on taller screens and beside it on wider screens.
 - [ ] **M3 — Art & Audio:** Final pixel art characters/tiles delivered into `public/assets/`, Web Audio retro SFX & music hooks.
 - [ ] **M4 — Multiplayer:** Local 2–4 player input slots (the mobile touch overlay shipped in M2.6).
 

@@ -2,7 +2,7 @@
 
 Design notes and implementation breakdowns for the two structural changes below.
 
-**Status (2026-12-26): both features are implemented** in commit `cf30bbb`. Feature A's acceptance criteria are covered by unit tests (`tests/engine/menu.test.ts`, `tests/content/content.test.ts`, `tests/render/path-select.test.ts`); Feature B's pure core is unit-tested (`tests/input/touch.test.ts`). Real-device verification against the [manual device checklist](CONTRIBUTING.md#touch-controls-manual-device-checklist) remains outstanding.
+**Status (2026-12-26): path progression and the first touch-control pass are implemented** in commit `cf30bbb`. The responsive 10:7 viewport layout and touch Back control are now implemented as follow-up changes. Feature A's acceptance criteria are covered by unit tests (`tests/engine/menu.test.ts`, `tests/content/content.test.ts`, `tests/render/path-select.test.ts`); touch input mapping is covered by `tests/input/touch.test.ts`. Real-device verification of the updated responsive layout remains outstanding; see the [manual device checklist](CONTRIBUTING.md#touch-controls-manual-device-checklist).
 
 ## A. Replace the global stage order with paths
 
@@ -87,10 +87,12 @@ The prior design notes are now available. They establish the control layout and 
 - [x] Define responsive overlay geometry from canvas bounds and viewport shape, including the transition between wide-phone and squarer layouts.
 - [x] Implement the bottom-edge touch-controls toggle and decide its initial visibility and whether the setting persists.
 - [x] Implement a virtual joystick and Attack/Jump buttons using Pointer Events; allow movement and an action to be held together.
+- [x] Switch the secondary action button between Jump in gameplay and Back in menus, with its meaning latched for the duration of a press.
 - [x] Map pointer states to `RawInput` and handle release, pointer cancellation, lost focus, and multiple simultaneous pointers.
 - [x] Add tap-to-confirm on the highlighted path, level, or character while preserving the one-playable-character fast path.
 - [x] Preserve keyboard input and route touch through the same input abstraction without direct game-state mutation.
 - [x] Keep central playfield content visible and account for mobile browser safe areas and page gestures around the canvas.
+- [x] Compare viewport and game aspect ratios: reserve a control row below the width-fitted game on taller screens, and side columns around the height-fitted game on wider screens.
 - [x] Add unit tests for touch-to-`RawInput` mapping and a manual device checklist for viewport shapes, multi-touch, and interruption cases.
 - [x] Update README controls, GDD milestone status, architecture input notes, and contributor docs.
 
@@ -100,7 +102,7 @@ These did not block implementation. The build below shipped with documented defa
 
 - **Joystick digital/analog, fixed/floating** → fixed-position digital 8-way, bottom-left (20% dead zone, ±22.5° diagonal sectors, output in `{-1, 0, 1}`).
 - **Toggle default & persistence** → starts **off** on every load; state intentionally not persisted.
-- **“Wide phone” vs “squarer screen”** → `@media (min-aspect-ratio: 3/2)` breakpoint; wide phones park controls below the playfield, squarer screens overlay the playfield's bottom corners; portrait is supported (overlap layout).
+- **Viewport layout** → CSS compares the viewport to the game’s 10:7 aspect ratio. Taller screens put controls below the width-fitted game; wider screens put controls at the sides of the height-fitted game.
 - **Tap select vs tap activate** → one tap immediately confirms the currently highlighted row (no two-tap select-then-activate).
 - **Press vs hold-repeat** → single trigger per press (latched until lifted); no auto-repeat.
 
@@ -115,6 +117,6 @@ These did not block implementation. The build below shipped with documented defa
 
 ## Suggested order
 
-1. Run the manual device checklist on iOS Safari and Android Chrome, covering viewport shapes, safe areas, multi-touch, and interruption handling.
+1. Run the manual device checklist on iOS Safari and Android Chrome, covering both sides of the 10:7 breakpoint, safe areas, multi-touch, menu Back, and interruption handling.
 2. Review the documented defaults for joystick feel, toggle persistence, responsive breakpoint, tap-to-confirm, and press behavior; adjust only if device testing or player feedback calls for it.
 3. Keep `npm run check` green as future path and touch-control changes are made.
