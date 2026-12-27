@@ -13,6 +13,7 @@ import {
 } from '../../src/engine/registry';
 import { defaultHeroForLevel } from '../../src/engine/menu';
 import { asBrawlerLevel } from '../../src/engine/schemas';
+import { TRAFFIC_VEHICLE_LENGTH_X } from '../../src/engine/delivery';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
 import { asBrawlerState } from '../../src/engine/types';
 import { FIXED_DT } from '../../src/engine/constants';
@@ -76,6 +77,7 @@ describe('content registry integrity', () => {
     ]);
     expect(stagesForPath(GAME_CONTENT, 'paperboy').map((stage) => stage.id)).toEqual([
       'stage-06-paper-route',
+      'stage-07-paper-traffic',
     ]);
     expect(GAME_CONTENT.defaultPathId).toBe('night-market-campaign');
   });
@@ -141,6 +143,20 @@ describe('content registry integrity', () => {
           expect(['far', 'near']).toContain(target.side);
           expect(target.x).toBeGreaterThanOrEqual(level.playfield.minX);
           expect(target.x).toBeLessThanOrEqual(level.playfield.maxX);
+        }
+        if (delivery.finishX !== undefined) {
+          expect(delivery.finishX).toBeGreaterThan(0);
+          expect(delivery.finishX).toBeGreaterThanOrEqual(level.playfield.minX);
+          expect(delivery.finishX).toBeLessThanOrEqual(level.playfield.maxX);
+        }
+        const traffic = delivery.traffic ?? [];
+        expect(new Set(traffic.map((actor) => actor.id)).size).toBe(traffic.length);
+        for (const actor of traffic) {
+          expect(['far', 'mid', 'near']).toContain(actor.lane);
+          expect([1, -1]).toContain(actor.direction);
+          expect(actor.speed).toBeGreaterThan(0);
+          expect(actor.x).toBeGreaterThanOrEqual(level.playfield.minX);
+          expect(actor.x).toBeLessThanOrEqual(level.playfield.maxX);
         }
         continue;
       }
@@ -299,6 +315,79 @@ describe('content registry integrity', () => {
       'far',
       'near',
     ]);
+  });
+
+  it('configures the Paper Traffic stage per the paperboy design brief', () => {
+    const paperRoute = getLevelDef(GAME_CONTENT, 'stage-06-paper-route')!;
+    if (paperRoute.mode !== 'delivery') throw new Error('Expected a delivery level.');
+    const paperTraffic = getLevelDef(GAME_CONTENT, 'stage-07-paper-traffic')!;
+    expect(paperTraffic.mode).toBe('delivery');
+    if (paperTraffic.mode !== 'delivery') throw new Error('Expected a delivery level.');
+    expect(paperTraffic.displayName).toBe('Stage 7: Paper Traffic');
+    expect(paperTraffic.availableCharacterIds).toEqual(['street-hero']);
+    expect(paperTraffic.layers).toEqual({});
+    expect(paperTraffic.musicUrl).toBeUndefined();
+
+    // Finish-line stage: no timer, the same delivery rules as Stage 1,
+    // no rival yet (Task 4).
+    expect(paperTraffic.delivery.timerSeconds).toBeUndefined();
+    expect(paperTraffic.delivery.deliveryWindowX).toBe(30);
+    expect(paperTraffic.delivery.throwCooldown).toBe(0.25);
+    expect(paperTraffic.delivery.finishX).toBe(920);
+    expect(paperTraffic.delivery.rival).toBeUndefined();
+
+    // The same six mailboxes as Stage 1 — the new challenge is traffic.
+    expect(paperTraffic.delivery.targets).toEqual(paperRoute.delivery.targets);
+
+    // Six traffic actors with explicit lane, direction, and speed in the
+    // 45-60 u/s band: at least one against the rider and at least one
+    // with the rider.
+    const traffic = paperTraffic.delivery.traffic!;
+    expect(traffic).toHaveLength(6);
+    expect(new Set(traffic.map((actor) => actor.id)).size).toBe(6);
+    for (const actor of traffic) {
+      expect(['far', 'mid', 'near']).toContain(actor.lane);
+      expect([1, -1]).toContain(actor.direction);
+      expect(actor.speed).toBeGreaterThanOrEqual(45);
+      expect(actor.speed).toBeLessThanOrEqual(60);
+      expect(actor.x).toBeGreaterThanOrEqual(paperTraffic.playfield.minX);
+      expect(actor.x).toBeLessThanOrEqual(paperTraffic.playfield.maxX);
+    }
+    expect(traffic.some((actor) => actor.direction === -1)).toBe(true);
+    expect(traffic.some((actor) => actor.direction === 1)).toBe(true);
+
+    // Safe route per the brief: the middle lane carries no traffic, and
+    // same-lane spawns are at least one vehicle length apart.
+    expect(traffic.every((actor) => actor.lane !== 'mid')).toBe(true);
+    for (let i = 0; i < traffic.length; i += 1) {
+      for (let j = i + 1; j < traffic.length; j += 1) {
+        if (traffic[i]!.lane !== traffic[j]!.lane) continue;
+        expect(Math.abs(traffic[i]!.x - traffic[j]!.x)).toBeGreaterThanOrEqual(
+          TRAFFIC_VEHICLE_LENGTH_X,
+        );
+      }
+    }
+  });
+
+  it('the Paper Traffic middle lane is a collision-free safe route to the finish', () => {
+    const state = createGameState(GAME_CONTENT, {
+      levelId: 'stage-07-paper-traffic',
+      characterId: 'street-hero',
+    });
+    if (state.mode !== 'delivery') throw new Error('Expected a delivery state.');
+    const tracker = new InputTracker();
+    let slowedTicks = 0;
+    for (let tick = 0; tick < 900 && state.delivery.outcome === undefined; tick += 1) {
+      stepSimulation(
+        state,
+        tracker.update({ ...createEmptyRawInput(), moveX: 1 }),
+        FIXED_DT,
+        GAME_CONTENT,
+      );
+      if (state.delivery.slowdownTimer > 0) slowedTicks += 1;
+    }
+    expect(slowedTicks).toBe(0);
+    expect(state.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 0 });
   });
 
   it('offers the configured hero rosters and spawns every enemy type in each pool', () => {

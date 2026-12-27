@@ -22,8 +22,13 @@ import type {
   GameState,
   HealthCrate,
   Player,
+  TrafficActor,
 } from '../engine/types';
-import { laneBandForSide } from '../engine/delivery';
+import {
+  laneBandForSide,
+  TRAFFIC_VEHICLE_DEPTH_Y,
+  TRAFFIC_VEHICLE_LENGTH_X,
+} from '../engine/delivery';
 import { HEALTH_CRATE_HITS, HEALTH_CRATE_REVEAL_SECONDS } from '../engine/healthCrates';
 import { sampleBackgroundWalker } from '../engine/backgroundWalkers';
 import { getAnimationMap } from './animationMaps';
@@ -550,6 +555,12 @@ const DELIVERY_FAR_STRIPE_DONE = 'rgba(232, 163, 61, 0.07)';
 const DELIVERY_NEAR_STRIPE_DONE = 'rgba(90, 169, 230, 0.07)';
 const DELIVERY_DONE_COLOR = '#35d07f';
 const DELIVERY_PAPER_COLOR = '#ffffff';
+/** Vehicles riding with the rider (+1 direction) get the amber tone. */
+const TRAFFIC_WITH_RIDER_COLOR = '#e8c14d';
+/** Vehicles riding against the rider (-1 direction) get the red warning tone. */
+const TRAFFIC_AGAINST_RIDER_COLOR = '#e04a4a';
+/** Blink of the rider after a traffic collision (visible slowdown state). */
+const DELIVERY_COLLISION_FLASH = 'rgba(255, 77, 77, 0.45)';
 
 /**
  * One mailbox target: a small building block anchored to its lane, with a
@@ -663,11 +674,85 @@ function drawDeliveryPaper(
 }
 
 /**
+ * Placeholder traffic vehicle: a rounded-rect body in a direction color
+ * (amber rides with the rider, red rides against it), a dark cabin band,
+ * and a white chevron pointing the direction of travel. The body is the
+ * engine's collision footprint (36u long, 14u deep) so what the player
+ * sees is what the collision rule uses.
+ */
+function drawDeliveryTraffic(
+  ctx: CanvasRenderingContext2D,
+  actor: TrafficActor,
+  cameraX: number,
+): void {
+  const screenX = Math.round(actor.x - cameraX);
+  const screenY = Math.round(actor.y);
+  const half = Math.round(TRAFFIC_VEHICLE_LENGTH_X / 2);
+  const depth = Math.round(TRAFFIC_VEHICLE_DEPTH_Y);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillRect(screenX - half + 2, screenY - depth / 2 + 2, half * 2, depth);
+
+  ctx.fillStyle = actor.direction === 1 ? TRAFFIC_WITH_RIDER_COLOR : TRAFFIC_AGAINST_RIDER_COLOR;
+  ctx.beginPath();
+  ctx.roundRect(screenX - half, screenY - depth / 2, half * 2, depth, 4);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(10, 12, 18, 0.5)';
+  ctx.fillRect(screenX - 6, screenY - depth / 2 + 2, 12, depth - 4);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  if (actor.direction === 1) {
+    ctx.moveTo(screenX + half - 5, screenY);
+    ctx.lineTo(screenX + half - 10, screenY - 4);
+    ctx.lineTo(screenX + half - 10, screenY + 4);
+  } else {
+    ctx.moveTo(screenX - half + 5, screenY);
+    ctx.lineTo(screenX - half + 10, screenY - 4);
+    ctx.lineTo(screenX - half + 10, screenY + 4);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+/**
+ * Checkered finish line across the road at `finishX`: two columns of
+ * alternating light/dark cells plus a FINISH label. Read-only.
+ */
+function drawFinishLine(
+  ctx: CanvasRenderingContext2D,
+  finishX: number,
+  playfield: DeliveryGameState['playfield'],
+  cameraX: number,
+): void {
+  const screenX = Math.round(finishX - cameraX);
+  const cell = 4;
+  const row = 8;
+  for (let i = 0; i * row < playfield.maxY - playfield.minY; i += 1) {
+    const y = Math.round(playfield.minY + i * row);
+    ctx.fillStyle = i % 2 === 0 ? '#f5f2ea' : '#14161c';
+    ctx.fillRect(screenX - cell, y, cell, row);
+    ctx.fillStyle = i % 2 === 0 ? '#14161c' : '#f5f2ea';
+    ctx.fillRect(screenX, y, cell, row);
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '6px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('FINISH', screenX, Math.round(playfield.minY) - 4);
+  ctx.textAlign = 'left';
+}
+
+/**
  * Delivery-stage rendering (placeholder Canvas-primitive art): delivery
- * window stripes and mailbox buildings on both sidewalks, the rider on an
- * e-bike (two dark wheels, a frame, a bright delivery bag), and papers in
- * flight. Draw order keeps the far sidewalk behind the rider and the near
- * sidewalk in front, so sides read without consulting code. Read-only.
+ * window stripes and mailbox buildings on both sidewalks, placeholder
+ * traffic vehicles in their lanes, the checkered finish line, the rider
+ * on an e-bike (two dark wheels, a frame, a bright delivery bag, with a
+ * red blink while the traffic slowdown is active), and papers in flight.
+ * Draw order keeps the far sidewalk behind the rider and the near
+ * sidewalk in front; vehicles are Y-sorted against the rider, and the
+ * near-lane vehicles draw after the near buildings so a colliding car
+ * stays readable instead of being hidden behind a storefront. Read-only.
  */
 function drawDeliveryStage(
   ctx: CanvasRenderingContext2D,
@@ -676,8 +761,14 @@ function drawDeliveryStage(
   assets: AssetStore | undefined,
   windowX: number,
 ): void {
-  const { targets, papers } = state.delivery;
+  const { targets, papers, traffic, finishX, slowdownTimer } = state.delivery;
   const playfield = state.playfield;
+  const player = state.player;
+
+  // Vehicles are Y-sorted against the rider; far-lane vehicles always sit
+  // behind, near-lane vehicles always in front (drawn after the near
+  // buildings below so a colliding car stays readable).
+  const drawVehicle = (actor: TrafficActor) => drawDeliveryTraffic(ctx, actor, state.cameraX);
 
   // Far side first (behind the rider): window stripes, then buildings.
   for (const target of targets) {
@@ -688,8 +779,19 @@ function drawDeliveryStage(
     if (target.side === 'far') drawDeliveryTarget(ctx, target, playfield, state.cameraX);
   }
 
+  // Finish line across the road, in front of the rider.
+  if (finishX !== undefined) {
+    drawFinishLine(ctx, finishX, playfield, state.cameraX);
+  }
+
+  for (const actor of traffic) {
+    if (actor.lane === 'far') drawVehicle(actor);
+  }
+  for (const actor of traffic) {
+    if (actor.lane === 'mid' && actor.y <= player.y) drawVehicle(actor);
+  }
+
   // The rider on the e-bike: wheels, frame, bag — the rig hops with z.
-  const player = state.player;
   const screenX = Math.round(player.x - state.cameraX);
   const footY = Math.round(player.y - player.z);
 
@@ -717,12 +819,21 @@ function drawDeliveryStage(
 
   drawPlayer(ctx, player, state.cameraX, playerDef, assets);
 
+  // Visible traffic-collision feedback: the rider blinks while the
+  // slowdown is active (derived from state, never written).
+  if (slowdownTimer > 0 && Math.floor(state.tick / 4) % 2 === 0) {
+    ctx.fillStyle = DELIVERY_COLLISION_FLASH;
+    ctx.beginPath();
+    ctx.ellipse(screenX, footY - 10, 22, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Papers are airborne, so they render in front of the rider.
   for (const paper of papers) {
     drawDeliveryPaper(ctx, paper, state.cameraX);
   }
 
-  // Near side last (in front of the rider): window stripes, then buildings.
+  // Near side (in front of the rider): window stripes, then buildings.
   for (const target of targets) {
     if (target.side === 'near') {
       drawDeliveryWindowStripe(ctx, target, playfield, state.cameraX, windowX);
@@ -730,6 +841,13 @@ function drawDeliveryStage(
   }
   for (const target of targets) {
     if (target.side === 'near') drawDeliveryTarget(ctx, target, playfield, state.cameraX);
+  }
+
+  for (const actor of traffic) {
+    if (actor.lane === 'mid' && actor.y > player.y) drawVehicle(actor);
+  }
+  for (const actor of traffic) {
+    if (actor.lane === 'near') drawVehicle(actor);
   }
 }
 
@@ -778,6 +896,16 @@ function drawDeliveryHud(
       ctx.fillStyle = DELIVERY_DONE_COLOR;
       ctx.font = 'bold 12px monospace';
       ctx.fillText('ROUTE COMPLETE!', VIRTUAL_WIDTH / 2, 52);
+      // Show the deliveries made and whether every target was reached.
+      const done = delivery.playerDeliveries ?? 0;
+      const allReached = total > 0 && done >= total;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(
+        `DELIVERIES ${done} / ${total}${allReached ? '  -  ALL ROUTES HIT' : ''}`,
+        VIRTUAL_WIDTH / 2,
+        64,
+      );
     } else if (outcome.kind === 'timed-out') {
       ctx.fillStyle = '#ff4d4d';
       ctx.font = 'bold 12px monospace';

@@ -187,6 +187,17 @@ Work in this order. Do not have multiple beginners edit `GameState`, `simulation
 - Add a manual play checklist for a safe route and collision readability.
 - **Done when:** traffic adds pressure but a new player can see and avoid it, deliver papers, and reach the finish.
 
+### Stage 2 manual play checklist
+
+Run against the shipped placeholder art (no final assets required). Keyboard and touch both count:
+
+- **Safe route:** ride the middle lane (the lane the rider spawns in) straight from the start to the checkered finish line. No traffic runs in the middle lane, so you should reach the finish with zero collisions and no slowdown.
+- **Collision readability:** deliberately clip a vehicle in the far or near lane — the rider blinks red and movement speed drops to a crawl for about 0.75 s, with no HP loss. Amber vehicles ride with the rider, red vehicles ride against it, and the chevron points the direction of travel.
+- **Hop avoidance:** hop (`X`/`K`/`Space`; touch `J`) just before contact to clear a car with no slowdown — no collision while airborne above the ground-clearance height.
+- **Deliveries:** Stage 1 rules unchanged — `Z`/`J` (touch `A`) throws from the striped lane window on the matching side; the HUD counts `DELIVERIES n / 6`.
+- **Finish:** crossing the checkered line ends the stage with `ROUTE COMPLETE!` and the delivery count (`ALL ROUTES HIT` when all six houses are reached), and the paperboy path advances past the stage.
+- **Touch:** hold the joystick while tapping `A` to throw mid-run; confirm `J`/jump still hops while the joystick is held; no control stays stuck.
+
 ### Task 4 — Delivery Race (one owner after target/projectile API stabilizes)
 
 - Add `stage-08-paper-race`, eight targets, and rival tuning data.

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FIXED_DT, PLAYFIELD, STAGE_WIDTH } from '../../src/engine/constants';
-import { setTerminalOutcome, updateDelivery } from '../../src/engine/delivery';
+import {
+  HOP_CLEARANCE_Z,
+  SLOWDOWN_DURATION,
+  TRAFFIC_HIT_RANGE_X,
+  setTerminalOutcome,
+  updateDelivery,
+} from '../../src/engine/delivery';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 import type {
   CharacterDef,
@@ -629,13 +635,13 @@ describe('route completion', () => {
 
     deliverTarget(state, tracker, 590, NEAR_LANE_Y);
     expect(state.delivery.playerDeliveries).toBe(2);
-    expect(state.delivery.outcome).toEqual({ kind: 'completed' });
+    expect(state.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 2 });
 
     // Further ticks cannot re-set or flip the outcome.
     for (let i = 0; i < 10; i += 1) {
       stepSimulation(state, tracker.update(raw({ moveX: 1, attack: true })), FIXED_DT);
     }
-    expect(state.delivery.outcome).toEqual({ kind: 'completed' });
+    expect(state.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 2 });
     expect(state.delivery.playerDeliveries).toBe(2);
   });
 });
@@ -697,6 +703,294 @@ describe('full-run determinism', () => {
 
     expect(stateA).toEqual(stateB);
     expect(stateA.delivery.playerDeliveries).toBe(2);
-    expect(stateA.delivery.outcome).toEqual({ kind: 'completed' });
+    expect(stateA.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 2 });
+  });
+});
+
+/** Timed-off finish-line delivery stage with one far target and the given traffic. */
+function makeTrafficLevel(
+  traffic: NonNullable<DeliveryLevelDef['delivery']['traffic']>,
+  finishX = 920,
+): DeliveryLevelDef {
+  return makeDeliveryLevel('stage-delivery-traffic-test', {
+    deliveryWindowX: 30,
+    throwCooldown: 0.25,
+    finishX,
+    targets: [{ id: 'target-1', x: 300, side: 'far' }],
+    traffic,
+  });
+}
+
+describe('traffic movement', () => {
+  it('advances each actor along its lane at speed * direction, holding the lane center', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([
+          { id: 'car-a', x: 300, lane: 'mid', direction: 1, speed: 60 },
+          { id: 'car-b', x: 600, lane: 'far', direction: -1, speed: 45 },
+        ]),
+      ),
+    );
+    const tracker = new InputTracker();
+    for (let i = 0; i < 12; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+
+    const carA = state.delivery.traffic[0]!;
+    const carB = state.delivery.traffic[1]!;
+    expect(carA.x).toBeCloseTo(300 + 12 * 60 * FIXED_DT, 9);
+    expect(carB.x).toBeCloseTo(600 - 12 * 45 * FIXED_DT, 9);
+    // Lanes are held at their centers: no chasing, no lane drift.
+    expect(carA.y).toBeCloseTo((PLAYFIELD.minY + PLAYFIELD.maxY) / 2, 9);
+    expect(carB.y).toBeCloseTo(PLAYFIELD.minY + (PLAYFIELD.maxY - PLAYFIELD.minY) / 6, 9);
+  });
+
+  it('wraps deterministically at the stage edges and stays on the road', () => {
+    // 60 u/s = 1u per tick. The car starts 10u from the right edge margin
+    // (x=930, wrap edge at 944 + 18 = 962) and re-enters past the left
+    // margin (16 - 18 = -2) with the same overshoot.
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 930, lane: 'mid', direction: 1, speed: 60 }]),
+      ),
+    );
+    const tracker = new InputTracker();
+
+    for (let i = 0; i < 33; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+      const car = state.delivery.traffic[0]!;
+      // The visible body (center +/- 18) never sits beyond the road.
+      expect(car.x).toBeGreaterThanOrEqual(PLAYFIELD.minX - 18 - 2);
+      expect(car.x).toBeLessThanOrEqual(PLAYFIELD.maxX + 18 + 2);
+    }
+
+    const car = state.delivery.traffic[0]!;
+    // 930 + 33 = 963 crossed the right margin (962): wrapped to
+    // -2 - (963 - 962) = -3.
+    expect(car.x).toBeCloseTo(-3, 9);
+
+    for (let i = 0; i < 10; i += 1) {
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    }
+    expect(state.delivery.traffic[0]!.x).toBeCloseTo(-3 + 10, 9);
+  });
+});
+
+describe('traffic collision', () => {
+  it('collides only when x AND lane/depth both overlap', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'mid', direction: 1, speed: 50 }]),
+      ),
+    );
+    state.player.x = 300;
+    state.player.y = FAR_LANE_Y; // same x, adjacent lane band
+    const tracker = new InputTracker();
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBe(0);
+    expect(state.delivery.traffic[0]!.collisionCooldown).toBe(0);
+
+    state.player.y = MID_LANE_Y; // now inside the mid lane band
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBeCloseTo(SLOWDOWN_DURATION, 9);
+    expect(state.delivery.traffic[0]!.collisionCooldown).toBeCloseTo(SLOWDOWN_DURATION, 9);
+  });
+
+  it('collides once the rider is within the horizontal hit range', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'mid', direction: 1, speed: 50 }]),
+      ),
+    );
+    const tracker = new InputTracker();
+
+    state.player.x = 300 + TRAFFIC_HIT_RANGE_X + 2;
+    state.player.y = MID_LANE_Y;
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBe(0);
+
+    state.player.x = 300 + TRAFFIC_HIT_RANGE_X - 2;
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBeGreaterThan(0);
+  });
+
+  it('moves the rider at the reduced speed while the slowdown is active', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'mid', direction: -1, speed: 20 }]),
+      ),
+    );
+    state.player.x = 300;
+    state.player.y = MID_LANE_Y;
+    const tracker = new InputTracker();
+
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBeCloseTo(SLOWDOWN_DURATION, 9);
+    // The rider crawls at 30% of its normal speed while slowed.
+    const startX = state.player.x;
+    stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+    expect(state.player.x).toBeCloseTo(startX + 96 * 0.3 * FIXED_DT, 9);
+
+    // After the slowdown decays to zero the full speed returns.
+    for (let i = 0; i < 46; i += 1) {
+      stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+    }
+    expect(state.delivery.slowdownTimer).toBe(0);
+    const fastStartX = state.player.x;
+    stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+    expect(state.player.x).toBeCloseTo(fastStartX + 96 * FIXED_DT, 9);
+  });
+
+  it('applies the slowdown once for a sustained overlap, then re-arms after the cooldown', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'mid', direction: -1, speed: 20 }]),
+      ),
+    );
+    state.player.x = 300;
+    state.player.y = MID_LANE_Y;
+    const tracker = new InputTracker();
+
+    // The car crawls at 20 u/s, so it keeps overlapping the parked rider
+    // for well over the 0.75s slowdown.
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBeCloseTo(SLOWDOWN_DURATION, 9);
+    expect(state.delivery.traffic[0]!.collisionCooldown).toBeCloseTo(SLOWDOWN_DURATION, 9);
+
+    // While the overlap is sustained there is exactly one re-stun, and it
+    // happens after the full cooldown — while the car is still alongside.
+    let reStuns = 0;
+    for (let i = 0; i < 50; i += 1) {
+      const before = state.delivery.slowdownTimer;
+      stepSimulation(state, tracker.update(raw()), FIXED_DT);
+      if (state.delivery.slowdownTimer > before + FIXED_DT) reStuns += 1;
+    }
+    expect(reStuns).toBe(1);
+    expect(Math.abs(state.player.x - state.delivery.traffic[0]!.x)).toBeLessThan(
+      TRAFFIC_HIT_RANGE_X,
+    );
+  });
+
+  it('hops clear traffic above the ground clearance, and not below it', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'mid', direction: 1, speed: 50 }]),
+      ),
+    );
+    state.player.x = 300;
+    state.player.y = MID_LANE_Y;
+    const tracker = new InputTracker();
+
+    // At exactly the clearance height the hop still clears the car: with
+    // zero vertical velocity the first tick holds z at the clearance, and
+    // the gate (z >= HOP_CLEARANCE_Z) keeps the collision away.
+    state.player.z = HOP_CLEARANCE_Z;
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBe(0);
+    expect(state.player.z).toBeGreaterThanOrEqual(HOP_CLEARANCE_Z);
+    // The gravity drop pushes z below the clearance a tick later, so the
+    // collision lands on the next tick.
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.player.z).toBeLessThan(HOP_CLEARANCE_Z);
+    expect(state.delivery.slowdownTimer).toBeCloseTo(SLOWDOWN_DURATION, 9);
+  });
+
+  it('a hop avoids a known traffic pattern end to end', () => {
+    // The car crosses the parked rider's lane between ticks 7 and 33
+    // (|340 - 2t - 300| < 28); a hop started at tick 2 holds z >= 12
+    // through ticks 5..42, covering the whole overlap.
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 340, lane: 'mid', direction: -1, speed: 120 }]),
+      ),
+    );
+    state.player.x = 300;
+    state.player.y = MID_LANE_Y;
+    const tracker = new InputTracker();
+
+    let maxZ = 0;
+    for (let tick = 1; tick <= 60; tick += 1) {
+      stepSimulation(state, tracker.update(raw(tick === 2 ? { jump: true } : {})), FIXED_DT);
+      expect(state.delivery.slowdownTimer).toBe(0); // no collision on any tick
+      maxZ = Math.max(maxZ, state.player.z);
+    }
+    expect(maxZ).toBeGreaterThan(HOP_CLEARANCE_Z); // the hop really cleared
+    expect(state.player.z).toBe(0);
+    expect(state.player.state).toBe('idle');
+    expect(state.delivery.traffic[0]!.x).toBeLessThan(300); // car passed
+  });
+});
+
+describe('traffic determinism', () => {
+  it('replays a traffic run identically for the same seed and inputs', () => {
+    const level = makeTrafficLevel([
+      { id: 'car-1', x: 250, lane: 'far', direction: -1, speed: 50 },
+      { id: 'car-2', x: 500, lane: 'mid', direction: 1, speed: 45 },
+      { id: 'car-3', x: 700, lane: 'near', direction: -1, speed: 60 },
+    ]);
+    const content = makeContent(level);
+    const stateA = makeState(content);
+    const stateB = makeState(content);
+    const inputA = new InputTracker();
+    const inputB = new InputTracker();
+
+    for (let tick = 1; tick <= 300; tick += 1) {
+      const frame = {
+        moveX: tick % 60 < 20 ? 1 : 0,
+        moveY: tick % 120 < 40 ? 1 : -1,
+        jump: tick === 40,
+        attack: tick % 30 === 0,
+      };
+      stepSimulation(stateA, inputA.update(raw(frame)), FIXED_DT, content);
+      stepSimulation(stateB, inputB.update(raw(frame)), FIXED_DT, content);
+    }
+    expect(stateA).toEqual(stateB);
+    expect(stateA.delivery.traffic).toEqual(stateB.delivery.traffic);
+  });
+});
+
+describe('finish line', () => {
+  it('completes at the finish line exactly once, carrying the delivery count', () => {
+    const level = makeDeliveryLevel('stage-delivery-finish-test', {
+      deliveryWindowX: 30,
+      throwCooldown: 0.25,
+      finishX: 920,
+      targets: [
+        { id: 'target-1', x: 300, side: 'far' },
+        { id: 'target-2', x: 600, side: 'near' },
+      ],
+    });
+    const state = makeState(makeContent(level));
+    const tracker = new InputTracker();
+
+    deliverTarget(state, tracker, 290, FAR_LANE_Y);
+    expect(state.delivery.playerDeliveries).toBe(1);
+    expect(state.delivery.outcome).toBeUndefined();
+
+    for (let i = 0; i < 600 && state.delivery.outcome === undefined; i += 1) {
+      stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+    }
+    expect(state.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 1 });
+    expect(state.player.x).toBeGreaterThanOrEqual(920);
+
+    // The outcome cannot be re-set or flipped after the finish.
+    for (let i = 0; i < 10; i += 1) {
+      stepSimulation(state, tracker.update(raw({ moveX: 1, attack: true })), FIXED_DT);
+    }
+    expect(state.delivery.outcome).toEqual({ kind: 'completed', playerDeliveries: 1 });
+  });
+
+  it('does not complete before the rider reaches the finish line', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'far', direction: -1, speed: 50 }]),
+      ),
+    );
+    const tracker = new InputTracker();
+    for (let i = 0; i < 300; i += 1) {
+      stepSimulation(state, tracker.update(raw({ moveX: 1 })), FIXED_DT);
+    }
+    expect(state.player.x).toBeLessThan(920);
+    expect(state.delivery.outcome).toBeUndefined();
   });
 });

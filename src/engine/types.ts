@@ -82,7 +82,14 @@ export interface InputFrame extends RawInput {
  * instead of inferring the outcome from mode-specific fields.
  */
 export type StageOutcome =
-  | { kind: 'completed' }
+  | {
+      kind: 'completed';
+      /**
+       * Player deliveries made on delivery stages (route completed or
+       * finish line crossed); omitted by brawler completions.
+       */
+      playerDeliveries?: number;
+    }
   | { kind: 'defeated' }
   | {
       kind: 'timed-out';

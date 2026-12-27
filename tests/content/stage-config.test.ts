@@ -70,10 +70,20 @@ describe('parseStageDeliveryConfig', () => {
     });
   });
 
-  it('accepts zero as a valid finishX and startOffsetX', () => {
-    const config = parseStageDeliveryConfig(
+  it('rejects a non-positive finishX but still accepts zero startOffsetX', () => {
+    expectError(
       `
 finishX: 0
+deliveryWindowX: 30
+throwCooldown: 0.25
+targets: [{ id: target-1, x: 480, side: far }]
+`,
+      'Stage "stage-test" must define "finishX" as a positive number.',
+    );
+
+    const config = parseStageDeliveryConfig(
+      `
+finishX: 920
 deliveryWindowX: 30
 throwCooldown: 0.25
 targets: [{ id: target-1, x: 480, side: far }]
@@ -81,7 +91,7 @@ rival: { startOffsetX: 0, speed: 96, reactionDelay: 0 }
 `,
       'stage-test',
     );
-    expect(config.finishX).toBe(0);
+    expect(config.finishX).toBe(920);
     expect(config.rival?.startOffsetX).toBe(0);
     expect(config.rival?.reactionDelay).toBe(0);
   });
@@ -128,7 +138,7 @@ describe('parseStageDeliveryConfig validation errors', () => {
   it('rejects a non-finite finishX', () => {
     expectError(
       `${BASE_YAML}finishX: abc`,
-      'Stage "stage-test" must define "finishX" as a finite number.',
+      'Stage "stage-test" must define "finishX" as a positive number.',
     );
   });
 
@@ -219,6 +229,71 @@ describe('parseStageDeliveryConfig validation errors', () => {
       `${BASE_YAML}traffic: [{ id: car-1, x: 300, lane: mid, direction: 1, speed: 50 }, { id: car-1, x: 400, lane: near, direction: 1, speed: 50 }]`,
       'Duplicate actor id "car-1" in stage "stage-test".',
     );
+  });
+
+  it('validates finishX against the provided playfield only', () => {
+    const header =
+      'deliveryWindowX: 30\nthrowCooldown: 0.25\ntargets: [{ id: target-1, x: 160, side: far }]\n';
+    // Without a playfield the position is accepted as authored.
+    const loose = parseStageDeliveryConfig(`${header}finishX: 5000`, 'stage-test');
+    expect(loose.finishX).toBe(5000);
+
+    expectError(
+      `${header}finishX: 950`,
+      'Finish line in stage "stage-test" has x 950 outside the playfield (16..944).',
+      PLAYFIELD,
+    );
+    expectError(
+      `${header}finishX: 5`,
+      'Finish line in stage "stage-test" has x 5 outside the playfield (16..944).',
+      PLAYFIELD,
+    );
+  });
+
+  it('validates traffic x against the provided playfield only', () => {
+    const header =
+      'deliveryWindowX: 30\nthrowCooldown: 0.25\ntargets: [{ id: target-1, x: 160, side: far }]\n';
+    const loose = parseStageDeliveryConfig(
+      `${header}traffic: [{ id: car-1, x: 5000, lane: mid, direction: 1, speed: 50 }]`,
+      'stage-test',
+    );
+    expect(loose.traffic?.[0]?.x).toBe(5000);
+
+    expectError(
+      `${header}traffic: [{ id: car-1, x: 5000, lane: mid, direction: 1, speed: 50 }]`,
+      'Traffic "car-1" in stage "stage-test" has x 5000 outside the playfield (16..944).',
+      PLAYFIELD,
+    );
+  });
+
+  it('rejects traffic actors spawning overlapping in the same lane', () => {
+    expectError(
+      `${BASE_YAML}traffic: [
+  { id: car-1, x: 300, lane: mid, direction: 1, speed: 50 },
+  { id: car-2, x: 320, lane: mid, direction: -1, speed: 50 }
+]`,
+      'Traffic "car-1" and "car-2" in stage "stage-test" spawn overlapping in the mid lane (x 300 vs x 320).',
+    );
+  });
+
+  it('allows traffic actors one vehicle length apart or in different lanes', () => {
+    const spaced = parseStageDeliveryConfig(
+      `${BASE_YAML}traffic: [
+  { id: car-1, x: 300, lane: mid, direction: 1, speed: 50 },
+  { id: car-2, x: 336, lane: mid, direction: -1, speed: 50 }
+]`,
+      'stage-test',
+    );
+    expect(spaced.traffic).toHaveLength(2);
+
+    const differentLanes = parseStageDeliveryConfig(
+      `${BASE_YAML}traffic: [
+  { id: car-1, x: 300, lane: far, direction: 1, speed: 50 },
+  { id: car-2, x: 300, lane: near, direction: -1, speed: 50 }
+]`,
+      'stage-test',
+    );
+    expect(differentLanes.traffic).toHaveLength(2);
   });
 
   it('validates the rival block when present', () => {

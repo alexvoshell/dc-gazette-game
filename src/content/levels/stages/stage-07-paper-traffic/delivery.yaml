@@ -1,0 +1,31 @@
+# Stage 7: Paper Traffic — finish-line delivery stage (paperboy demo path).
+# No timer: the stage ends when the rider crosses the checkered finish line
+# at x=920, near the 960u stage end (the player reaches it in under 10s at
+# full speed). The result screen reports deliveries completed and whether
+# all six targets were reached. Same six mailboxes and the same delivery
+# window/cooldown as Stage 6 — the new challenge is the traffic, not the
+# delivery system.
+deliveryWindowX: 30
+throwCooldown: 0.25
+finishX: 920
+targets:
+  - { id: target-1, x: 160, side: far }
+  - { id: target-2, x: 292, side: near }
+  - { id: target-3, x: 424, side: far }
+  - { id: target-4, x: 556, side: near }
+  - { id: target-5, x: 688, side: far }
+  - { id: target-6, x: 820, side: near }
+# Six traffic actors at fixed, spaced positions (stageConfig.ts rejects
+# same-lane spawns closer than the 36u vehicle length). Every speed sits in
+# the 45-60 u/s band: three ride against the rider (direction -1) and three
+# with it (direction +1).
+# Safe route: the middle lane carries no traffic at all, so a rider who
+# stays in the middle lane from the start (x=68) reaches the finish with
+# zero collisions. The far/near lanes are only needed while delivering.
+traffic:
+  - { id: car-1, x: 250, lane: far, direction: -1, speed: 50 }
+  - { id: car-2, x: 480, lane: far, direction: 1, speed: 45 }
+  - { id: car-3, x: 760, lane: far, direction: -1, speed: 55 }
+  - { id: car-4, x: 200, lane: near, direction: 1, speed: 48 }
+  - { id: car-5, x: 520, lane: near, direction: -1, speed: 60 }
+  - { id: car-6, x: 700, lane: near, direction: 1, speed: 52 }

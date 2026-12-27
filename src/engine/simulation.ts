@@ -14,7 +14,7 @@ import {
   STAGE_WIDTH,
   VIRTUAL_WIDTH,
 } from './constants';
-import { updateDelivery } from './delivery';
+import { laneCenterForLane, updateDelivery } from './delivery';
 import { getHealthCrateBox, HEALTH_CRATE_HITS, hitHealthCrate } from './healthCrates';
 import { getCharacterDef, getEnemyDef, getLevelDef } from './registry';
 import { asBrawlerLevel } from './schemas';
@@ -282,7 +282,11 @@ export function createGameState(
         owner: 'open' as const,
       })),
       papers: [],
-      traffic: [],
+      traffic: (level.delivery.traffic ?? []).map((actor) => ({
+        ...actor,
+        y: laneCenterForLane(level.playfield, actor.lane),
+        collisionCooldown: 0,
+      })),
       rivals: [],
       playerDeliveries: 0,
       rivalDeliveries: 0,

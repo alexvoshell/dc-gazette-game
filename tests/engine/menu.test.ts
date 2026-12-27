@@ -934,6 +934,28 @@ describe('real content (GAME_CONTENT)', () => {
     expect(flow.levelId).toBe('stage-02-night-market');
   });
 
+  it('completing Paper Traffic (the last paperboy stage) returns to the title screen', () => {
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(GAME_CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-07-paper-traffic',
+        characterId: 'street-hero',
+        pathId: 'paperboy',
+      },
+      { kind: 'completed', playerDeliveries: 6 },
+    );
+    for (let tick = 0; tick < STAGE_WON_TICKS; tick += 1) {
+      flow = advance(flow, frame(), GAME_CONTENT).flow;
+    }
+    // Paper Traffic is the final stage of the paperboy path, so clearing
+    // it returns to the splash screen reset to the default campaign path.
+    expect(flow.screen).toBe('splash');
+    expect(flow.pathId).toBe('night-market-campaign');
+    expect(flow.levelId).toBe('stage-02-night-market');
+    expect(flow.characterId).toBe('lars');
+  });
+
   it('every real level has at least one available hero', () => {
     // Sanity on the shipped roster (also enforced by content tests).
     for (const level of listLevels(GAME_CONTENT)) {

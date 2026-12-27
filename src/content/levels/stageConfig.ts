@@ -1,4 +1,5 @@
 import { load } from 'js-yaml';
+import { TRAFFIC_VEHICLE_LENGTH_X } from '../../engine/delivery';
 import type { DeliverySide, DeliveryStageConfig, RoadLane } from '../../engine/schemas';
 
 export interface StageCombatConfig {
@@ -98,7 +99,19 @@ export function parseStageDeliveryConfig(
   );
   const throwCooldown = readRequiredPositiveNumber(value.throwCooldown, 'throwCooldown', stageId);
   const finishX =
-    value.finishX === undefined ? undefined : readFiniteNumber(value.finishX, 'finishX', stageId);
+    value.finishX === undefined
+      ? undefined
+      : readRequiredPositiveNumber(value.finishX, 'finishX', stageId);
+  if (
+    playfield &&
+    finishX !== undefined &&
+    (finishX < playfield.minX || finishX > playfield.maxX)
+  ) {
+    throw new Error(
+      `Finish line in stage "${stageId}" has x ${finishX} outside the playfield ` +
+        `(${playfield.minX}..${playfield.maxX}).`,
+    );
+  }
 
   if (!Array.isArray(value.targets) || value.targets.length === 0) {
     throw new Error(`Stage "${stageId}" must define "targets" as a non-empty list.`);
@@ -145,6 +158,12 @@ export function parseStageDeliveryConfig(
       }
       seenTargetIds.add(id);
       const x = readFiniteNumber(item.x, `traffic "${id}" x`, stageId);
+      if (playfield && (x < playfield.minX || x > playfield.maxX)) {
+        throw new Error(
+          `Traffic "${id}" in stage "${stageId}" has x ${x} outside the playfield ` +
+            `(${playfield.minX}..${playfield.maxX}).`,
+        );
+      }
       const lane = readRoadLane(item.lane, `traffic "${id}" lane`, stageId);
       if (item.direction !== 1 && item.direction !== -1) {
         throw new Error(`Traffic "${id}" in stage "${stageId}" must use direction 1 or -1.`);
@@ -152,6 +171,23 @@ export function parseStageDeliveryConfig(
       const speed = readRequiredPositiveNumber(item.speed, `traffic "${id}" speed`, stageId);
       return { id, x, lane, direction: item.direction, speed };
     });
+    // Spawn overlap: two actors in the same lane closer than the vehicle
+    // length would start as one overlapping blob (no lane is deep enough
+    // to separate them in y), which the collision rule would treat as an
+    // unavoidable contact.
+    for (let i = 0; i < traffic.length; i += 1) {
+      for (let j = i + 1; j < traffic.length; j += 1) {
+        const a = traffic[i]!;
+        const b = traffic[j]!;
+        if (a.lane !== b.lane) continue;
+        if (Math.abs(a.x - b.x) < TRAFFIC_VEHICLE_LENGTH_X) {
+          throw new Error(
+            `Traffic "${a.id}" and "${b.id}" in stage "${stageId}" spawn overlapping in the ` +
+              `${a.lane} lane (x ${a.x} vs x ${b.x}).`,
+          );
+        }
+      }
+    }
   }
 
   let rival: DeliveryStageConfig['rival'];
