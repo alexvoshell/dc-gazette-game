@@ -103,7 +103,7 @@ The prior design notes are now available. They establish the control layout and 
 These did not block implementation. The build below shipped with documented defaults — ratify or override them at your convenience; every one lives behind the pure `TouchInputCore` and the overlay CSS, not the engine:
 
 - **Joystick digital/analog, fixed/floating** → fixed-position digital 8-way, bottom-left (20% dead zone, ±22.5° diagonal sectors, output in `{-1, 0, 1}`).
-- **Toggle default & persistence** → starts **off** on every load; state intentionally not persisted.
+- **Toggle default & persistence** → auto-detected on load: starts **on** in touch-capable browsers (coarse pointer or reported touch points) and **off** elsewhere; state intentionally not persisted.
 - **Viewport layout** → CSS compares the viewport to the game’s 10:7 aspect ratio. Taller screens put controls below the width-fitted game; wider screens put controls at the sides of the height-fitted game.
 - **Tap select vs tap activate** → one tap immediately confirms the currently highlighted row (no two-tap select-then-activate).
 - **Press vs hold-repeat** → single trigger per press (latched until lifted); no auto-repeat.

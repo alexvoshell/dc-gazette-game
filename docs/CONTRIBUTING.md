@@ -198,7 +198,7 @@ Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), 
 - **Multi-touch:** hold the joystick in one direction while pressing `A` (and then `J`) with another finger — movement and actions work at the same time.
 - **Interruptions:** no control stays stuck after: lifting a finger, `pointercancel` (e.g. an incoming call), switching tabs / minimizing (blur), rotating the device, or closing and reopening the browser.
 - **Safe areas:** on a notched device the joystick, buttons, and the toggle pill are not hidden behind the notch or home indicator.
-- **Toggle:** the “Touch” pill starts **off** on every fresh load (state is intentionally not persisted); toggling on/off shows/hides all controls and a toggle-off while playing releases everything.
+- **Toggle:** on a fresh load the “Touch” pill auto-detects capability — it starts **on** in touch-capable browsers and **off** in keyboard-only ones (state is intentionally not persisted); toggling on/off shows/hides all controls and a toggle-off while playing releases everything.
 - **Menus:** use the joystick or keyboard to highlight a path/level/hero, tap the game canvas to confirm, and press the secondary touch button (`B`/Back) to navigate back; during gameplay that same button is labelled `J`/Jump. The one-hero fast path still skips hero select (e.g. choose Night Market → straight to gameplay as Lars).
 - **Keyboard coexistence:** with the overlay on, keyboard play and menu navigation still work normally.
 

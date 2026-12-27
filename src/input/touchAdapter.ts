@@ -1,5 +1,11 @@
 import type { RawInput } from '../engine/types';
-import { TouchInputCore, type PointerAction, type Rect, type TouchGeometry } from './touch';
+import {
+  initialTouchEnabled,
+  TouchInputCore,
+  type PointerAction,
+  type Rect,
+  type TouchGeometry,
+} from './touch';
 
 /**
  * Thin DOM binding around the pure `TouchInputCore` (Feature B).
@@ -30,8 +36,10 @@ export class TouchInputAdapter {
   private readonly core: TouchInputCore;
   private readonly els: TouchControls;
   /**
-   * Design default: OFF on load, so keyboard users see nothing new. The
-   * choice is not persisted (deferred design decision, see docs/TODO.md).
+   * Design default: auto-detected on load — ON in touch-capable browsers,
+   * OFF elsewhere (see `initialTouchEnabled` in touch.ts). The toggle
+   * overrides this at any time and the choice is not persisted (deferred
+   * design decision, see docs/TODO.md).
    */
   private enabled = false;
   private menuMode = false;
@@ -41,9 +49,31 @@ export class TouchInputAdapter {
   constructor(controls: TouchControls) {
     this.els = controls;
     this.core = new TouchInputCore(this.measureGeometry());
-    // The core defaults to enabled; sync it to the toggle's OFF default so
-    // "toggle off => read() all false/zero" holds from the first frame.
+    // Auto-detect touch capability so touch-capable browsers start with the
+    // overlay ON and keyboard-only ones start OFF. The core defaults to
+    // enabled; sync it to the detected state so "toggle off => read() all
+    // false/zero" holds from the first frame.
+    this.enabled = initialTouchEnabled(this.hasCoarsePointer(), this.maxTouchPoints());
     this.core.setEnabled(this.enabled);
+    // Reflect the detected state in the overlay/pill DOM (the HTML ships in
+    // the OFF state) so the first frame matches `enabled`.
+    this.applyEnabled();
+  }
+
+  /** `matchMedia('(any-pointer: coarse)')` — true when a touch input exists. */
+  private hasCoarsePointer(): boolean {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    try {
+      return window.matchMedia('(any-pointer: coarse)').matches;
+    } catch {
+      return false;
+    }
+  }
+
+  /** `navigator.maxTouchPoints` as a fallback where the media query is absent. */
+  private maxTouchPoints(): number {
+    if (typeof navigator === 'undefined') return 0;
+    return typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
   }
 
   attach(): void {

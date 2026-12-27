@@ -5,6 +5,7 @@ import {
   JOYSTICK_DEADZONE_RATIO,
   TouchInputCore,
   digitizeJoystick,
+  initialTouchEnabled,
   mergeRawInputs,
   type TouchGeometry,
 } from '../../src/input/touch';
@@ -431,6 +432,25 @@ describe('mergeRawInputs (keyboard + touch)', () => {
       pause: true,
     });
     expect(mergeRawInputs(emptyRaw(), emptyRaw())).toEqual(emptyRaw());
+  });
+});
+
+describe('initialTouchEnabled (auto-detect default)', () => {
+  it('starts ON when the browser reports a coarse (touch) pointer', () => {
+    expect(initialTouchEnabled(true, 0)).toBe(true);
+  });
+
+  it('starts ON when the browser reports touch points even without the media query', () => {
+    expect(initialTouchEnabled(false, 5)).toBe(true);
+    expect(initialTouchEnabled(false, 1)).toBe(true);
+  });
+
+  it('starts OFF for keyboard-only browsers (no coarse pointer, no touch points)', () => {
+    expect(initialTouchEnabled(false, 0)).toBe(false);
+  });
+
+  it('starts ON when both signals agree the device is touch-capable', () => {
+    expect(initialTouchEnabled(true, 10)).toBe(true);
   });
 });
 

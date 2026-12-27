@@ -27,9 +27,11 @@ import { clampAxis } from '../engine/input';
  *   select-then-activate; the joystick still navigates rows, the tap
  *   confirms. During gameplay canvas taps do nothing — the
  *   joystick/buttons are the interface.
- * - The touch toggle does NOT persist (no localStorage) and starts OFF so
- *   keyboard users see nothing new. Persistence is a deferred design
- *   decision.
+ * - The touch toggle does NOT persist (no localStorage). It auto-defaults
+ *   ON in touch-capable browsers (`initialTouchEnabled`: coarse pointer or
+ *   reported touch points) and OFF elsewhere, so keyboard users see
+ *   nothing new. The toggle still overrides at any time. Persistence is a
+ *   deferred design decision.
  */
 
 /** Axis-aligned rectangle in client (viewport) coordinates. */
@@ -126,6 +128,20 @@ export function mergeRawInputs(a: RawInput, b: RawInput): RawInput {
     special: a.special || b.special,
     pause: a.pause || b.pause,
   };
+}
+
+/**
+ * Decide the touch toggle's default state for the current browser.
+ *
+ * `hasCoarsePointer` is the result of `matchMedia('(any-pointer: coarse)')`
+ * (true when the device has a touch/pen input, e.g. phones, tablets, and
+ * touchscreen laptops); `maxTouchPoints` is `navigator.maxTouchPoints` as
+ * a fallback for browsers without the media query. Touch starts ON when
+ * either signal reports touch capability and OFF otherwise; the user can
+ * still flip the toggle either way, and the choice is not persisted.
+ */
+export function initialTouchEnabled(hasCoarsePointer: boolean, maxTouchPoints: number): boolean {
+  return hasCoarsePointer || maxTouchPoints > 0;
 }
 
 /**
