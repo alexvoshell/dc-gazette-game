@@ -4,6 +4,7 @@ Guide for developers and artists contributing to **DC Gazette Game**.
 
 - Just dropping in art or previewing sprites? Jump to [Replace or Preview Existing Art](#replace-or-preview-existing-art).
 - Adding new game content? Jump to [Add a Character](#add-a-character), [Add an Enemy](#add-an-enemy), [Add a Level](#add-a-level), or [Add a Path](#add-a-path).
+- Building the Paperboy demo path? Start with [Paperboy Path: Demo Design and Handoff Plan](PAPERBOY_PATH_PLAN.md).
 
 ---
 
@@ -182,15 +183,16 @@ Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), 
 
 ## Documentation Map
 
-| Doc                                                   | Purpose                                                       |
-| ----------------------------------------------------- | ------------------------------------------------------------- |
-| [README.md](../README.md)                             | Quick start commands, controls, repo overview                 |
-| [AGENTS.md](../AGENTS.md)                             | Rules & verification checklist for AI contributors            |
-| [GDD.md](GDD.md)                                      | Vision, core loop, mechanics, milestones                      |
-| [ARCHITECTURE.md](ARCHITECTURE.md)                    | Headless engine, `(x, y, z)` coordinates, data-driven content |
-| [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md)                | Start-here guide & delivery checklist for artists             |
-| [SPRITE_SPEC.md](SPRITE_SPEC.md)                      | Pixel dimensions, `64×64` sheet rows, anchors, style rules    |
-| [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)          | Pose prompts and hero/enemy cast briefs                       |
-| [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                  | Stage layer specs, prop/pickup prompts, stage briefs          |
-| [TODO.md](TODO.md)                                    | Path & touch control design notes, task breakdowns            |
-| [public/assets/README.md](../public/assets/README.md) | Drop-in folder tree for PNG assets                            |
+| Doc                                                   | Purpose                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| [README.md](../README.md)                             | Quick start commands, controls, repo overview                            |
+| [AGENTS.md](../AGENTS.md)                             | Rules & verification checklist for AI contributors                       |
+| [GDD.md](GDD.md)                                      | Vision, core loop, mechanics, milestones                                 |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                    | Headless engine, `(x, y, z)` coordinates, data-driven content            |
+| [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md)                | Start-here guide & delivery checklist for artists                        |
+| [SPRITE_SPEC.md](SPRITE_SPEC.md)                      | Pixel dimensions, `64×64` sheet rows, anchors, style rules               |
+| [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)          | Pose prompts and hero/enemy cast briefs                                  |
+| [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                  | Stage layer specs, prop/pickup prompts, stage briefs                     |
+| [TODO.md](TODO.md)                                    | Path & touch control design notes, task breakdowns                       |
+| [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md)        | Paperboy demo stage designs, implementation tasks, and balance checklist |
+| [public/assets/README.md](../public/assets/README.md) | Drop-in folder tree for PNG assets                                       |

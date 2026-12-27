@@ -35,6 +35,7 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 - [ ] **M2 — Stage Flow:** Camera-lock wave zones ("GO!" arrow prompt), destructible street props, health pickups, boss encounter.
 - [x] **M2.5 — Pre-game Flow:** Splash screen (reuses Night Market parallax), path select, level select, and hero select driven by a headless, unit-tested menu state machine; per-stage hero rosters via `LevelDef.availableCharacterIds`.
 - [x] **M2.6 — Paths & Touch Controls:** Stages grouped into selectable paths (Demo; Night Market campaign) with path-scoped progression and reset to the default path on completion; responsive touch overlay (fixed digital joystick, Attack, context-sensitive Jump/Back, tap-to-confirm, safe-area aware) feeding the shared `RawInput` pipeline. Layout compares viewport to the 10:7 playfield: controls sit below on taller screens and beside it on wider screens.
+- [ ] **M2.7 — Paperboy Demo Path:** Three delivery-mode prototypes: timed paper route, traffic avoidance route, and rival delivery race. See [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md) for the detailed design, handoff tasks, and tuning checklist. Final art and audio are not required for the demo.
 - [ ] **M3 — Art & Audio:** Final pixel art characters/tiles delivered into `public/assets/`, Web Audio retro SFX & music hooks.
 - [ ] **M4 — Multiplayer:** Local 2–4 player input slots (the mobile touch overlay shipped in M2.6).
 
@@ -43,6 +44,7 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 - [README.md](../README.md) — Quick start & controls
 - [ARCHITECTURE.md](ARCHITECTURE.md) — Headless engine & data-driven content design
 - [TODO.md](TODO.md) — Path progression and mobile control implementation notes with device checks
+- [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md) — Paperboy stage designs and beginner-dev implementation handoffs
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Step-by-step guides to add characters, enemies, levels, and art
 - [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Start-here artist checklist
 - [SPRITE_SPEC.md](SPRITE_SPEC.md) — Sprite sheet & resolution specs
