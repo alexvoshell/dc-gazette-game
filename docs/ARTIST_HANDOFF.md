@@ -1,13 +1,24 @@
 # Artist Handoff Guide
 
-Welcome! This folder contains everything needed to generate, format, and drop art directly into **DC Gazette Game** — an early-90s arcade belt-scroller (`320×224` virtual screen, _The Simpsons_ / _TMNT: Turtles in Time_ style).
+Welcome! This folder contains the visual direction and integration steps for **DC Gazette Game**: an arcade belt-scroller shaped around the pace, lane play, hit reactions, and colorful street settings of 80s brawlers. Anime-inspired illustration and AI-assisted art are welcome; pixel art is not required. The current `320×224` renderer does produce a pixelated in-game result, so review a small in-game proof before producing a full cast.
 
 ## Start Here
 
-1. Read [SPRITE_SPEC.md](SPRITE_SPEC.md) for exact pixel sizes, anchors, and sprite sheet rows.
+1. Read [SPRITE_SPEC.md](SPRITE_SPEC.md) for animation-sheet cells, anchors, row layout, and renderer limits.
 2. Copy prompts from [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) to generate heroes and enemies.
 3. Copy prompts from [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) to generate stage parallax layers, props, and pickups.
-4. Drop finished PNGs into [`public/assets/`](../public/assets/README.md) using the exact filenames below.
+4. For a Paperboy rider, follow [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) before adding art or stage roster entries.
+5. Drop finished PNGs into [`public/assets/`](../public/assets/README.md) using the exact filenames below.
+
+## Art Direction: Make the Action Read
+
+The target is the feel of an arcade brawler: a player should read who is attacking, where the lanes are, and what a hit did in a quick glance. Art should help the play:
+
+- Give each fighter a strong silhouette and clear windup, strike, hurt, and recovery poses.
+- Keep the walkable street and delivery targets readable; busy backgrounds belong behind the action.
+- Use expressive anime-inspired faces, bold outlines, cel-shaded light, and memorable color blocking while keeping cast designs original.
+- AI-assisted illustration is welcome. Keep a reference image, palette, camera angle, and costume details consistent across every frame and portrait.
+- Pixel art is an option, not a requirement. The current renderer is low resolution and pixelated, so make a small proof in game before generating a full cast or stage set.
 
 ## Delivery Checklist (Drop-In Paths)
 
@@ -74,9 +85,10 @@ You don't need to touch engine code to propose new roster entries:
 
 ## Related Docs
 
-- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Exact pixel sizes, anchors, and row layouts
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Animation sheet layout, anchors, and current renderer limits
 - [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) — Reusable prompts & cast briefs
 - [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Parallax stage layer prompts & briefs
+- [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) — Add a Paperboy rider or plan a rival visual
 - [public/assets/README.md](../public/assets/README.md) — Drop-in folder tree
 - [GDD.md](GDD.md) — Game vision & milestones
 - [ARCHITECTURE.md](ARCHITECTURE.md) — How fallback rendering & content work

@@ -4,7 +4,7 @@ Instructions for AI contributors working in `dc-gazette-game`.
 
 ## Project Overview
 
-Early-90s arcade side-scrolling beat-'em-up web game (_The Simpsons_ / _TMNT_ style) written in TypeScript with Vite, Vitest, ESLint, Prettier, and a custom HTML5 Canvas 2D renderer.
+Arcade side-scrolling beat-'em-up web game centered on 80s brawler pace and play: lane positioning, readable attacks, punchy hit reactions, and colorful street stages. Expressive anime-inspired and AI-assisted art are welcome; the current low-resolution Canvas presentation still pixelates imported art. Written in TypeScript with Vite, Vitest, ESLint, and Prettier.
 
 ## Hard Architectural Rules
 
@@ -53,7 +53,8 @@ Keep these files consistent and cross-linked whenever relevant changes happen:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Headless engine, coordinates, content/asset pipeline
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Workflow plus step-by-step guides to add characters, enemies, levels, and art
 - [docs/ARTIST_HANDOFF.md](docs/ARTIST_HANDOFF.md) — Artist start-here guide and delivery checklist
-- [docs/SPRITE_SPEC.md](docs/SPRITE_SPEC.md) — Pixel dimensions, `64×64` sheet rows, anchors, style rules
+- [docs/SPRITE_SPEC.md](docs/SPRITE_SPEC.md) — Animation-sheet dimensions, anchors, and current renderer limits
 - [docs/CHARACTER_PROMPTS.md](docs/CHARACTER_PROMPTS.md) — Pose prompts and cast briefs
 - [docs/LEVEL_PROMPTS.md](docs/LEVEL_PROMPTS.md) — Parallax stage specs, props, pickups, and stage briefs
+- [docs/PAPERBOY_CHARACTER_TUTORIAL.md](docs/PAPERBOY_CHARACTER_TUTORIAL.md) — Add a playable Paperboy rider or plan a rival visual
 - [public/assets/README.md](public/assets/README.md) — Asset drop-in folder layout

@@ -1,6 +1,6 @@
 # Character & Enemy Image Prompts
 
-Copy-paste prompts for generating consistent early-90s arcade beat-'em-up sprites matching [SPRITE_SPEC.md](SPRITE_SPEC.md).
+Copy-paste prompts for generating consistent character art for an expressive 80s arcade beat-'em-up. Anime-inspired and AI-assisted art are welcome. Frame layout and anchors must still match [SPRITE_SPEC.md](SPRITE_SPEC.md).
 
 Replace **`[CHARACTER]`** and **`[PALETTE]`** with the briefs at the bottom (or any new character concept). Always keep the **Master Style Prefix** identical so the whole cast feels drawn by the same arcade team.
 
@@ -8,9 +8,9 @@ Replace **`[CHARACTER]`** and **`[PALETTE]`** with the briefs at the bottom (or 
 
 ## Master Style Prefix
 
-Prepend this block to every pose prompt:
+Prepend this block to every pose prompt. Keep one approved reference image and palette attached to each generation so the character design stays consistent:
 
-> Early-1990s Konami arcade beat-'em-up pixel art sprite, inspired by The Simpsons Arcade and TMNT: Turtles in Time. 16-bit crisp chunky pixels, bold dark purplish-black 1px outline, high-contrast cel-shaded colors, expressive slightly oversized head and hands, slight 3/4 side-view belt-scroller angle. Character facing right. Centered in frame with feet aligned on a flat horizontal baseline. Solid flat magenta (#FF00FF) background, no ground shadow, no scenery, no text, no blur, no anti-aliasing.
+> Original anime-inspired arcade beat-'em-up character illustration with the energetic acting and bold staging of an 80s action cartoon. Confident ink-like dark outlines, clear cel-shaded forms, saturated but controlled colors, expressive face and hands, readable silhouette at small game size, slight 3/4 side-view belt-scroller camera. Character facing right. Centered with feet aligned to a consistent horizontal baseline. Keep the outfit, face, proportions, lighting, and palette consistent with the supplied character reference. Transparent background when available; otherwise use flat solid magenta (#FF00FF) for clean removal. No ground shadow, scenery, text, logos, or UI. Original design; do not copy a specific existing character.
 
 ---
 
@@ -22,7 +22,7 @@ Prepend this block to every pose prompt:
 
 ### Row 1 — `walk` (6 frames)
 
-> `[STYLE PREFIX]` Horizontal sprite strip of 6 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) in a jaunty early-90s arcade side-scrolling walk cycle moving right: slight forward lean, swinging arms, exaggerated leg stride, lively upward/downward bob on contact and passing poses. Consistent proportions and palette across all 6 frames.
+> `[STYLE PREFIX]` Horizontal sprite strip of 6 evenly spaced frames showing `[CHARACTER]` (`[PALETTE]`) in a lively side-scrolling walk cycle moving right: slight forward lean, swinging arms, clear leg stride, lively upward/downward bob on contact and passing poses. Keep the exact outfit and proportions across all 6 frames.
 
 ### Row 2 — `jump` (3 frames)
 
@@ -42,7 +42,7 @@ Prepend this block to every pose prompt:
 
 ### HUD Portrait (`portrait.png`)
 
-> Early-1990s Konami arcade character select bust portrait in crisp 16-bit pixel art, `[CHARACTER]` (`[PALETTE]`), bold dark outline, confident grin looking slightly right toward center screen, flat solid magenta (#FF00FF) background, clean square framing, no text, no frame border.
+> Anime-inspired arcade character-select bust portrait of `[CHARACTER]` (`[PALETTE]`), matching the supplied reference design, expressive confident face looking slightly right toward screen center, clean cel shading and bold outline, flat solid magenta (#FF00FF) background, clean square framing, no text, logo, or frame border.
 
 ---
 
@@ -166,10 +166,10 @@ Prepend this block to every pose prompt:
 
 ## Quick Post-Processing Checklist
 
-1. Strip `#FF00FF` magenta background to clean transparency (no pink halo pixels).
-2. Downscale using **nearest-neighbor** only.
-3. Place each frame in a `64×64` cell with feet anchored at `(32, 60)`.
-4. Assemble into `sheet.png` matching the row order in [SPRITE_SPEC.md](SPRITE_SPEC.md).
+1. Remove the flat generation background to clean transparency and inspect edges for color fringing.
+2. Match character scale, face, costume details, and lighting across poses using the approved reference.
+3. Place each frame in a `64×64` source cell with feet anchored at `(32, 60)`; do not pixel-snap the drawing unless a pixel-art treatment is an intentional choice.
+4. Assemble into `sheet.png` matching the row order in [SPRITE_SPEC.md](SPRITE_SPEC.md). The current canvas renders at low logical resolution, so review the in-game result.
 5. Drop into `public/assets/sprites/...` and preview with `npm run dev` (press `H` for hitbox overlay).
 
 ## Related Docs
@@ -178,5 +178,6 @@ Prepend this block to every pose prompt:
 - [SPRITE_SPEC.md](SPRITE_SPEC.md) — Cell sizes, anchor points, and exact row layout
 - [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Stage parallax, prop, and pickup prompts
 - [CONTRIBUTING.md](CONTRIBUTING.md#add-a-character) — [Add a Character](CONTRIBUTING.md#add-a-character) & [Add an Enemy](CONTRIBUTING.md#add-an-enemy)
+- [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) — Add a delivery rider and update Paperboy stage rosters
 - [public/assets/README.md](../public/assets/README.md) — Drop-in asset folder tree
 - [README.md](../README.md) — Quick start & controls

@@ -184,6 +184,8 @@ export interface DeliveryStageConfig {
   deliveryWindowX: number;
   /** Seconds between consecutive throws. */
   throwCooldown: number;
+  /** Seconds a rider pauses after throwing a paper to an open target. */
+  deliveryPauseSeconds?: number;
   /** Finish-line position for traffic/race stages; undefined for timed. */
   finishX?: number;
   targets: readonly DeliveryTargetConfig[];

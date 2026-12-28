@@ -45,7 +45,7 @@ Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3
 
 Stage combat tuning lives in `src/content/levels/stages/<stage-id>/combat.yaml`; it is source content rather than a served art asset. See [Add a Level](../../docs/CONTRIBUTING.md#add-a-level) for the roster, enemy pool, and wave format.
 
-The Paperboy delivery stages (`stage-06-paper-route`, `stage-07-paper-traffic`, `stage-08-paper-race`) use procedural placeholder Canvas art **by design** — there are no asset slots or `stages/<stage-id>/` folders for them, and their route tuning lives in each stage's `delivery.yaml` (source content, like `combat.yaml`). When final art is delivered, the sheets follow the [SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md) `64×64` row layout: the rider would reuse `sprites/characters/street-hero/` or get its own dedicated sheet there, the rival rider would take a new sheet folder under `sprites/`, and any future parallax layers would slot into `stages/<stage-id>/` like the other stages. See [Add a Delivery Stage](../../docs/CONTRIBUTING.md#add-a-delivery-stage).
+The Paperboy delivery stages (`stage-06-paper-route`, `stage-07-paper-traffic`, `stage-08-paper-race`) use procedural placeholder Canvas art **by design** — there are no asset slots or `stages/<stage-id>/` folders for them, and their route tuning lives in each stage's `delivery.yaml` (source content, like `combat.yaml`). Art may use expressive anime-inspired illustration and AI-assisted generation; pixel art is not required. The current low-resolution Canvas output will pixelate any imported art, so confirm that look with a small proof before producing a full set. Character sheets use the technical `64×64` row layout in [SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md). For a playable rider, add `sprites/characters/<id>/sheet.png` and `portrait.png`; see the [Paperboy character tutorial](../../docs/PAPERBOY_CHARACTER_TUTORIAL.md). A rival still uses procedural bike art and needs a renderer/content change before a separate rival sheet can be selected. Future parallax layers can slot into `stages/<stage-id>/` like the other stages. See [Add a Delivery Stage](../../docs/CONTRIBUTING.md#add-a-delivery-stage).
 
 The browser plays `audio/punch-impact.wav` when a hit lands. The effect is a mono clip trimmed from the supplied recording, beginning near the impact at 1.52 seconds. Commando’s attack uses `audio/commando-attack.wav`, a 0.4-second excerpt from the supplied clip. Music and effects share the output mixer in `src/audio/gameAudio.ts`.
 
@@ -64,7 +64,8 @@ Use `--flip-idle`, `--flip-move` or `--flip-attack` when the corresponding sourc
 ## Guides & Specs
 
 - [docs/ARTIST_HANDOFF.md](../../docs/ARTIST_HANDOFF.md) — Start-here guide & delivery checklist
-- [docs/SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md) — Pixel dimensions, `64×64` sheet rows, and anchor specs
+- [docs/SPRITE_SPEC.md](../../docs/SPRITE_SPEC.md) — Animation sheet dimensions, anchors, and current renderer limits
+- [docs/PAPERBOY_CHARACTER_TUTORIAL.md](../../docs/PAPERBOY_CHARACTER_TUTORIAL.md) — Add a Paperboy rider or plan a rival visual
 - [docs/CHARACTER_PROMPTS.md](../../docs/CHARACTER_PROMPTS.md) — Copy-paste pose prompts & cast briefs
 - [docs/LEVEL_PROMPTS.md](../../docs/LEVEL_PROMPTS.md) — Stage layer specs, prop/pickup prompts, and stage briefs
 - [docs/CONTRIBUTING.md](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art) — [Preview Art](../../docs/CONTRIBUTING.md#replace-or-preview-existing-art), [Add a Character](../../docs/CONTRIBUTING.md#add-a-character), [Add an Enemy](../../docs/CONTRIBUTING.md#add-an-enemy), [Add a Level](../../docs/CONTRIBUTING.md#add-a-level), [Add a Delivery Stage](../../docs/CONTRIBUTING.md#add-a-delivery-stage)

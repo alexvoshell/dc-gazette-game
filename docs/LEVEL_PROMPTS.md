@@ -1,6 +1,6 @@
 # Level, Parallax & Prop Image Prompts
 
-Technical specs and copy-paste prompts for building side-scrolling `320×224` belt-scroller stages.
+Technical specs and copy-paste prompts for building side-scrolling `320×224` belt-scroller stages. Aim for a vivid 80s arcade brawler world: clear lanes for combat and delivery, expressive storefronts, dramatic color, and a strong sense of place. Anime-inspired painted backgrounds and AI-assisted source art are welcome; pixel art is not a requirement.
 
 ---
 
@@ -23,7 +23,7 @@ Every stage renders four horizontal seamlessly tiling PNG layers back-to-front:
 
 ## Master Environment Style Prefix
 
-> Early-1990s Konami arcade beat-'em-up pixel art environment, inspired by The Simpsons Arcade and TMNT: Turtles in Time. Crisp 16-bit chunky pixels, bold dark outlines, lively stylized retro color palette, hand-pixeled look, no characters, no text watermarks, no blur, no anti-aliasing.
+> Original anime-inspired 80s arcade beat-'em-up environment illustration. Hand-painted cel-animation background with bold shapes, confident linework, saturated dusk colors, layered storefronts and street landmarks, cinematic but readable composition. Keep the playable belt open and visually distinct. No characters, lettering, logos, or UI. Design an original world rather than copying a specific game or cartoon.
 
 ---
 
@@ -33,19 +33,19 @@ Replace **`[THEME]`** with the stage brief below (or a new stage idea).
 
 ### `sky.png` (Backdrop — static)
 
-> `[ENV STYLE]` Seamless horizontal tileable sky backdrop for `[THEME]`. Stylized flat pixel color bands and chunky retro clouds, warm glowing horizon near the bottom edge. No buildings, no ground, no characters.
+> `[ENV STYLE]` Seamless horizontal tileable sky backdrop for `[THEME]`. Use broad painted color fields, layered evening clouds, and a warm glowing horizon near the bottom edge. No buildings, ground, or characters.
 
 ### `far.png` (Far Skyline — `0.25×` scroll)
 
-> `[ENV STYLE]` Seamless horizontal tileable distant silhouette layer for `[THEME]`, viewed straight-on. Muted deep blue/indigo/violet shapes with sparse warm lit window clusters along the lower half. Solid flat magenta (#FF00FF) above the skyline for easy cutout. No foreground props, no characters.
+> `[ENV STYLE]` Seamless horizontal tileable distant skyline for `[THEME]`, viewed straight-on. Use soft painted silhouettes in deep blue, indigo, and violet with sparse warm lit windows along the lower half. Keep the upper sky transparent or on a separate flat magenta (#FF00FF) key area. No foreground props or characters.
 
 ### `mid.png` (Midground Wall / Storefronts — `0.65×` scroll)
 
-> `[ENV STYLE]` Seamless horizontal tileable street wall / storefront facade for `[THEME]`, viewed straight-on from slightly above sidewalk level. Bold recognizable landmarks repeating cleanly left-to-right, resting flush along the bottom edge. Solid flat magenta (#FF00FF) above the roofline for easy cutout. No road, no characters.
+> `[ENV STYLE]` Seamless horizontal tileable street wall and storefront facade for `[THEME]`, viewed straight-on from slightly above sidewalk level. Give each storefront a distinct awning, window, and sign shape; repeat landmarks cleanly left-to-right and rest the layer flush along the bottom edge. Keep roof area transparent or on a separate flat magenta (#FF00FF) key area. No road or characters.
 
 ### `ground.png` (Walkable Street & Sidewalk — `1.0×` scroll)
 
-> `[ENV STYLE]` Seamless horizontal tileable ground plane for `[THEME]`, slight 3/4 belt-scroller top-down perspective: concrete sidewalk and curb along the top 14%, wide flat playable street surface across the middle 74% with subtle wear marks/stripes, dark bottom curb edge along the lowest 12%. No characters, no tall props blocking the lane, no drop shadows.
+> `[ENV STYLE]` Seamless horizontal tileable ground plane for `[THEME]`, slight 3/4 belt-scroller top-down perspective: concrete sidewalk and curb along the top 14%, wide clear playable street surface across the middle 74% with restrained wear marks and lane stripes, dark bottom curb edge along the lowest 12%. No characters, no tall props blocking the lane, no baked character shadows.
 
 ---
 
@@ -57,15 +57,15 @@ Caracas Lead walks along the sidewalk in Night Market only. The character is dec
 
 All five stages contain at most two health crates, appearing after wave two and wave three. Each takes two hits and restores up to 35 HP to the actor who breaks it. The delivered crate poses live in `public/assets/sprites/props/health-crate/`.
 
-Generate props at `32×32` or `48×48` px on flat `#FF00FF` magenta with no baked ground shadow:
+Generate props at `32×32` or `48×48` logical px, with transparency where possible (or flat `#FF00FF` for removal) and no baked ground shadow:
 
 ### Destructible Prop
 
-> Early-1990s Konami arcade pixel art street prop (`[PROP: dented metal trash can / wooden shipping crate / retro newspaper vending box]`), 3/4 belt-scroller view, bold dark outline, bright cel shading, solid flat magenta (#FF00FF) background, no shadow. Show two evenly spaced states side-by-side: intact and smashed open.
+> Anime-inspired arcade brawler street prop (`[PROP: dented metal trash can / wooden shipping crate / retro newspaper vending box]`), 3/4 belt-scroller view, confident outline and bright cel shading, solid flat magenta (#FF00FF) background, no baked shadow. Show two evenly spaced states side-by-side: intact and smashed open.
 
 ### Health / Score Pickup
 
-> Early-1990s arcade beat-'em-up pixel art pickup item (`[ITEM: hot pizza slice / steaming coffee cup / golden rolled newspaper bundle]`), chunky vibrant 16-bit pixels, thick dark outline, crisp arcade shine highlight, solid flat magenta (#FF00FF) background, no text, no shadow.
+> Anime-inspired arcade brawler pickup item (`[ITEM: hot pizza slice / steaming coffee cup / golden rolled newspaper bundle]`), bold readable shape, thick dark outline, cel-shaded color and a crisp arcade shine highlight, solid flat magenta (#FF00FF) background, no text or baked shadow.
 
 ---
 
@@ -136,6 +136,7 @@ When handing off a new stage concept, share:
 - [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Delivery checklist & folder paths
 - [SPRITE_SPEC.md](SPRITE_SPEC.md) — Fighter & prop scale rules
 - [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) — Hero & enemy prompts
+- [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) — Add a playable Paperboy rider
 - [CONTRIBUTING.md](CONTRIBUTING.md#add-a-level) — Step-by-step guide to wire a new stage into the game
 - [public/assets/README.md](../public/assets/README.md) — Drop-in asset folder tree
 - [ARCHITECTURE.md](ARCHITECTURE.md) — Playable belt coordinates & parallax loader

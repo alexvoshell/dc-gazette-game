@@ -19,6 +19,7 @@ const FULL_YAML = `
 timerSeconds: 28
 deliveryWindowX: 30
 throwCooldown: 0.25
+deliveryPauseSeconds: 0.65
 finishX: 920
 targets:
   - id: target-1
@@ -63,11 +64,19 @@ describe('parseStageDeliveryConfig', () => {
       timerSeconds: 28,
       deliveryWindowX: 30,
       throwCooldown: 0.25,
+      deliveryPauseSeconds: 0.65,
       finishX: 920,
       targets: [{ id: 'target-1', x: 160, side: 'far' }],
       traffic: [{ id: 'car-1', x: 300, lane: 'mid', direction: -1, speed: 50 }],
       rival: { startOffsetX: 36, speed: 96, reactionDelay: 0.35 },
     });
+  });
+
+  it('rejects a negative delivery pause duration', () => {
+    expectError(
+      `\ndeliveryWindowX: 30\nthrowCooldown: 0.25\ndeliveryPauseSeconds: -0.1\ntargets:\n  - { id: target-1, x: 160, side: far }`,
+      'deliveryPauseSeconds',
+    );
   });
 
   it('rejects a non-positive finishX but still accepts zero startOffsetX', () => {

@@ -82,9 +82,10 @@ export const MISS_TARGET_ID = 'miss';
 
 /**
  * Shared rider control for delivery stages. Unlike `updatePlayer`, the
- * rider never enters an attack, hurt, or defeated state: a throw does not
- * stop the bike (there is no brawler attack-stop behavior) and jump is a
- * short bike hop on the z axis using the same physics as brawler jumps.
+ * rider never enters an attack, hurt, or defeated state. Most throws allow
+ * continued movement; a race stage may apply a short pause after a valid
+ * target throw. Jump is a short bike hop on the z axis using the same
+ * physics as brawler jumps.
  */
 export function updateRider(
   player: Player,
@@ -117,7 +118,7 @@ export function updateRider(
     player.state = 'jump';
     player.stateTimer = 0;
   } else if (player.z === 0) {
-    player.state = moveMagnitude > 0.05 ? 'walk' : 'idle';
+    player.state = moveMagnitude * speedFactor > 0.05 ? 'walk' : 'idle';
   }
 
   // Vertical hop physics (z axis), same convention as the brawler jump.
@@ -263,14 +264,15 @@ function deliveryRules(state: DeliveryGameState, content: GameContent | undefine
   return {
     windowX: config?.deliveryWindowX ?? FALLBACK_DELIVERY_WINDOW_X,
     throwCooldown: config?.throwCooldown ?? FALLBACK_THROW_COOLDOWN,
+    deliveryPauseSeconds: config?.deliveryPauseSeconds ?? 0,
   };
 }
 
 /**
  * Throw attempt (held attack, gated by the throw cooldown). The target is
  * chosen at throw time from the rider's position; a throw with no eligible
- * building still spawns a paper so the miss is visible. Throwing never
- * stops the bike.
+ * building still spawns a paper so the miss is visible. A configured
+ * delivery pause starts only for throws assigned to an open target.
  */
 function attemptThrow(
   state: DeliveryGameState,
@@ -279,10 +281,11 @@ function attemptThrow(
 ): void {
   const delivery = state.delivery;
   if (delivery.outcome !== undefined) return;
+  if (delivery.deliveryPauseTimer > 0) return;
   if (!input.attack) return;
   if (delivery.throwCooldown > 0) return;
 
-  const { windowX, throwCooldown } = deliveryRules(state, content);
+  const { windowX, throwCooldown, deliveryPauseSeconds } = deliveryRules(state, content);
   const target = selectDeliveryTarget(
     delivery.targets,
     state.playfield,
@@ -303,6 +306,9 @@ function attemptThrow(
     vz: PAPER_VZ,
   });
   delivery.throwCooldown = throwCooldown;
+  if (target && deliveryPauseSeconds > 0) {
+    delivery.deliveryPauseTimer = deliveryPauseSeconds;
+  }
 }
 
 /**
@@ -474,6 +480,7 @@ export function updateRival(
   dt: number,
   windowX: number,
   throwCooldown: number,
+  deliveryPauseSeconds = 0,
 ): void {
   const delivery = state.delivery;
   const rival = delivery.rivals[0];
@@ -482,10 +489,14 @@ export function updateRival(
 
   rival.animTime += dt;
   rival.throwCooldown = Math.max(0, rival.throwCooldown - dt);
+  const isDelivering = rival.deliveryPauseTimer > 0;
+  rival.deliveryPauseTimer = Math.max(0, rival.deliveryPauseTimer - dt);
 
-  rival.x = clamp(rival.x + rival.speed * dt, playfield.minX, playfield.maxX);
+  if (!isDelivering) {
+    rival.x = clamp(rival.x + rival.speed * dt, playfield.minX, playfield.maxX);
+  }
   rival.facing = 1;
-  rival.state = 'walk';
+  rival.state = isDelivering ? 'idle' : 'walk';
 
   if (rival.reactionTimer > 0) {
     rival.reactionTimer = Math.max(0, rival.reactionTimer - dt);
@@ -498,7 +509,7 @@ export function updateRival(
   const target = rival.targetId
     ? delivery.targets.find((item) => item.id === rival.targetId)
     : undefined;
-  if (target) {
+  if (target && !isDelivering) {
     const laneY = laneCenterForLane(playfield, target.side);
     const dy = laneY - rival.y;
     const maxStep = RIVAL_MAX_LATERAL_SPEED * dt;
@@ -506,7 +517,7 @@ export function updateRival(
     rival.y = clamp(rival.y, playfield.minY, playfield.maxY);
   }
 
-  if (rival.throwCooldown <= 0) {
+  if (!isDelivering && rival.throwCooldown <= 0) {
     const throwTarget = selectDeliveryTarget(
       delivery.targets,
       playfield,
@@ -527,6 +538,9 @@ export function updateRival(
         vz: PAPER_VZ,
       });
       rival.throwCooldown = throwCooldown;
+      if (deliveryPauseSeconds > 0) {
+        rival.deliveryPauseTimer = deliveryPauseSeconds;
+      }
     }
   }
 }
@@ -612,15 +626,17 @@ export function updateDelivery(
   // slowdown still moves the rider at the reduced speed. A new slowdown is
   // triggered later in this same tick, by `updateTraffic`, and takes
   // effect from the next tick.
-  const speedFactor = delivery.slowdownTimer > 0 ? SLOWDOWN_SPEED_FACTOR : 1;
+  const speedFactor =
+    delivery.deliveryPauseTimer > 0 ? 0 : delivery.slowdownTimer > 0 ? SLOWDOWN_SPEED_FACTOR : 1;
   updateRider(state.player, movement, state.playfield, input, dt, speedFactor);
 
   delivery.throwCooldown = Math.max(0, delivery.throwCooldown - dt);
+  delivery.deliveryPauseTimer = Math.max(0, delivery.deliveryPauseTimer - dt);
   delivery.slowdownTimer = Math.max(0, delivery.slowdownTimer - dt);
 
   attemptThrow(state, input, content);
   const rules = deliveryRules(state, content);
-  updateRival(state, dt, rules.windowX, rules.throwCooldown);
+  updateRival(state, dt, rules.windowX, rules.throwCooldown, rules.deliveryPauseSeconds);
   updatePapers(state, dt);
   updateTraffic(state, dt);
   if (delivery.rivals.length === 0 && delivery.finishX === undefined) {

@@ -4,6 +4,8 @@ This document is the implementation brief for three playable Paperboy-style demo
 
 **Scope:** design and task breakdown. Status: Tasks 0–4 shipped the three delivery stages and the Paperboy path (branch `paperboy-demo-path`); Task 5 completed the integration, headless playtests, and documentation. The "Balance Notes (initial headless playtests)" section below records the first observed playtest numbers.
 
+**Character art and roster follow-up:** The shipped stages currently allow only `street-hero`. For adding a playable rider, use [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md). Anime-inspired AI artwork is welcome, but the current `320×224` Canvas presentation is pixelated; preview a small proof before creating a full set or plan a renderer upgrade.
+
 ## Goals
 
 - Add a selectable three-stage path called **Paperboy**.
@@ -126,7 +128,7 @@ Race one rival delivery rider along a route with eight target buildings. Both ri
 - Player and rival use the same target ownership rule and target state is visible immediately.
 - A target cannot be claimed twice. A contested same-tick result is deterministic and tested.
 - Rival movement and throws are deterministic for a fixed seed and do not teleport or change lanes instantly.
-- Rival speed, reaction delay, and starting position are stage data so difficulty can be tuned without changing simulation logic.
+- Rival speed, reaction delay, and starting position are stage data so difficulty can be tuned without changing simulation logic. Race stages may also set `deliveryPauseSeconds`; after the pause experiment failed to improve Stage 8, its current value is `0` and both riders keep moving during deliveries.
 - The player can win, tie, or lose through normal play. The result screen reports delivery counts.
 - Stage completion advances along the Paperboy path regardless of race result; the race result is a score/outcome, not a softlock.
 
@@ -245,7 +247,7 @@ Collision detail: the hit came at t≈4.60s from car-4 (near lane, moving right 
 
 First impression: the collision penalty (slowdown, no damage) is readable, and the safe route is discoverable. All six cars (45–60u/s) outrun a slowed rider, so any near/far-lane collision risks a ~3s crawl unless the player reacts with a hop or lane change. Noted as an observation, not a defect.
 
-### Stage 3 — Delivery Race (finish at x=920, 8 targets, rival speed 96u/s, reaction 0.35s)
+### Stage 3 — Delivery Race (finish at x=920, 8 targets, rival speed 96u/s, reaction 0.35s, delivery pause 0s)
 
 | Player script                                  | Result                                                              | Time   | Player / rival deliveries      |
 | ---------------------------------------------- | ------------------------------------------------------------------- | ------ | ------------------------------ |
@@ -256,13 +258,11 @@ First impression: the collision penalty (slowdown, no damage) is readable, and t
 
 _Caveat — script limitation, not a stage verdict:_ all four rows are scripted park-and-throw or no-throw runs, so the all-RIVAL-WINS results describe those scripts, not a finding that the player cannot win. The natural counter (throwing while passing through instead of parking) is untested headlessly and awaits manual playtest.
 
-The rival never stops advancing in x (full-speed streaming) and re-selects the nearest open target every 0.35s, so it delivers while passing the scripted park-and-throw pattern. The scripted full-delivery player took the first two targets before being overtaken; throws at targets the rival had already claimed are absorbed silently (no delivery, no miss — the run recorded 0 misses, and all 8 targets ended claimed: 2 + 6, no contested buildings). The "mixed" script degenerated into the full-delivery behavior because the rival out-delivered it before the 4th delivery landed.
-
-First impression: against a rider who parks at each target, the rival is very strong — the race rewards keeping speed up while delivering, which is exactly what the rival does. A player who throws while passing through (instead of parking) is the natural counter and should be confirmed in manual playtests. No tuning was changed: the rival is a deterministic benchmark rider, not a knob.
+The race briefly tried the same post-throw pause for both riders, but it did not improve the competition in playtests. The stage now sets `deliveryPauseSeconds: 0`, keeping both riders moving continuously. The engine still supports stage-configured pauses for future experiments, but the current race design should be tuned through rival pace, reaction delay, starting gap, and target layout.
 
 ## Out of Scope for the Demo
 
-- Final pixel art, animated bike sheets, music, or sound effects.
+- Final character and stage art, animated bike sheets, music, or sound effects. The art pass may use AI-assisted anime-inspired illustration; confirm the renderer's low-resolution output before generating the full set.
 - Multiplayer or network play.
 - Multiple playable delivery characters.
 - Combat enemies mixed into traffic.

@@ -57,7 +57,7 @@ No TypeScript edits needed!
 
 1. **Pick a lowercase kebab-case ID** (e.g., `reporter-max`).
 2. **Prepare art (optional during prototyping):**
-   - Follow [SPRITE_SPEC.md](SPRITE_SPEC.md) (`64×64` grid, feet anchored at `(32, 60)`, facing right, transparent PNG).
+   - Follow [SPRITE_SPEC.md](SPRITE_SPEC.md) for the current `64×64` animation cells, foot anchor `(32, 60)`, facing direction, and renderer limits. This is a technical layout; anime-inspired or other illustration styles are welcome.
    - Use the prompts in [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md).
    - Place `sheet.png` (and optional `portrait.png`) in `public/assets/sprites/characters/<id>/`.
 3. **Create the character definition** in `src/content/characters/<id>.ts` (copy [street-hero.ts](../src/content/characters/street-hero.ts) as a template):
@@ -74,6 +74,8 @@ No TypeScript edits needed!
 6. **Verify:**
    - `tests/content/content.test.ts` automatically validates the new entry when you run `npm test`.
    - Run all 5 verification commands listed in [Workflow](#workflow).
+
+For a delivery-mode rider, also follow the [Paperboy Character Addition Tutorial](PAPERBOY_CHARACTER_TUTORIAL.md), which covers delivery movement tuning and the per-stage character rosters.
 
 ---
 
@@ -145,6 +147,7 @@ Delivery stages (the Paperboy path's three stages are the reference) use `mode: 
      - `targets:` — non-empty list in route order; each entry needs a unique `id`, an `x`, and `side: far | near`.
      - `traffic:` (optional) — lane-locked vehicles: `id`, `x`, `lane: far | mid | near`, `direction: 1 | -1`, `speed`.
      - `rival:` (optional, single) — `startOffsetX`, `speed`, `reactionDelay` (the deterministic benchmark rider; difficulty tunes here, not in the simulation).
+     - `deliveryPauseSeconds:` (optional) — how long either rider stops after throwing to an open target. Stage 8 currently sets this to `0`; change it only for a deliberate balance experiment.
      - A stage with neither `timerSeconds` nor `finishX` completes when every target is claimed.
    - `parseStageDeliveryConfig` (`src/content/levels/stageConfig.ts`) validates at load and throws stage-specific errors for: unparseable or non-mapping YAML; missing/non-positive `deliveryWindowX`, `throwCooldown`, `timerSeconds`, `finishX`; a `finishX` or target/traffic `x` outside the playfield; empty target lists; empty, non-string, or **duplicate** ids (target and traffic actor ids share one namespace); a target `side` other than `far|near`; a traffic `lane` other than `far|mid|near`; traffic `direction` other than ±1; non-positive traffic speed; and two same-lane traffic actors spawning closer than the vehicle length (36u), which the collision rule would treat as an unavoidable contact.
 3. **Register it:**
@@ -217,16 +220,17 @@ Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), 
 
 ## Documentation Map
 
-| Doc                                                   | Purpose                                                                                  |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [README.md](../README.md)                             | Quick start commands, controls, repo overview                                            |
-| [AGENTS.md](../AGENTS.md)                             | Rules & verification checklist for AI contributors                                       |
-| [GDD.md](GDD.md)                                      | Vision, core loop, mechanics, milestones                                                 |
-| [ARCHITECTURE.md](ARCHITECTURE.md)                    | Headless engine, `(x, y, z)` coordinates, data-driven content                            |
-| [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md)                | Start-here guide & delivery checklist for artists                                        |
-| [SPRITE_SPEC.md](SPRITE_SPEC.md)                      | Pixel dimensions, `64×64` sheet rows, anchors, style rules                               |
-| [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)          | Pose prompts and hero/enemy cast briefs                                                  |
-| [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                  | Stage layer specs, prop/pickup prompts, stage briefs                                     |
-| [TODO.md](TODO.md)                                    | Path & touch control design notes, task breakdowns                                       |
-| [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md)        | Paperboy demo stage designs, implementation tasks, balance checklist, and playtest notes |
-| [public/assets/README.md](../public/assets/README.md) | Drop-in folder tree for PNG assets                                                       |
+| Doc                                                              | Purpose                                                                                  |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [README.md](../README.md)                                        | Quick start commands, controls, repo overview                                            |
+| [AGENTS.md](../AGENTS.md)                                        | Rules & verification checklist for AI contributors                                       |
+| [GDD.md](GDD.md)                                                 | Vision, core loop, mechanics, milestones                                                 |
+| [ARCHITECTURE.md](ARCHITECTURE.md)                               | Headless engine, `(x, y, z)` coordinates, data-driven content                            |
+| [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md)                           | Start-here guide & delivery checklist for artists                                        |
+| [SPRITE_SPEC.md](SPRITE_SPEC.md)                                 | Animation-sheet dimensions, anchors, and current renderer limits                         |
+| [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)                     | Pose prompts and hero/enemy cast briefs                                                  |
+| [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                             | Stage layer specs, prop/pickup prompts, stage briefs                                     |
+| [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) | Add a playable Paperboy rider or plan a rival visual                                     |
+| [TODO.md](TODO.md)                                               | Path & touch control design notes, task breakdowns                                       |
+| [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md)                   | Paperboy demo stage designs, implementation tasks, balance checklist, and playtest notes |
+| [public/assets/README.md](../public/assets/README.md)            | Drop-in folder tree for PNG assets                                                       |

@@ -206,10 +206,16 @@ export function parseStageDeliveryConfig(
     };
   }
 
+  const deliveryPauseSeconds =
+    value.deliveryPauseSeconds === undefined
+      ? undefined
+      : readNonNegativeNumber(value.deliveryPauseSeconds, 'deliveryPauseSeconds', stageId);
+
   return {
     ...(timerSeconds === undefined ? {} : { timerSeconds }),
     deliveryWindowX,
     throwCooldown,
+    ...(deliveryPauseSeconds === undefined ? {} : { deliveryPauseSeconds }),
     ...(finishX === undefined ? {} : { finishX }),
     targets,
     ...(traffic === undefined ? {} : { traffic }),

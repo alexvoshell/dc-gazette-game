@@ -734,12 +734,19 @@ function makeTrafficLevel(
 /** No-timer, no-traffic delivery race stage with the given rival tuning. */
 function makeRaceLevel(
   rival: NonNullable<DeliveryLevelDef['delivery']['rival']>,
-  options: { finishX?: number; targets?: DeliveryLevelDef['delivery']['targets'] } = {},
+  options: {
+    finishX?: number;
+    targets?: DeliveryLevelDef['delivery']['targets'];
+    deliveryPauseSeconds?: number;
+  } = {},
 ): DeliveryLevelDef {
   return makeDeliveryLevel('stage-delivery-race-test', {
     deliveryWindowX: 30,
     throwCooldown: 0.25,
     finishX: options.finishX ?? 920,
+    ...(options.deliveryPauseSeconds === undefined
+      ? {}
+      : { deliveryPauseSeconds: options.deliveryPauseSeconds }),
     targets: options.targets ?? [
       { id: 'target-1', x: 300, side: 'far' },
       { id: 'target-2', x: 600, side: 'near' },
@@ -1069,6 +1076,7 @@ describe('rival rider', () => {
         animTime: 0,
         speed: 96,
         reactionDelay: 0.35,
+        deliveryPauseTimer: 0,
       },
     ]);
   });
@@ -1095,6 +1103,41 @@ describe('rival rider', () => {
       stepSimulation(state, tracker.update(raw()), FIXED_DT);
     }
     expect(rival.targetId).toBe('target-1');
+  });
+
+  it('pauses a rider after a valid throw so skipping a target can create a pass', () => {
+    const content = makeContent(
+      makeRaceLevel(
+        { startOffsetX: -36, speed: 96, reactionDelay: 10 },
+        { deliveryPauseSeconds: 0.65 },
+      ),
+    );
+    const state = makeState(content);
+    const tracker = new InputTracker();
+    const player = state.player;
+    player.x = 300;
+    player.y = PLAYFIELD.minY + (PLAYFIELD.maxY - PLAYFIELD.minY) / 6;
+    const rival = state.delivery.rivals[0]!;
+    rival.x = 600;
+    rival.y = PLAYFIELD.minY + ((PLAYFIELD.maxY - PLAYFIELD.minY) * 5) / 6;
+    rival.targetId = 'target-2';
+    rival.reactionTimer = 10;
+
+    stepSimulation(state, tracker.update(raw({ attack: true })), FIXED_DT, content);
+    expect(state.delivery.deliveryPauseTimer).toBeCloseTo(0.65, 9);
+    const stoppedAtX = player.x;
+    const rivalStoppedAtX = rival.x;
+    expect(rival.deliveryPauseTimer).toBeCloseTo(0.65, 9);
+    const paperCount = state.delivery.papers.filter((paper) => paper.owner === 'player').length;
+
+    for (let i = 0; i < 12; i += 1) {
+      stepSimulation(state, tracker.update(raw({ attack: true, moveX: 1 })), FIXED_DT, content);
+    }
+    expect(player.x).toBe(stoppedAtX);
+    expect(rival.x).toBe(rivalStoppedAtX);
+    expect(state.delivery.papers.filter((paper) => paper.owner === 'player')).toHaveLength(
+      paperCount,
+    );
   });
 
   it('re-picks a building on its next reaction tick after its target is claimed', () => {

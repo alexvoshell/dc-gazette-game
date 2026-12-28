@@ -140,7 +140,7 @@ export type GameState = BrawlerGameState | DeliveryGameState;
 
 The five existing stage files each gain `mode: 'brawler'`; `GameContent.levels: Readonly<Record<string, LevelDef>>`
 and `registry.ts` signatures are unchanged (common `StageDef` fields only). Delivery reuses `Player` (shared
-normalized movement + z hop); `updateRider` never sets `hurt`/`defeated` and never stops movement on throw.
+normalized movement + z hop); `updateRider` never sets `hurt`/`defeated`. Delivery stages can opt into a short post-throw pause for valid target throws.
 Checked guard `asBrawlerState(s: GameState): asserts s is BrawlerGameState` (throws on mismatch) keeps brawler
 tests casting-free. Stage variants (timed / traffic / race) are **data, not sub-modes**: presence of
 `timerSeconds`, `traffic`, `rival` selects the rules — no variant enum.
@@ -157,7 +157,7 @@ tests casting-free. Stage variants (timed / traffic / race) are **data, not sub-
   `advanceWaveIfCleared` verbatim; the delivery branch calls `updateDelivery(state, input, dt, content)` on
   the narrowed `DeliveryGameState`; `updateCamera` is shared.
 - `export function updateDelivery(state: DeliveryGameState, input: InputFrame, dt: number, content?: GameContent): void`
-  runs `updateRider` (same normalized movement as `updatePlayer`; throwing does not stop the bike; jump = hop)
+  runs `updateRider` (same normalized movement as `updatePlayer`; throwing normally preserves speed, while race stages can opt into a delivery pause; jump = hop)
   → `attemptThrow` (target chosen from rider `x`/`y` at throw time when `throwCooldown <= 0`; spawns
   `PaperProjectile`) → `updatePapers` (advance by `vx`; on arrival `claimTarget`) → `updateTraffic` (lane-fixed
   `x += direction * speed * dt` with wrap; collision only on same lane + x-overlap + `z === 0`; sets

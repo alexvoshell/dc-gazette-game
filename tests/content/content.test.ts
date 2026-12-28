@@ -422,8 +422,9 @@ describe('content registry integrity', () => {
     ]);
 
     // Rival tuning from the brief: spawns 36u behind the player, travels
-    // at the player's own base speed (so the gap never closes), and
+    // at the player's own base speed, with delivery pauses disabled, and
     // re-decides every 0.35s.
+    expect(paperRace.delivery.deliveryPauseSeconds).toBe(0);
     const rival = paperRace.delivery.rival!;
     expect(rival.startOffsetX).toBe(-36);
     expect(rival.speed).toBe(96);

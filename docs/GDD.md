@@ -2,7 +2,7 @@
 
 ## Vision
 
-A punchy, brightly colored early-90s arcade belt-scroller set in a stylized street world — inspired by Konami classics (_The Simpsons_, _TMNT: Turtles in Time_). Easy to pick up in seconds, responsive to play, and built on a clean deterministic engine.
+A punchy arcade belt-scroller grounded in the 80s brawler play approach: quick lane reads, responsive movement, distinct enemy tells, impactful hits, and lively street stages. The visual direction favors expressive anime-inspired character illustration and cinematic, colorful backgrounds. AI-assisted art is welcome when designs stay consistent and readable. Pixel art is one possible treatment, not a project requirement. The current low-resolution renderer will still pixelate artwork in game; smooth anime presentation needs a separate renderer and resolution upgrade.
 
 ## Core Loop
 
@@ -35,8 +35,8 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 - [ ] **M2 — Stage Flow:** Camera-lock wave zones ("GO!" arrow prompt), destructible street props, health pickups, boss encounter.
 - [x] **M2.5 — Pre-game Flow:** Splash screen (reuses Night Market parallax), path select, level select, and hero select driven by a headless, unit-tested menu state machine; per-stage hero rosters via `LevelDef.availableCharacterIds`.
 - [x] **M2.6 — Paths & Touch Controls:** Stages grouped into selectable paths (Demo; Night Market campaign — the third, Paperboy, path shipped in M2.7) with path-scoped progression and reset to the default path on completion; responsive touch overlay (fixed digital joystick, Attack, context-sensitive Jump/Back, tap-to-confirm, safe-area aware) feeding the shared `RawInput` pipeline. Layout compares viewport to the 10:7 playfield: controls sit below on taller screens and beside it on wider screens.
-- [x] **M2.7 — Paperboy Demo Path:** Three delivery-mode stages on a discriminated brawler/delivery stage union: stage-06 Paper Route (timed — throw paper at far/near buildings), stage-07 Paper Traffic (lane traffic plus a finish line; the hop clears traffic), and stage-08 Paper Race (deterministic rival rider with WIN/TIE/RIVAL WINS on the stage-won screen). Per-stage `delivery.yaml` validated at load, a headless `updateDelivery` pipeline, a `stageFailed` retry/back screen for timeouts, and procedural placeholder Canvas art — the delivery loop is distinct from brawler combat and no brawler stages changed. Final art and audio remain out of scope for the demo. See [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md) for the detailed design, handoff tasks, and initial headless playtest balance notes.
-- [ ] **M3 — Art & Audio:** Final pixel art characters/tiles delivered into `public/assets/`, Web Audio retro SFX & music hooks.
+- [x] **M2.7 — Paperboy Demo Path:** Three delivery-mode stages on a discriminated brawler/delivery stage union: stage-06 Paper Route (timed — throw paper at far/near buildings), stage-07 Paper Traffic (lane traffic plus a finish line; the hop clears traffic), and stage-08 Paper Race (deterministic rival rider with WIN/TIE/RIVAL WINS on the stage-won screen; both riders keep moving during delivery for the current balance). Per-stage `delivery.yaml` validated at load, a headless `updateDelivery` pipeline, a `stageFailed` retry/back screen for timeouts, and procedural placeholder Canvas art — the delivery loop is distinct from brawler combat and no brawler stages changed. Final art and audio remain out of scope for the demo. See [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md) for the detailed design, handoff tasks, and balance notes.
+- [ ] **M3 — Art & Audio:** Final character, enemy, and stage art delivered into `public/assets/`; settle the renderer path for anime-inspired source art (current low-resolution output versus a smoother presentation); Web Audio arcade SFX and music hooks.
 - [ ] **M4 — Multiplayer:** Local 2–4 player input slots (the mobile touch overlay shipped in M2.6).
 
 ## Related Docs
@@ -47,5 +47,6 @@ Night Market is Lars-only and plays a cutscene after its final wave. Maduro Comp
 - [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md) — Paperboy stage designs and beginner-dev implementation handoffs
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Step-by-step guides to add characters, enemies, levels, and art
 - [ARTIST_HANDOFF.md](ARTIST_HANDOFF.md) — Start-here artist checklist
-- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Sprite sheet & resolution specs
+- [SPRITE_SPEC.md](SPRITE_SPEC.md) — Animation sheet layout and current rendering limits
+- [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) — Add a playable Paperboy rider or plan a race rival visual
 - [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md) & [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md) — Ready-to-use image prompts

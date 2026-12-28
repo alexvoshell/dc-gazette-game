@@ -187,6 +187,8 @@ export interface RivalRider {
   speed: number;
   /** Seconds between the rival's target decisions (stage `reactionDelay`). */
   reactionDelay: number;
+  /** Remaining delivery pause after throwing to an open target. */
+  deliveryPauseTimer: number;
 }
 
 export interface DeliveryModeState {
@@ -201,6 +203,8 @@ export interface DeliveryModeState {
   playerDeliveries: number;
   rivalDeliveries: number;
   throwCooldown: number;
+  /** Remaining delivery pause for the player after throwing to an open target. */
+  deliveryPauseTimer: number;
   slowdownTimer: number;
   /** Set once, on the terminal tick. */
   outcome: StageOutcome | undefined;
