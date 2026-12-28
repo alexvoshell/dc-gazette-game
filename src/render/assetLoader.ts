@@ -1,4 +1,5 @@
 import type { GameContent } from '../engine/schemas';
+import { MAILBOX_SPRITE_URLS, NEWSPAPER_SPRITE_URL, TRAFFIC_COLOR_URLS } from './deliveryArt';
 
 export interface AssetStore {
   getImage(url: string | undefined): HTMLImageElement | null;
@@ -52,6 +53,13 @@ export class BrowserAssetLoader implements AssetStore {
 
     const level = content.levels[levelId];
     if (level) {
+      if (level.mode === 'delivery') {
+        this.preload(NEWSPAPER_SPRITE_URL);
+        for (const url of Object.values(MAILBOX_SPRITE_URLS)) this.preload(url);
+        if (level.delivery.traffic?.length) {
+          for (const url of Object.values(TRAFFIC_COLOR_URLS)) this.preload(url);
+        }
+      }
       this.preload(level.layers.skyUrl);
       this.preload(level.layers.farUrl);
       this.preload(level.layers.midUrl);

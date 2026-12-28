@@ -254,6 +254,14 @@ export function advanceMenuFlow(
         const available = availableCharactersFor(content, nextStage.id);
         if (available.length === 1) {
           start = { characterId, levelId, pathId };
+        } else if (
+          nextStage.mode === 'delivery' &&
+          content.levels[flow.levelId]?.mode === 'delivery' &&
+          available.some((character) => character.id === flow.characterId)
+        ) {
+          // Keep the chosen rider across the delivery route.
+          characterId = flow.characterId;
+          start = { characterId, levelId, pathId };
         }
       } else {
         // Final stage of the path: return to the splash screen and reset

@@ -74,6 +74,20 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 
 ### Playable Characters
 
+#### `gabe` (Paperboy delivery rider)
+
+- **`[CHARACTER]`:** Newspaper courier with tousled dark hair, a rust-orange jacket, blue jeans, canvas Gazette bag, and red bicycle.
+- **`[PALETTE]`:** Rust (`#A65330`), blue-gray (`#344E5A`), red (`#A1322D`), tan (`#A18B64`).
+- **Asset folder:** `public/assets/sprites/characters/gabe/`
+- **Current status:** The side view supplies the rider sheet with derived frame offsets. The second view supplies the portrait.
+
+#### `gwen` (Paperboy delivery rider)
+
+- **`[CHARACTER]`:** Newspaper courier in a green knit cap, round glasses, dark jacket and trousers, riding a green motorbike with a canvas Gazette bag.
+- **`[PALETTE]`:** Forest green (`#356B4B`), charcoal (`#343B35`), dark trousers (`#343637`), tan bag (`#A18B64`).
+- **Asset folder:** `public/assets/sprites/characters/gwen/`
+- **Current status:** The sheet uses the supplied side view with small frame offsets. The rear view supplies the portrait. Dedicated movement and throw poses can replace the derived frames later.
+
 #### `lars` (default playable hero — delivered MVP)
 
 - **`[CHARACTER]`:** Veteran silver-haired investigator in a belted khaki trench coat over a dark charcoal suit, crisp white shirt, dark tie, full trimmed beard, dark dress shoes, and bold ink outlines.

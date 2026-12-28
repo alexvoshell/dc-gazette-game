@@ -811,6 +811,23 @@ describe('traffic movement', () => {
 });
 
 describe('traffic collision', () => {
+  it('leaves the far sidewalk safe even when a car passes at the same x', () => {
+    const state = makeState(
+      makeContent(
+        makeTrafficLevel([{ id: 'car-1', x: 300, lane: 'far', direction: 1, speed: 50 }]),
+      ),
+    );
+    state.player.x = 300;
+    state.player.y = state.playfield.minY;
+    const tracker = new InputTracker();
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBe(0);
+
+    state.player.y = state.delivery.traffic[0]!.y;
+    stepSimulation(state, tracker.update(raw()), FIXED_DT);
+    expect(state.delivery.slowdownTimer).toBeGreaterThan(0);
+  });
+
   it('collides only when x AND lane/depth both overlap', () => {
     const state = makeState(
       makeContent(

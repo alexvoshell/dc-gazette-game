@@ -57,6 +57,8 @@ export interface CharacterDef {
   body: BodySpec;
   primaryAttack: AttackSpec;
   sprite: SpriteAssetSpec;
+  /** The character sheet includes the delivery vehicle. */
+  includesDeliveryVehicle?: boolean;
   fallbackPalette: FallbackPalette;
 }
 

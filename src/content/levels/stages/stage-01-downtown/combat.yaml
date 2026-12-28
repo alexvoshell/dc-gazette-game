@@ -1,4 +1,5 @@
-# Omit characters to allow the full registered hero roster.
+# Delivery riders are available on the Paperboy path.
+characters: [lars, street-hero, commando]
 enemies:
   - brawler
   - gang-banger

@@ -162,7 +162,10 @@ export interface PaperProjectile {
   vz: number;
 }
 
+export type TrafficColor = 'red' | 'blue' | 'white';
+
 export interface TrafficActor extends TrafficActorConfig {
+  color: TrafficColor;
   y: number;
   collisionCooldown: number;
 }

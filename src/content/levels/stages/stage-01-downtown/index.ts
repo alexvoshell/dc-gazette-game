@@ -9,6 +9,7 @@ export const stage01Downtown: BrawlerLevelDef = {
   id: 'stage-01-downtown',
   displayName: 'Demo Stage: Downtown Strip',
   mode: 'brawler',
+  ...(combat.characters ? { availableCharacterIds: combat.characters } : {}),
   description:
     'A dusk city demo with neighborhood enemy types, set among brick storefronts and alleyways.',
   stageWidth: STAGE_WIDTH,

@@ -27,6 +27,7 @@ import type {
 } from '../engine/types';
 import {
   laneBandForSide,
+  trafficHitBand,
   TRAFFIC_VEHICLE_DEPTH_Y,
   TRAFFIC_VEHICLE_LENGTH_X,
 } from '../engine/delivery';
@@ -34,6 +35,7 @@ import { HEALTH_CRATE_HITS, HEALTH_CRATE_REVEAL_SECONDS } from '../engine/health
 import { sampleBackgroundWalker } from '../engine/backgroundWalkers';
 import { getAnimationMap } from './animationMaps';
 import type { AssetStore } from './assetLoader';
+import { MAILBOX_SPRITE_URLS, NEWSPAPER_SPRITE_URL, TRAFFIC_COLOR_URLS } from './deliveryArt';
 import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
 
 export interface RenderOptions {
@@ -584,12 +586,50 @@ function drawDeliveryTarget(
   target: DeliveryTarget,
   playfield: DeliveryGameState['playfield'],
   cameraX: number,
+  showMarkerOnly: boolean,
+  assets: AssetStore | undefined,
 ): void {
   const delivered = target.owner !== 'open';
   const screenX = Math.round(target.x - cameraX);
   const far = target.side === 'far';
   const color = far ? DELIVERY_FAR_COLOR : DELIVERY_NEAR_COLOR;
   const baseY = far ? Math.round(playfield.minY) : Math.round(playfield.maxY);
+  const mailbox = assets?.getImage(MAILBOX_SPRITE_URLS[target.side]);
+  if (mailbox) {
+    const height = far ? 34 : 38;
+    const width = Math.round((height * mailbox.width) / mailbox.height);
+    ctx.drawImage(mailbox, screenX - Math.round(width / 2), baseY - height, width, height);
+    if (delivered) {
+      ctx.fillStyle =
+        target.owner === 'rival'
+          ? RIVAL_BAG_COLOR
+          : target.owner === 'contested'
+            ? CONTESTED_MARKER_COLOR
+            : DELIVERY_DONE_COLOR;
+      ctx.beginPath();
+      ctx.arc(screenX, baseY - height - 3, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (showMarkerOnly) {
+    // Keep the painted houses visible while retaining the delivery side and owner cues.
+    ctx.fillStyle = delivered
+      ? target.owner === 'rival'
+        ? RIVAL_BAG_COLOR
+        : target.owner === 'contested'
+          ? CONTESTED_MARKER_COLOR
+          : DELIVERY_DONE_COLOR
+      : color;
+    ctx.fillRect(screenX - 5, baseY - 11, 10, 10);
+    ctx.fillStyle = '#101820';
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(delivered ? '+' : far ? 'F' : 'N', screenX, baseY - 3);
+    ctx.textAlign = 'left';
+    return;
+  }
 
   // House body (16 wide, 24 tall) sitting on its sidewalk line.
   const bodyTop = baseY - 24;
@@ -674,14 +714,20 @@ function drawDeliveryWindowStripe(
   ctx.fillRect(left, Math.round(band.min), width, Math.round(band.max - band.min));
 }
 
-/** Draw one paper in flight (white square, slight gray edge). */
+/** Draw one paper in flight, with a primitive fallback while its sprite loads. */
 function drawDeliveryPaper(
   ctx: CanvasRenderingContext2D,
   paper: DeliveryGameState['delivery']['papers'][number],
   cameraX: number,
+  assets: AssetStore | undefined,
 ): void {
   const screenX = Math.round(paper.x - cameraX);
   const screenY = Math.round(paper.y - paper.z);
+  const image = assets?.getImage(NEWSPAPER_SPRITE_URL);
+  if (image) {
+    ctx.drawImage(image, screenX - 8, screenY - 10, 16, 13);
+    return;
+  }
   ctx.fillStyle = DELIVERY_PAPER_COLOR;
   ctx.fillRect(screenX - 2, screenY - 5, 5, 4);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -689,21 +735,31 @@ function drawDeliveryPaper(
 }
 
 /**
- * Placeholder traffic vehicle: a rounded-rect body in a direction color
- * (amber rides with the rider, red rides against it), a dark cabin band,
- * and a white chevron pointing the direction of travel. The body is the
- * engine's collision footprint (36u long, 14u deep) so what the player
- * sees is what the collision rule uses.
+ * Draw the sedan at display scale. When its sprite
+ * is unavailable, use the directional placeholder vehicle.
  */
 function drawDeliveryTraffic(
   ctx: CanvasRenderingContext2D,
   actor: TrafficActor,
   cameraX: number,
+  assets: AssetStore | undefined,
 ): void {
   const screenX = Math.round(actor.x - cameraX);
   const screenY = Math.round(actor.y);
   const half = Math.round(TRAFFIC_VEHICLE_LENGTH_X / 2);
   const depth = Math.round(TRAFFIC_VEHICLE_DEPTH_Y);
+  const sedan = assets?.getImage(TRAFFIC_COLOR_URLS[actor.color]);
+  if (sedan) {
+    // Display the full-resolution artwork at a height greater than the rider.
+    const width = 76;
+    const height = Math.round((width * sedan.height) / sedan.width);
+    ctx.save();
+    ctx.translate(screenX, screenY + Math.round(depth / 2));
+    ctx.scale(actor.direction, 1);
+    ctx.drawImage(sedan, -width / 2, -height, width, height);
+    ctx.restore();
+    return;
+  }
 
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.fillRect(screenX - half + 2, screenY - depth / 2 + 2, half * 2, depth);
@@ -810,6 +866,7 @@ function drawDeliveryStage(
   playerDef: CharacterDef | null,
   assets: AssetStore | undefined,
   windowX: number,
+  hasBackgroundArt: boolean,
 ): void {
   const { targets, papers, traffic, finishX, slowdownTimer } = state.delivery;
   const playfield = state.playfield;
@@ -818,7 +875,8 @@ function drawDeliveryStage(
   // Vehicles are Y-sorted against the rider; far-lane vehicles always sit
   // behind, near-lane vehicles always in front (drawn after the near
   // buildings below so a colliding car stays readable).
-  const drawVehicle = (actor: TrafficActor) => drawDeliveryTraffic(ctx, actor, state.cameraX);
+  const drawVehicle = (actor: TrafficActor) =>
+    drawDeliveryTraffic(ctx, actor, state.cameraX, assets);
 
   // Far side first (behind the rider): window stripes, then buildings.
   for (const target of targets) {
@@ -826,7 +884,8 @@ function drawDeliveryStage(
       drawDeliveryWindowStripe(ctx, target, playfield, state.cameraX, windowX);
   }
   for (const target of targets) {
-    if (target.side === 'far') drawDeliveryTarget(ctx, target, playfield, state.cameraX);
+    if (target.side === 'far')
+      drawDeliveryTarget(ctx, target, playfield, state.cameraX, hasBackgroundArt, assets);
   }
 
   // Finish line across the road, in front of the rider.
@@ -850,29 +909,41 @@ function drawDeliveryStage(
   const screenX = Math.round(player.x - state.cameraX);
   const footY = Math.round(player.y - player.z);
 
-  drawShadow(ctx, screenX, player.y, player.z);
+  // Scale the delivery rider and bike together around their ground anchor.
+  ctx.save();
+  ctx.translate(screenX, footY);
+  ctx.scale(0.75, 0.75);
+  ctx.translate(-screenX, -footY);
 
-  ctx.fillStyle = '#1b1d22';
-  ctx.beginPath();
-  ctx.ellipse(screenX - 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(screenX + 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Some riders have their vehicle baked into the character sheet.
+  const hasVehicleSprite =
+    playerDef?.includesDeliveryVehicle && !!assets?.getImage(playerDef.sprite.sheetUrl);
+  if (!hasVehicleSprite) {
+    drawShadow(ctx, screenX, player.y, player.z);
 
-  ctx.strokeStyle = '#4a5058';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(screenX - 12, footY - 4);
-  ctx.lineTo(screenX - 2, footY - 13);
-  ctx.lineTo(screenX + 8, footY - 13);
-  ctx.lineTo(screenX + 12, footY - 4);
-  ctx.stroke();
+    ctx.fillStyle = '#1b1d22';
+    ctx.beginPath();
+    ctx.ellipse(screenX - 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(screenX + 12, footY - 4, 6, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-  ctx.fillStyle = '#f2c12e';
-  ctx.fillRect(screenX - 18, footY - 20, 8, 8);
+    ctx.strokeStyle = '#4a5058';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(screenX - 12, footY - 4);
+    ctx.lineTo(screenX - 2, footY - 13);
+    ctx.lineTo(screenX + 8, footY - 13);
+    ctx.lineTo(screenX + 12, footY - 4);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f2c12e';
+    ctx.fillRect(screenX - 18, footY - 20, 8, 8);
+  }
 
   drawPlayer(ctx, player, state.cameraX, playerDef, assets);
+  ctx.restore();
 
   // Visible traffic-collision feedback: the rider blinks while the
   // slowdown is active (derived from state, never written).
@@ -889,7 +960,7 @@ function drawDeliveryStage(
 
   // Papers are airborne, so they render in front of the rider.
   for (const paper of papers) {
-    drawDeliveryPaper(ctx, paper, state.cameraX);
+    drawDeliveryPaper(ctx, paper, state.cameraX, assets);
   }
 
   // Near side (in front of the rider): window stripes, then buildings.
@@ -899,7 +970,8 @@ function drawDeliveryStage(
     }
   }
   for (const target of targets) {
-    if (target.side === 'near') drawDeliveryTarget(ctx, target, playfield, state.cameraX);
+    if (target.side === 'near')
+      drawDeliveryTarget(ctx, target, playfield, state.cameraX, hasBackgroundArt, assets);
   }
 
   for (const actor of traffic) {
@@ -1076,7 +1148,33 @@ export function renderGame(
     }
   } else {
     const deliveryConfig = levelDef?.mode === 'delivery' ? levelDef.delivery : undefined;
-    drawDeliveryStage(ctx, state, playerDef, assets, deliveryConfig?.deliveryWindowX ?? 30);
+    const hasBackgroundArt = !!assets?.getImage(levelDef?.layers.midUrl ?? undefined);
+    drawDeliveryStage(
+      ctx,
+      state,
+      playerDef,
+      assets,
+      deliveryConfig?.deliveryWindowX ?? 30,
+      hasBackgroundArt,
+    );
+    if (options.showHitboxes) {
+      const player = state.player;
+      const x = Math.round(player.x - state.cameraX);
+      const y = Math.round(player.y);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#00e5ff';
+      ctx.strokeRect(x - 10, y - 5, 20, 10);
+      for (const actor of state.delivery.traffic) {
+        const band = trafficHitBand(state.playfield, actor.lane);
+        ctx.strokeStyle = '#ff595e';
+        ctx.strokeRect(
+          Math.round(actor.x - state.cameraX - TRAFFIC_VEHICLE_LENGTH_X / 2),
+          Math.round(band.min),
+          TRAFFIC_VEHICLE_LENGTH_X,
+          Math.round(band.max - band.min),
+        );
+      }
+    }
   }
 
   ctx.restore();

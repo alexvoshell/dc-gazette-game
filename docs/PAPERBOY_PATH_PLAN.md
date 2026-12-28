@@ -1,6 +1,6 @@
 # Paperboy Path: Demo Design and Handoff Plan
 
-This document is the implementation brief for three playable Paperboy-style demo stages. It is written for developers who are new to the codebase. Build placeholder graphics and tune the game loop first; final character, vehicle, traffic, building, music, and sound assets can replace the placeholders later.
+This document is the implementation brief for three playable Paperboy-style demo stages. It is written for developers who are new to the codebase. Build placeholder graphics and tune the game loop first; the newspaper projectile now uses a delivered sprite shared by all three stages. The three stages now share residential sky, rooftop, house, and street layers. Character and vehicle sheets are available for Gwen and Gabe. Traffic, rival, music, and sound assets can replace remaining placeholders later.
 
 **Scope:** design and task breakdown. Status: Tasks 0–4 shipped the three delivery stages and the Paperboy path (branch `paperboy-demo-path`); Task 5 completed the integration, headless playtests, and documentation. The "Balance Notes (initial headless playtests)" section below records the first observed playtest numbers.
 
@@ -19,7 +19,7 @@ This document is the implementation brief for three playable Paperboy-style demo
 
 ### Rider and controls
 
-- Use the existing `street-hero` character for all three demo stages. Its one-character stage roster uses the current fast path and skips hero select.
+- All three stages offer `street-hero`, `gwen`, and `gabe`. Select a rider at the start of the route; progression keeps that rider selected. Gwen’s and Gabe’s sprites include their vehicles.
 - Draw a temporary e-bike around the rider using Canvas primitives: two dark wheels, a frame, and a bright delivery bag. Do not require a sprite sheet.
 - Keep the current side-view camera and coordinates: `x` is progress along the street and `y` is road depth.
 - Left/right moves along the route. Up/down changes road depth to reach the far or near side. Keep diagonal movement normalized like the existing movement code.

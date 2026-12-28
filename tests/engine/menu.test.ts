@@ -496,7 +496,7 @@ describe('levelSelect navigation', () => {
     });
   });
 
-  it('starts the real Paper Route directly with street-hero (single-hero fast path)', () => {
+  it('offers the delivery riders on the Paper Route', () => {
     let flow = advance(
       createMenuFlow(GAME_CONTENT),
       frame({ attackPressed: true, attack: true }),
@@ -508,15 +508,25 @@ describe('levelSelect navigation', () => {
     expect(flow.screen).toBe('levelSelect');
     expect(flow.levelId).toBe('stage-06-paper-route');
 
-    // Stage 6 allows exactly one hero, so confirm starts the stage
-    // immediately instead of opening the hero select.
+    flow = tapConfirm(flow, GAME_CONTENT);
+    expect(flow.screen).toBe('heroSelect');
+    flow = tapDown(flow, GAME_CONTENT);
+    expect(flow.characterId).toBe('gwen');
     const result = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
-    expect(result.flow.screen).toBe('levelSelect');
     expect(result.start).toEqual({
-      characterId: 'street-hero',
+      characterId: 'gwen',
       levelId: 'stage-06-paper-route',
       pathId: 'paperboy',
     });
+    flow = tapDown(flow, GAME_CONTENT);
+    expect(flow.characterId).toBe('gabe');
+    expect(advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT).start).toEqual(
+      {
+        characterId: 'gabe',
+        levelId: 'stage-06-paper-route',
+        pathId: 'paperboy',
+      },
+    );
   });
 });
 
@@ -989,8 +999,7 @@ describe('real content (GAME_CONTENT)', () => {
     for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
       flow = advance(flow, frame(), GAME_CONTENT).flow;
     }
-    // Paper Traffic allows exactly one hero, so the closing tick starts it
-    // directly (no hero select).
+    // The closing tick starts the next delivery stage with the chosen rider.
     const result = advance(flow, frame(), GAME_CONTENT);
     expect(result.flow.pathId).toBe('paperboy');
     expect(result.flow.levelId).toBe('stage-07-paper-traffic');
@@ -1016,8 +1025,7 @@ describe('real content (GAME_CONTENT)', () => {
     for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
       flow = advance(flow, frame(), GAME_CONTENT).flow;
     }
-    // Paper Traffic is no longer the final paperboy stage: the closing
-    // tick moves on to the Delivery Race with the single-hero fast start.
+    // The closing tick moves on to the Delivery Race with the chosen rider.
     const result = advance(flow, frame(), GAME_CONTENT);
     expect(result.flow.pathId).toBe('paperboy');
     expect(result.flow.levelId).toBe('stage-08-paper-race');
@@ -1025,6 +1033,28 @@ describe('real content (GAME_CONTENT)', () => {
     expect(result.start).toEqual({
       characterId: 'street-hero',
       levelId: 'stage-08-paper-race',
+      pathId: 'paperboy',
+    });
+  });
+
+  it('keeps Gwen selected when advancing along the Paperboy path', () => {
+    let flow = enterStageWon(
+      {
+        ...createMenuFlow(GAME_CONTENT),
+        screen: 'heroSelect',
+        levelId: 'stage-06-paper-route',
+        characterId: 'gwen',
+        pathId: 'paperboy',
+      },
+      { kind: 'completed', playerDeliveries: 6 },
+    );
+    for (let tick = 0; tick < STAGE_WON_TICKS - 1; tick += 1) {
+      flow = advance(flow, frame(), GAME_CONTENT).flow;
+    }
+    const result = advance(flow, frame(), GAME_CONTENT);
+    expect(result.start).toEqual({
+      characterId: 'gwen',
+      levelId: 'stage-07-paper-traffic',
       pathId: 'paperboy',
     });
   });

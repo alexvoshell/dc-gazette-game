@@ -169,6 +169,19 @@ export function laneBandForLane(
   return { min: playfield.minY + span / 3, max: playfield.maxY - span / 3 };
 }
 
+/** Traffic occupies the road, leaving the sidewalk strips clear for deliveries. */
+export function trafficHitBand(
+  playfield: StageState['playfield'],
+  lane: RoadLane,
+): { min: number; max: number } {
+  const band = laneBandForLane(playfield, lane);
+  const center = (band.min + band.max) / 2;
+  return {
+    min: Math.max(band.min, center - TRAFFIC_VEHICLE_DEPTH_Y / 2, playfield.minY + 12),
+    max: Math.min(band.max, center + TRAFFIC_VEHICLE_DEPTH_Y / 2, playfield.maxY - 8),
+  };
+}
+
 /** Center y of a lane: where traffic actors hold their lane. */
 export function laneCenterForLane(playfield: StageState['playfield'], lane: RoadLane): number {
   const band = laneBandForLane(playfield, lane);
@@ -442,7 +455,7 @@ export function updateTraffic(state: DeliveryGameState, dt: number): void {
   for (const actor of delivery.traffic) {
     if (actor.collisionCooldown > 0) continue;
     if (Math.abs(player.x - actor.x) >= TRAFFIC_HIT_RANGE_X) continue;
-    const band = laneBandForLane(playfield, actor.lane);
+    const band = trafficHitBand(playfield, actor.lane);
     if (player.y < band.min || player.y > band.max) continue;
     delivery.slowdownTimer = SLOWDOWN_DURATION;
     actor.collisionCooldown = SLOWDOWN_DURATION;

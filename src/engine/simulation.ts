@@ -26,6 +26,7 @@ import type {
   GameState,
   InputFrame,
   Player,
+  TrafficColor,
 } from './types';
 
 const WAVE_ADVANCE_DISTANCE = 32;
@@ -282,11 +283,20 @@ export function createGameState(
         owner: 'open' as const,
       })),
       papers: [],
-      traffic: (level.delivery.traffic ?? []).map((actor) => ({
-        ...actor,
-        y: laneCenterForLane(level.playfield, actor.lane),
-        collisionCooldown: 0,
-      })),
+      traffic: (level.delivery.traffic ?? []).map((actor, index) => {
+        // Mix the run seed and actor index without consuming gameplay randomness.
+        let value = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+        value = Math.imul(value ^ (value >>> 16), 0x85ebca6b) >>> 0;
+        value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35) >>> 0;
+        value = (value ^ (value >>> 16)) >>> 0;
+        const colors: readonly TrafficColor[] = ['red', 'blue', 'white'];
+        return {
+          ...actor,
+          color: colors[value % colors.length]!,
+          y: laneCenterForLane(level.playfield, actor.lane),
+          collisionCooldown: 0,
+        };
+      }),
       // Race stages: one rival spawns `startOffsetX` behind (or ahead of)
       // the player, in the player's starting lane, with the stage's rival
       // tuning snapshotted on the state. `reactionTimer` starts at the

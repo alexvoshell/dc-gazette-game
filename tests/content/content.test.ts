@@ -19,6 +19,13 @@ import { asBrawlerState } from '../../src/engine/types';
 import { FIXED_DT, PLAYER_CONFIG } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 
+const paperboyExpectedLayers = {
+  skyUrl: '/assets/stages/paperboy-neighborhood/sky.png',
+  farUrl: '/assets/stages/paperboy-neighborhood/far.png',
+  midUrl: '/assets/stages/paperboy-neighborhood/mid.png',
+  groundUrl: '/assets/stages/paperboy-neighborhood/ground.png',
+};
+
 describe('content registry integrity', () => {
   it('resolves the default character, default path, and default level', () => {
     expect(getCharacterDef(GAME_CONTENT, GAME_CONTENT.defaultCharacterId)).toBeDefined();
@@ -291,8 +298,8 @@ describe('content registry integrity', () => {
     expect(paperRoute.mode).toBe('delivery');
     if (paperRoute.mode !== 'delivery') throw new Error('Expected a delivery level.');
     expect(paperRoute.displayName).toBe('Stage 6: Paper Route');
-    expect(paperRoute.availableCharacterIds).toEqual(['street-hero']);
-    expect(paperRoute.layers).toEqual({});
+    expect(paperRoute.availableCharacterIds).toEqual(['street-hero', 'gwen', 'gabe']);
+    expect(paperRoute.layers).toEqual(paperboyExpectedLayers);
     expect(paperRoute.musicUrl).toBeUndefined();
 
     // Timed stage tuning from the brief: 28s clock, 30-unit window, 0.25s
@@ -333,8 +340,8 @@ describe('content registry integrity', () => {
     expect(paperTraffic.mode).toBe('delivery');
     if (paperTraffic.mode !== 'delivery') throw new Error('Expected a delivery level.');
     expect(paperTraffic.displayName).toBe('Stage 7: Paper Traffic');
-    expect(paperTraffic.availableCharacterIds).toEqual(['street-hero']);
-    expect(paperTraffic.layers).toEqual({});
+    expect(paperTraffic.availableCharacterIds).toEqual(['street-hero', 'gwen', 'gabe']);
+    expect(paperTraffic.layers).toEqual(paperboyExpectedLayers);
     expect(paperTraffic.musicUrl).toBeUndefined();
 
     // Finish-line stage: no timer, the same delivery rules as Stage 1,
@@ -383,8 +390,8 @@ describe('content registry integrity', () => {
     expect(paperRace.mode).toBe('delivery');
     if (paperRace.mode !== 'delivery') throw new Error('Expected a delivery level.');
     expect(paperRace.displayName).toBe('Stage 8: Paper Race');
-    expect(paperRace.availableCharacterIds).toEqual(['street-hero']);
-    expect(paperRace.layers).toEqual({});
+    expect(paperRace.availableCharacterIds).toEqual(['street-hero', 'gwen', 'gabe']);
+    expect(paperRace.layers).toEqual(paperboyExpectedLayers);
     expect(paperRace.musicUrl).toBeUndefined();
 
     // Race stage: no timer, no traffic, the established delivery rules,

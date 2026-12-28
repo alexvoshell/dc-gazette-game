@@ -26,6 +26,8 @@ The target is the feel of an arcade brawler: a player should read who is attacki
 
 | ID                | Role                     | Required Files                                                                                                            | Status                                           |
 | ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `gabe`            | Paperboy delivery rider  | `public/assets/sprites/characters/gabe/sheet.png`<br>`public/assets/sprites/characters/gabe/portrait.png`                 | **Delivered** (MVP sheet; includes bicycle)      |
+| `gwen`            | Paperboy delivery rider  | `public/assets/sprites/characters/gwen/sheet.png`<br>`public/assets/sprites/characters/gwen/portrait.png`                 | **Delivered** (MVP sheet; includes motorbike)    |
 | `lars`            | Playable default hero    | `public/assets/sprites/characters/lars/sheet.png`<br>`public/assets/sprites/characters/lars/portrait.png`                 | **Delivered** (MVP sheet; dedicated punch pose)  |
 | `street-hero`     | Playable starter hero    | `public/assets/sprites/characters/street-hero/sheet.png`<br>`public/assets/sprites/characters/street-hero/portrait.png`   | Needed (fallback active)                         |
 | `brawler`         | Standard melee enemy     | `public/assets/sprites/enemies/brawler/sheet.png`                                                                         | Needed (fallback active)                         |
