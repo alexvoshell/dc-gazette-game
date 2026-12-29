@@ -41,6 +41,8 @@ export interface SpriteAssetSpec {
   /** Foot anchor inside each frame cell (from top-left) */
   anchorX: number;
   anchorY: number;
+  /** Optional uniform display scale multiplier anchored at the feet (default 1). */
+  renderScale?: number;
 }
 
 export interface CharacterDef {
@@ -62,6 +64,30 @@ export interface CharacterDef {
   fallbackPalette: FallbackPalette;
 }
 
+export interface ProjectileSpec {
+  kind: 'soccer-ball';
+  /** Minimum horizontal distance from the player before using the ranged kick. */
+  minRangeX: number;
+  /** Maximum horizontal distance from the player to fire. */
+  maxRangeX: number;
+  /** Lane tolerance (Y axis) required to line up the kick. */
+  depthTolerance: number;
+  /** Horizontal projectile speed in px/s. */
+  speedX: number;
+  /** Damage dealt to the player on hit. */
+  damage: number;
+  /** Horizontal knockback applied to the player on hit. */
+  knockbackX: number;
+  /** Seconds between ranged kicks. */
+  cooldown: number;
+  /** Hitbox and visual radius in px. */
+  radius: number;
+  /** Initial height above ground (z axis). */
+  launchZ: number;
+  /** Initial upward velocity for a kicked arc/bounce. */
+  launchVz: number;
+}
+
 export interface EnemyDef {
   id: string;
   displayName: string;
@@ -75,6 +101,7 @@ export interface EnemyDef {
   scoreValue: number;
   body: BodySpec;
   primaryAttack: AttackSpec;
+  rangedAttack?: ProjectileSpec;
   sprite: SpriteAssetSpec;
   fallbackPalette: FallbackPalette;
 }

@@ -101,7 +101,7 @@ Downtown includes the neighborhood enemy types. Night Market offers Lars and Com
 
 ### `stage-04-maduro-chambers` — Stage 4: Maduro Chambers
 
-- **Assets:** Chambers uses `sky.png`, `far.png`, and the supplied, white-keyed `ground.png` in `public/assets/stages/stage-04-maduro-chambers/`. The midground layer is omitted. The ground artwork fills the full canvas height (`groundFullHeight: true`), with sky and far scrolling behind its transparent window openings.
+- **Assets:** Chambers uses `sky.png` and the supplied, white-keyed `ground.png` (`1108×224`, matching the original horizontal-to-vertical aspect ratio) in `public/assets/stages/stage-04-maduro-chambers/`. Both far and midground layers are omitted. The ground artwork fills the full canvas height (`groundFullHeight: true`), with full-height sky visible behind its transparent window openings. Movement is limited to the bottom fifth of the screen (`minY: 179`).
 - **Roster:** Commando only; use Maduro Guard and Guard Commander with wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy at `public/assets/stages/stage-04-maduro-chambers/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.
@@ -109,9 +109,9 @@ Downtown includes the neighborhood enemy types. Night Market offers Lars and Com
 ### `stage-05-maduro-bathroom` — Stage 5: Maduro Bathroom
 
 - **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-05-maduro-bathroom/`; replace each with Bathroom artwork. Keep the midground omitted for the open compound look.
-- **Roster:** Commando only; use Maduro Guard and Guard Commander with wave sizes `2, 3, 4, 4`.
+- **Roster:** Commando only; single-wave boss fight (`waves: [1]`) against Maduro (`520` HP, `1.35×` scale, soccer-ball ranged kick) alone.
 - **Music:** Placeholder copy at `public/assets/stages/stage-05-maduro-bathroom/music.mp3`, starting at five seconds.
-- **Health crates:** Two crates appear after waves two and three.
+- **Health crates:** None (single-wave boss duel).
 
 ### Ideas for Next Stages (Copy Template Below)
 

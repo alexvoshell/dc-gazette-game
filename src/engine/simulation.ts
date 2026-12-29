@@ -23,6 +23,7 @@ import type {
   BrawlerGameState,
   DeliveryGameState,
   Enemy,
+  EnemyProjectile,
   GameState,
   InputFrame,
   Player,
@@ -195,6 +196,7 @@ function createEnemy(id: string, def: EnemyDef, waveIndex: number, x: number, y:
     state: 'idle',
     stateTimer: 0,
     attackCooldown: 0.4,
+    rangedAttackCooldown: def.rangedAttack ? def.rangedAttack.cooldown * 0.6 : 0,
     attackHasHit: false,
     animTime: 0,
   };
@@ -250,6 +252,8 @@ export function createGameState(
       shakeIntensity: 0,
       player: createPlayer(character, level.playerStart.x, level.playerStart.y),
       enemies: [],
+      projectiles: [],
+      nextProjectileId: 1,
       healthCrates: [],
     };
 
@@ -510,7 +514,86 @@ function updatePlayer(
   player.y = clamp(player.y, playfield.minY, playfield.maxY);
 }
 
+function spawnEnemyProjectile(
+  state: BrawlerGameState,
+  enemy: Enemy,
+  spec: NonNullable<EnemyDef['rangedAttack']>,
+): void {
+  const projectile: EnemyProjectile = {
+    id: `proj-${state.nextProjectileId}`,
+    kind: spec.kind,
+    x: enemy.x + enemy.facing * 16,
+    y: enemy.y,
+    z: spec.launchZ,
+    vx: enemy.facing * spec.speedX,
+    vz: spec.launchVz,
+    radius: spec.radius,
+    damage: spec.damage,
+    knockbackX: spec.knockbackX,
+    spin: 0,
+  };
+  state.nextProjectileId += 1;
+  state.projectiles.push(projectile);
+}
+
+function updateEnemyProjectiles(
+  state: BrawlerGameState,
+  playerDef: CharacterDef,
+  dt: number,
+): void {
+  const { player } = state;
+  const playerHurtBox = getPlayerHurtBox(player, playerDef.body);
+  const kept: EnemyProjectile[] = [];
+
+  for (const proj of state.projectiles) {
+    proj.x += proj.vx * dt;
+    proj.spin += Math.sign(proj.vx || 1) * dt * 10;
+
+    proj.z += proj.vz * dt;
+    proj.vz -= GRAVITY * dt;
+    if (proj.z <= 0) {
+      proj.z = 0;
+      proj.vz = Math.abs(proj.vz) > 40 ? Math.abs(proj.vz) * 0.55 : 0;
+    }
+
+    if (proj.x < -proj.radius || proj.x > state.stageWidth + proj.radius) {
+      continue;
+    }
+
+    const projBox = {
+      x: proj.x,
+      y: proj.y,
+      z: proj.z,
+      width: proj.radius * 2,
+      height: proj.radius * 2,
+      depth: proj.radius + 4,
+    };
+
+    if (
+      player.state !== 'defeated' &&
+      player.invulnTimer <= 0 &&
+      boxesOverlap2D5(projBox, playerHurtBox)
+    ) {
+      player.hp = Math.max(0, player.hp - proj.damage);
+      player.stateTimer = 0;
+      player.invulnTimer = playerDef.invulnDuration;
+      player.vx = Math.sign(proj.vx || 1) * proj.knockbackX;
+      player.state = player.hp <= 0 ? 'defeated' : 'hurt';
+
+      state.combatHitCount += 1;
+      state.hitstopTimer = COMBAT_FEEL.hitstopDuration;
+      triggerShake(state, COMBAT_FEEL.hitShakeIntensity);
+      continue;
+    }
+
+    kept.push(proj);
+  }
+
+  state.projectiles = kept;
+}
+
 function updateEnemy(
+  state: BrawlerGameState,
   enemy: Enemy,
   def: EnemyDef,
   player: Player,
@@ -519,6 +602,7 @@ function updateEnemy(
 ): void {
   enemy.animTime += dt;
   enemy.attackCooldown = Math.max(0, enemy.attackCooldown - dt);
+  enemy.rangedAttackCooldown = Math.max(0, enemy.rangedAttackCooldown - dt);
   enemy.stateTimer += dt;
 
   if (enemy.state === 'defeated') {
@@ -576,6 +660,22 @@ function updateEnemy(
     enemy.state = 'attack';
     enemy.stateTimer = 0;
     enemy.attackHasHit = false;
+    return;
+  }
+
+  const ranged = def.rangedAttack;
+  if (
+    ranged &&
+    enemy.rangedAttackCooldown <= 0 &&
+    absX >= ranged.minRangeX &&
+    absX <= ranged.maxRangeX &&
+    absY <= ranged.depthTolerance
+  ) {
+    enemy.state = 'attack';
+    enemy.stateTimer = 0;
+    enemy.attackHasHit = true;
+    enemy.rangedAttackCooldown = ranged.cooldown;
+    spawnEnemyProjectile(state, enemy, ranged);
     return;
   }
 
@@ -765,10 +865,18 @@ export function stepSimulation(
     updatePlayer(state.player, playerDef, state.playfield, input, dt);
 
     for (const enemy of state.enemies) {
-      updateEnemy(enemy, resolveEnemy(content, enemy.kind), state.player, state.playfield, dt);
+      updateEnemy(
+        state,
+        enemy,
+        resolveEnemy(content, enemy.kind),
+        state.player,
+        state.playfield,
+        dt,
+      );
     }
 
     resolveCombat(state, playerDef, content);
+    updateEnemyProjectiles(state, playerDef, dt);
     advanceWaveIfCleared(state, content);
   } else {
     updateDelivery(state, input, dt, content);

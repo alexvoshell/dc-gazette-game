@@ -19,6 +19,7 @@ import type {
   DeliveryGameState,
   DeliveryTarget,
   Enemy,
+  EnemyProjectile,
   GameState,
   HealthCrate,
   Player,
@@ -452,11 +453,62 @@ function drawEnemy(
 
   if (enemy.hp < enemy.maxHp) {
     const ratio = enemy.hp / enemy.maxHp;
+    const scale = def?.sprite.renderScale ?? 1;
+    const barY = footY - Math.round(43 * scale);
     ctx.fillStyle = '#141418';
-    ctx.fillRect(screenX - 11, footY - 43, 22, 4);
+    ctx.fillRect(screenX - 11, barY, 22, 4);
     ctx.fillStyle = '#e63946';
-    ctx.fillRect(screenX - 10, footY - 42, Math.round(20 * ratio), 2);
+    ctx.fillRect(screenX - 10, barY + 1, Math.round(20 * ratio), 2);
   }
+}
+
+function drawEnemyProjectile(
+  ctx: CanvasRenderingContext2D,
+  proj: EnemyProjectile,
+  cameraX: number,
+): void {
+  const screenX = Math.round(proj.x - cameraX);
+  const centerY = Math.round(proj.y - proj.z - proj.radius);
+  const r = proj.radius;
+
+  // Ground contact shadow shrinking as the ball bounces upward.
+  const shadowScale = Math.max(0.4, 1 - proj.z / 80);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(screenX, Math.round(proj.y), Math.round(r * shadowScale), 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Placeholder soccer ball: crisp white circle, black outline, spinning patches.
+  ctx.save();
+  ctx.translate(screenX, centerY);
+  ctx.rotate(proj.spin);
+
+  ctx.fillStyle = '#f8f9fa';
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#141418';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Center pentagon patch + outer seam accents
+  ctx.fillStyle = '#141418';
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(2, r * 0.38), 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < 4; i += 1) {
+    const angle = (i * Math.PI) / 2;
+    ctx.fillRect(
+      Math.round(Math.cos(angle) * (r * 0.72)) - 1,
+      Math.round(Math.sin(angle) * (r * 0.72)) - 1,
+      2,
+      2,
+    );
+  }
+
+  ctx.restore();
 }
 
 function drawBoxOverlay(
@@ -1159,6 +1211,10 @@ export function renderGame(
 
     drawPlayerWave(ctx, state.player, state.cameraX, playerDef);
 
+    for (const proj of state.projectiles) {
+      drawEnemyProjectile(ctx, proj, state.cameraX);
+    }
+
     if (options.showHitboxes) {
       drawBoxOverlay(
         ctx,
@@ -1168,6 +1224,22 @@ export function renderGame(
       );
       const pAtk = getPlayerAttackBox(state.player, playerDef?.body, playerDef?.primaryAttack);
       if (pAtk) drawBoxOverlay(ctx, pAtk, state.cameraX, '#ffea00');
+
+      for (const proj of state.projectiles) {
+        drawBoxOverlay(
+          ctx,
+          {
+            x: proj.x,
+            y: proj.y,
+            z: proj.z,
+            width: proj.radius * 2,
+            height: proj.radius * 2,
+            depth: proj.radius + 4,
+          },
+          state.cameraX,
+          '#ffea00',
+        );
+      }
 
       for (const enemy of state.enemies) {
         if (enemy.state === 'defeated') continue;

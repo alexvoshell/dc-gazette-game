@@ -241,7 +241,7 @@ describe('content registry integrity', () => {
       new Set(
         listEnemies(GAME_CONTENT)
           .map((enemy) => enemy.id)
-          .filter((id) => id !== 'maduro-guard' && id !== 'guard-commander'),
+          .filter((id) => id !== 'maduro' && id !== 'maduro-guard' && id !== 'guard-commander'),
       ),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
@@ -279,21 +279,33 @@ describe('content registry integrity', () => {
       expect(level.musicUrl).toBe(`/assets/stages/${level.id}/music.mp3`);
       expect(level.musicStartSeconds).toBe(5);
       expect(level.availableCharacterIds).toEqual(['commando']);
-      expect(level.enemyPool).toEqual(['maduro-guard', 'guard-commander']);
       expect(level.enemyPool.some((id) => nightMarket.enemyPool.includes(id))).toBe(false);
       expect(level.enemyPool).not.toContain('brawler');
       expect(level.enemyPool).not.toContain('sprinter');
-      expect(level.waveSizes).toEqual([2, 3, 4, 4]);
+      if (level.id === bathroom.id) {
+        expect(level.enemyPool).toEqual(['maduro']);
+        expect(level.waveSizes).toEqual([1]);
+        expect(level.healthCrates).toEqual([]);
+      } else {
+        expect(level.enemyPool).toEqual(['maduro-guard', 'guard-commander']);
+        expect(level.waveSizes).toEqual([2, 3, 4, 4]);
+        expect(level.healthCrates).toHaveLength(2);
+        expect(level.healthCrates?.map((crate) => crate.afterWave)).toEqual([2, 3]);
+      }
       expect(level.layers).toEqual({
         skyUrl: `/assets/stages/${level.id}/sky.png`,
-        farUrl: `/assets/stages/${level.id}/far.png`,
+        farUrl: level.id === chambers.id ? null : `/assets/stages/${level.id}/far.png`,
         midUrl: level.id === compound.id ? `/assets/stages/${level.id}/mid.png` : null,
         groundUrl: `/assets/stages/${level.id}/ground.png`,
         ...(level.id === chambers.id ? { groundFullHeight: true } : {}),
       });
-      expect(level.healthCrates).toHaveLength(2);
-      expect(level.healthCrates?.map((crate) => crate.afterWave)).toEqual([2, 3]);
     }
+    const maduroBoss = getEnemyDef(GAME_CONTENT, 'maduro')!;
+    const guardCommander = getEnemyDef(GAME_CONTENT, 'guard-commander')!;
+    expect(maduroBoss.maxHp).toBeGreaterThan(guardCommander.maxHp);
+    expect(chambers.playfield.minY).toBe(179);
+    expect(chambers.playerStart.y).toBeGreaterThanOrEqual(chambers.playfield.minY);
+    expect(chambers.healthCrates?.every((crate) => crate.y >= chambers.playfield.minY)).toBe(true);
   });
 
   it('configures the Paper Route stage per the paperboy design brief', () => {

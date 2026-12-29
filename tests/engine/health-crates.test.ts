@@ -35,7 +35,8 @@ describe('health crates', () => {
       expect(state.healthCrates).toHaveLength(
         scheduledCrates.filter((crate) => crate.afterWave === 0).length,
       );
-      for (let completed = 1; completed <= 3; completed += 1) {
+      const maxTransitions = Math.min(3, level.waveSizes.length - 1);
+      for (let completed = 1; completed <= maxTransitions; completed += 1) {
         for (const enemy of state.enemies) enemy.state = 'defeated';
         stepSimulation(state, input, 0, GAME_CONTENT);
         state.player.x = state.waveAdvanceX;

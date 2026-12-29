@@ -49,8 +49,23 @@ export interface Enemy {
   state: ActorState;
   stateTimer: number;
   attackCooldown: number;
+  rangedAttackCooldown: number;
   attackHasHit: boolean;
   animTime: number;
+}
+
+export interface EnemyProjectile {
+  id: string;
+  kind: 'soccer-ball';
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  radius: number;
+  damage: number;
+  knockbackX: number;
+  spin: number;
 }
 
 export interface HealthCrate {
@@ -136,6 +151,8 @@ export interface BrawlerGameState extends StageState {
   waveAdvanceX: number;
   stageCleared: boolean;
   enemies: Enemy[];
+  projectiles: EnemyProjectile[];
+  nextProjectileId: number;
   healthCrates: HealthCrate[];
 }
 

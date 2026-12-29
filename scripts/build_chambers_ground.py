@@ -21,10 +21,12 @@ def main():
     right = crop(image, 1110, 0, 1584, 624)
     panels = [a + b for a, b in zip(left, right)]
     panels = key_paper(panels, threshold=238)
-    half = resize_area(panels, 320, 224)
-    tile = make_blank(640, 224)
+    # Preserve the source horizontal-to-vertical aspect ratio at full 224px height.
+    half_width = round(len(panels[0]) * 224 / len(panels))
+    half = resize_area(panels, half_width, 224)
+    tile = make_blank(half_width * 2, 224)
     blit(tile, half, 0, 0)
-    blit(tile, [list(reversed(row)) for row in half], 320, 0)
+    blit(tile, [list(reversed(row)) for row in half], half_width, 0)
     save_png(args.output, tile)
 
 

@@ -19,6 +19,7 @@ public/assets/
       commando/         sheet.png (64x64 grid), portrait.png (64x64, magic-box poses)
       street-hero/      sheet.png (64x64 grid), portrait.png (32x32)
     enemies/
+      maduro/           sheet.png (64x64 grid), portrait.png (64x64, Stage 5 boss)
       guard-commander/  sheet.png (64x64 grid), portrait.png (64x64)
       maduro-guard/     sheet.png (64x64 grid), portrait.png (64x64)
       brawler/          sheet.png (64x64 grid)
@@ -38,7 +39,7 @@ public/assets/
     stage-01-downtown/  sky.png, far.png, mid.png, ground.png, music.mp3
     stage-02-night-market/ sky.png, far.png, mid.png, ground.png, music.mp3 (default stage)
     stage-03-maduro-compound/ sky.png, far.png, mid.png, ground.png, music.mp3
-    stage-04-maduro-chambers/ sky.png, far.png, ground.png, music.mp3 (full-height ground; midground omitted)
+    stage-04-maduro-chambers/ sky.png, ground.png (1108x224), music.mp3 (full-height ground; far and midground omitted)
     stage-05-maduro-bathroom/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
 ```
 

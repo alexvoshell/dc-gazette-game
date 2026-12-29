@@ -41,6 +41,11 @@ export function drawSpriteFrame(
   ctx.save();
   ctx.translate(Math.round(screenX), Math.round(footY));
 
+  const scale = spec.renderScale ?? 1;
+  if (scale !== 1) {
+    ctx.scale(scale, scale);
+  }
+
   if (facing === -1) {
     ctx.scale(-1, 1);
   }

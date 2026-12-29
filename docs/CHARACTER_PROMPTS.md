@@ -110,6 +110,13 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 
 ### Enemies
 
+#### `maduro` (Stage 5 boss)
+
+- **`[CHARACTER]`:** Boss wearing a red, blue, and yellow Venezuela tracksuit with dark hair, thick mustache, and black sneakers.
+- **`[PALETTE]`:** Tracksuit red (`#C62828`), deep red (`#B71C1C`), cobalt blue (`#1E50A2`), warm skin (`#C88C62`).
+- **Asset folder:** `public/assets/sprites/enemies/maduro/`
+- **Current status:** MVP sheet built from the supplied standing, dashing, and punching poses (`520` HP boss, `1.35×` render scale, plus a placeholder soccer-ball ranged attack). Appears solo as the single-wave boss in Stage 5: Maduro Bathroom.
+
 #### `guard-commander` (senior compound guard)
 
 - **`[CHARACTER]`:** Senior guard in olive camouflage, a peaked tan cap, dark utility belt and black boots.

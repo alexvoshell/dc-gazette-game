@@ -1,0 +1,61 @@
+import { ENEMY_CONFIG, PLAYER_CONFIG } from '../../engine/constants';
+import type { EnemyDef } from '../../engine/schemas';
+
+export const maduroEnemy: EnemyDef = {
+  id: 'maduro',
+  displayName: 'Maduro',
+  description:
+    'Boss of the Maduro bathroom wing. Towering silhouette, massive HP, heavy punches, and kicked soccer balls.',
+  maxHp: 520,
+  walkSpeedX: 40,
+  walkSpeedY: 32,
+  engageDistanceX: 300,
+  preferredOffsetX: 32,
+  hurtDuration: 0.18,
+  scoreValue: 2000,
+  body: {
+    width: 30,
+    height: 50,
+    depth: 12,
+  },
+  primaryAttack: {
+    duration: 0.36,
+    activeStart: 0.12,
+    activeEnd: 0.26,
+    cooldown: 0.9,
+    damage: 18,
+    rangeX: 34,
+    hitboxHeight: 20,
+    depthTolerance: ENEMY_CONFIG.attackDepthTolerance,
+    knockbackX: PLAYER_CONFIG.hurtKnockbackX + 16,
+  },
+  rangedAttack: {
+    kind: 'soccer-ball',
+    minRangeX: 60,
+    maxRangeX: 250,
+    depthTolerance: 16,
+    speedX: 165,
+    damage: 14,
+    knockbackX: PLAYER_CONFIG.hurtKnockbackX + 10,
+    cooldown: 2.6,
+    radius: 6,
+    launchZ: 6,
+    launchVz: 105,
+  },
+  sprite: {
+    sheetUrl: '/assets/sprites/enemies/maduro/sheet.png',
+    portraitUrl: '/assets/sprites/enemies/maduro/portrait.png',
+    animationMap: 'standard64',
+    frameWidth: 64,
+    frameHeight: 64,
+    anchorX: 32,
+    anchorY: 60,
+    renderScale: 1.35,
+  },
+  fallbackPalette: {
+    torso: '#c62828',
+    legs: '#b71c1c',
+    skin: '#c88c62',
+    accent: '#1e50a2',
+  },
+};
