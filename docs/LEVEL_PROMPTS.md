@@ -108,7 +108,7 @@ Downtown includes the neighborhood enemy types. Night Market offers Lars and Com
 
 ### `stage-05-maduro-bathroom` — Stage 5: Maduro Bathroom
 
-- **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-05-maduro-bathroom/`; replace each with Bathroom artwork. Keep the midground omitted for the open compound look.
+- **Assets:** The bathroom is a single full-scene layer: the supplied 1584×672 artwork is prepared by `scripts/build_bathroom_ground.py` into a `1056×224` mirrored tile at `public/assets/stages/stage-05-maduro-bathroom/ground.png`. Sky, far, and midground are all omitted (`groundFullHeight: true`). Movement is limited to the bottom fifth of the screen (`minY: 179`) so actors stay on the tiled floor.
 - **Roster:** Commando only; single-wave boss fight (`waves: [1]`) against Maduro (`520` HP, `1.35×` scale, soccer-ball ranged kick) alone.
 - **Music:** Placeholder copy at `public/assets/stages/stage-05-maduro-bathroom/music.mp3`, starting at five seconds.
 - **Health crates:** None (single-wave boss duel).

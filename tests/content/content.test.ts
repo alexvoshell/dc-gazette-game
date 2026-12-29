@@ -293,11 +293,11 @@ describe('content registry integrity', () => {
         expect(level.healthCrates?.map((crate) => crate.afterWave)).toEqual([2, 3]);
       }
       expect(level.layers).toEqual({
-        skyUrl: `/assets/stages/${level.id}/sky.png`,
-        farUrl: level.id === chambers.id ? null : `/assets/stages/${level.id}/far.png`,
+        ...(level.id === bathroom.id ? {} : { skyUrl: `/assets/stages/${level.id}/sky.png` }),
+        farUrl: level.id === compound.id ? `/assets/stages/${level.id}/far.png` : null,
         midUrl: level.id === compound.id ? `/assets/stages/${level.id}/mid.png` : null,
         groundUrl: `/assets/stages/${level.id}/ground.png`,
-        ...(level.id === chambers.id ? { groundFullHeight: true } : {}),
+        ...(level.id === compound.id ? {} : { groundFullHeight: true }),
       });
     }
     const maduroBoss = getEnemyDef(GAME_CONTENT, 'maduro')!;
@@ -306,6 +306,8 @@ describe('content registry integrity', () => {
     expect(chambers.playfield.minY).toBe(179);
     expect(chambers.playerStart.y).toBeGreaterThanOrEqual(chambers.playfield.minY);
     expect(chambers.healthCrates?.every((crate) => crate.y >= chambers.playfield.minY)).toBe(true);
+    expect(bathroom.playfield.minY).toBe(179);
+    expect(bathroom.playerStart.y).toBeGreaterThanOrEqual(bathroom.playfield.minY);
   });
 
   it('configures the Paper Route stage per the paperboy design brief', () => {

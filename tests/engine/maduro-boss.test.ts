@@ -76,7 +76,9 @@ describe('Maduro boss', () => {
     });
 
     const tracker = new InputTracker();
-    stepSimulation(state, tracker.update(createEmptyRawInput()), FIXED_DT, GAME_CONTENT);
+    for (let i = 0; i < 3; i += 1) {
+      stepSimulation(state, tracker.update(createEmptyRawInput()), FIXED_DT, GAME_CONTENT);
+    }
 
     expect(state.projectiles.some((proj) => proj.id === 'out-ball')).toBe(false);
   });

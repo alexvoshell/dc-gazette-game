@@ -40,7 +40,7 @@ public/assets/
     stage-02-night-market/ sky.png, far.png, mid.png, ground.png, music.mp3 (default stage)
     stage-03-maduro-compound/ sky.png, far.png, mid.png, ground.png, music.mp3
     stage-04-maduro-chambers/ sky.png, ground.png (1108x224), music.mp3 (full-height ground; far and midground omitted)
-    stage-05-maduro-bathroom/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
+    stage-05-maduro-bathroom/ ground.png (1056x224), music.mp3 (single full-height layer; sky, far, and midground omitted)
 ```
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
