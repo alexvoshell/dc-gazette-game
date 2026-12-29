@@ -7,3 +7,10 @@ export const paperboyLayers: StageLayersSpec = {
   midUrl: '/assets/stages/paperboy-neighborhood/mid.png',
   groundUrl: '/assets/stages/paperboy-neighborhood/ground.png',
 };
+
+/** Equal thirds of the supplied Paperboy track, in stage order. */
+export const paperboyMusicUrls = [
+  '/assets/audio/paperboy-part-1.m4a',
+  '/assets/audio/paperboy-part-2.m4a',
+  '/assets/audio/paperboy-part-3.m4a',
+] as const;

@@ -98,10 +98,13 @@ export interface LevelPalette {
 
 export interface StageLayersSpec {
   skyUrl?: string;
-  farUrl?: string;
+  /** `null` suppresses the image and procedural skyline. */
+  farUrl?: string | null;
   /** `null` suppresses both the image and procedural fallback midground. */
   midUrl?: string | null;
   groundUrl?: string;
+  /** Draw ground artwork across the full canvas height. */
+  groundFullHeight?: boolean;
 }
 
 /**
@@ -169,7 +172,10 @@ export interface TrafficActorConfig {
 
 export interface RivalConfig {
   startOffsetX: number;
-  speed: number;
+  /** Absolute speed used when no multiplier is supplied. */
+  speed?: number;
+  /** Fraction of the selected rider's horizontal speed. */
+  speedMultiplier?: number;
   reactionDelay: number;
 }
 

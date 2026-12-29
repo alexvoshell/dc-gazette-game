@@ -78,3 +78,10 @@ export function availableCharactersFor(content: GameContent, levelId: string): C
     isCharacterAvailableForLevel(content, levelId, character.id),
   );
 }
+
+/** Keep the roster stable within each group, with playable heroes first. */
+export function charactersForSelection(content: GameContent, levelId: string): CharacterDef[] {
+  const playable = availableCharactersFor(content, levelId);
+  const ids = new Set(playable.map((character) => character.id));
+  return [...playable, ...listCharacters(content).filter((character) => !ids.has(character.id))];
+}

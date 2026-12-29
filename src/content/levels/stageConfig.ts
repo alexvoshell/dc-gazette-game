@@ -195,9 +195,24 @@ export function parseStageDeliveryConfig(
     if (!isRecord(value.rival)) {
       throw new Error(`Stage "${stageId}" must define "rival" as a mapping.`);
     }
+    if (value.rival.speed !== undefined && value.rival.speedMultiplier !== undefined) {
+      throw new Error(
+        `Stage "${stageId}" must define only one of "rival.speed" and "rival.speedMultiplier".`,
+      );
+    }
+    const speed =
+      value.rival.speedMultiplier === undefined
+        ? { speed: readRequiredPositiveNumber(value.rival.speed, 'rival.speed', stageId) }
+        : {
+            speedMultiplier: readRequiredPositiveNumber(
+              value.rival.speedMultiplier,
+              'rival.speedMultiplier',
+              stageId,
+            ),
+          };
     rival = {
       startOffsetX: readFiniteNumber(value.rival.startOffsetX, 'rival.startOffsetX', stageId),
-      speed: readRequiredPositiveNumber(value.rival.speed, 'rival.speed', stageId),
+      ...speed,
       reactionDelay: readNonNegativeNumber(
         value.rival.reactionDelay,
         'rival.reactionDelay',

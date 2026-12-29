@@ -56,6 +56,11 @@ export class BrowserAssetLoader implements AssetStore {
       if (level.mode === 'delivery') {
         this.preload(NEWSPAPER_SPRITE_URL);
         for (const url of Object.values(MAILBOX_SPRITE_URLS)) this.preload(url);
+        if (level.delivery.rival) {
+          for (const id of level.availableCharacterIds ?? []) {
+            this.preload(content.characters[id]?.sprite.sheetUrl);
+          }
+        }
         if (level.delivery.traffic?.length) {
           for (const url of Object.values(TRAFFIC_COLOR_URLS)) this.preload(url);
         }

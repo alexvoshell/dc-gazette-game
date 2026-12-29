@@ -14,7 +14,7 @@ import {
   STAGE_WIDTH,
   VIRTUAL_WIDTH,
 } from './constants';
-import { laneCenterForLane, updateDelivery } from './delivery';
+import { laneCenterForLane, RIVAL_MAX_LATERAL_SPEED, updateDelivery } from './delivery';
 import { getHealthCrateBox, HEALTH_CRATE_HITS, hitHealthCrate } from './healthCrates';
 import { getCharacterDef, getEnemyDef, getLevelDef } from './registry';
 import { asBrawlerLevel } from './schemas';
@@ -305,6 +305,10 @@ export function createGameState(
         ? [
             {
               id: 'rival',
+              characterId:
+                level.availableCharacterIds?.find(
+                  (id) => id !== character.id && !!content?.characters[id],
+                ) ?? null,
               x: clamp(
                 level.playerStart.x + level.delivery.rival.startOffsetX,
                 level.playfield.minX,
@@ -318,7 +322,14 @@ export function createGameState(
               reactionTimer: level.delivery.rival.reactionDelay,
               throwCooldown: 0,
               animTime: 0,
-              speed: level.delivery.rival.speed,
+              speed:
+                level.delivery.rival.speedMultiplier !== undefined
+                  ? character.walkSpeedX * level.delivery.rival.speedMultiplier
+                  : (level.delivery.rival.speed ?? character.walkSpeedX),
+              lateralSpeed:
+                level.delivery.rival.speedMultiplier !== undefined
+                  ? character.walkSpeedY * level.delivery.rival.speedMultiplier
+                  : RIVAL_MAX_LATERAL_SPEED,
               reactionDelay: level.delivery.rival.reactionDelay,
               deliveryPauseTimer: 0,
             },

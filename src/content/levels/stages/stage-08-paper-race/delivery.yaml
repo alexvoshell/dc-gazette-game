@@ -25,12 +25,11 @@ targets:
 # Rival tuning (stage data: difficulty tunes here, not in the simulation):
 # - startOffsetX: -36 — the rival spawns 36 units BEHIND the player (the
 #   player starts at x=68, so the rival starts at x=32).
-# - speed: 96 — the same base travel speed as the player's rider
-#   (street-hero walkSpeedX = PLAYER_CONFIG.walkSpeedX = 96 u/s). Delivery
-#   pauses are disabled, so both riders keep moving at their configured pace.
+# - speedMultiplier: 0.7 — the other rider travels at 70% of the selected
+#   character's horizontal speed.
 # - reactionDelay: 0.35 — seconds between the rival's target decisions, so
 #   it does not react instantly when a building is claimed.
 rival:
   startOffsetX: -36
-  speed: 96
+  speedMultiplier: 0.7
   reactionDelay: 0.35

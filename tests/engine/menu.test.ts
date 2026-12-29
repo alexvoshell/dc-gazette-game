@@ -477,7 +477,7 @@ describe('levelSelect navigation', () => {
     });
   });
 
-  it('starts the real Night Market directly with Lars', () => {
+  it('offers Lars and Commando in the real Night Market', () => {
     let flow = advance(
       createMenuFlow(GAME_CONTENT),
       frame({ attackPressed: true, attack: true }),
@@ -488,12 +488,18 @@ describe('levelSelect navigation', () => {
     expect(flow.screen).toBe('levelSelect');
     expect(flow.levelId).toBe('stage-02-night-market');
 
-    const result = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
-    expect(result.start).toEqual({
-      characterId: 'lars',
-      levelId: 'stage-02-night-market',
-      pathId: 'night-market-campaign',
-    });
+    flow = tapConfirm(flow, GAME_CONTENT);
+    expect(flow.screen).toBe('heroSelect');
+    expect(flow.characterId).toBe('lars');
+    flow = tapDown(flow, GAME_CONTENT);
+    expect(flow.characterId).toBe('commando');
+    expect(advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT).start).toEqual(
+      {
+        characterId: 'commando',
+        levelId: 'stage-02-night-market',
+        pathId: 'night-market-campaign',
+      },
+    );
   });
 
   it('offers the delivery riders on the Paper Route', () => {
@@ -510,7 +516,6 @@ describe('levelSelect navigation', () => {
 
     flow = tapConfirm(flow, GAME_CONTENT);
     expect(flow.screen).toBe('heroSelect');
-    flow = tapDown(flow, GAME_CONTENT);
     expect(flow.characterId).toBe('gwen');
     const result = advance(flow, frame({ attackPressed: true, attack: true }), GAME_CONTENT);
     expect(result.start).toEqual({
@@ -985,13 +990,13 @@ describe('real content (GAME_CONTENT)', () => {
     expect(flow.levelId).toBe('stage-02-night-market');
   });
 
-  it('completing the Paper Route advances to the Paper Traffic stage (single-hero fast start)', () => {
+  it('completing the Paper Route advances to the Paper Traffic stage', () => {
     let flow = enterStageWon(
       {
         ...createMenuFlow(GAME_CONTENT),
         screen: 'heroSelect',
         levelId: 'stage-06-paper-route',
-        characterId: 'street-hero',
+        characterId: 'gwen',
         pathId: 'paperboy',
       },
       { kind: 'completed', playerDeliveries: 6 },
@@ -1003,9 +1008,9 @@ describe('real content (GAME_CONTENT)', () => {
     const result = advance(flow, frame(), GAME_CONTENT);
     expect(result.flow.pathId).toBe('paperboy');
     expect(result.flow.levelId).toBe('stage-07-paper-traffic');
-    expect(result.flow.characterId).toBe('street-hero');
+    expect(result.flow.characterId).toBe('gwen');
     expect(result.start).toEqual({
-      characterId: 'street-hero',
+      characterId: 'gwen',
       levelId: 'stage-07-paper-traffic',
       pathId: 'paperboy',
     });
@@ -1017,7 +1022,7 @@ describe('real content (GAME_CONTENT)', () => {
         ...createMenuFlow(GAME_CONTENT),
         screen: 'heroSelect',
         levelId: 'stage-07-paper-traffic',
-        characterId: 'street-hero',
+        characterId: 'gwen',
         pathId: 'paperboy',
       },
       { kind: 'completed', playerDeliveries: 6 },
@@ -1029,9 +1034,9 @@ describe('real content (GAME_CONTENT)', () => {
     const result = advance(flow, frame(), GAME_CONTENT);
     expect(result.flow.pathId).toBe('paperboy');
     expect(result.flow.levelId).toBe('stage-08-paper-race');
-    expect(result.flow.characterId).toBe('street-hero');
+    expect(result.flow.characterId).toBe('gwen');
     expect(result.start).toEqual({
-      characterId: 'street-hero',
+      characterId: 'gwen',
       levelId: 'stage-08-paper-race',
       pathId: 'paperboy',
     });

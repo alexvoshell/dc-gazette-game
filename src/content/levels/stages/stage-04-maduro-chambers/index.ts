@@ -20,8 +20,9 @@ export const stage04MaduroChambers: BrawlerLevelDef = {
   musicUrl: '/assets/stages/stage-04-maduro-chambers/music.mp3',
   layers: {
     skyUrl: '/assets/stages/stage-04-maduro-chambers/sky.png',
-    farUrl: '/assets/stages/stage-04-maduro-chambers/far.png',
+    farUrl: null,
     midUrl: null,
     groundUrl: '/assets/stages/stage-04-maduro-chambers/ground.png',
+    groundFullHeight: true,
   },
 };

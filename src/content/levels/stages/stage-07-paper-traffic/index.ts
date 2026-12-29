@@ -2,7 +2,7 @@ import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
 import type { DeliveryLevelDef } from '../../../../engine/schemas';
 import deliveryYaml from './delivery.yaml?raw';
 import { parseStageDeliveryConfig } from '../../stageConfig';
-import { paperboyLayers } from '../../paperboyLayers';
+import { paperboyLayers, paperboyMusicUrls } from '../../paperboyLayers';
 
 const delivery = parseStageDeliveryConfig(deliveryYaml, 'stage-07-paper-traffic', { ...PLAYFIELD });
 
@@ -12,11 +12,12 @@ export const stage07PaperTraffic: DeliveryLevelDef = {
   mode: 'delivery',
   description:
     'Dawn traffic on the same route: dodge the cars, deliver the papers, and cross the finish line.',
-  availableCharacterIds: ['street-hero', 'gwen', 'gabe'],
+  availableCharacterIds: ['gwen', 'gabe'],
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
   layers: paperboyLayers,
+  musicUrl: paperboyMusicUrls[1],
   delivery,
   fallbackPalette: {
     skyTop: '#2b3a67',

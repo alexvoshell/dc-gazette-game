@@ -172,6 +172,8 @@ export interface TrafficActor extends TrafficActorConfig {
 
 export interface RivalRider {
   id: string;
+  /** Opposing playable rider, or null for a procedural fallback. */
+  characterId: string | null;
   x: number;
   y: number;
   z: number;
@@ -188,6 +190,8 @@ export interface RivalRider {
    * even when `updateDelivery` runs without a content registry.
    */
   speed: number;
+  /** Maximum lateral steering speed. */
+  lateralSpeed: number;
   /** Seconds between the rival's target decisions (stage `reactionDelay`). */
   reactionDelay: number;
   /** Remaining delivery pause after throwing to an open target. */

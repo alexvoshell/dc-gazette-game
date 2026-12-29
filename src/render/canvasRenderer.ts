@@ -185,8 +185,11 @@ export function drawStageLayers(
     ctx.fillRect(0, 0, VIRTUAL_WIDTH, minY);
   }
 
-  const farImg = assets?.getImage(level?.layers.farUrl) ?? null;
-  if (farImg) {
+  const farUrl = level?.layers.farUrl;
+  const farImg = assets?.getImage(farUrl ?? undefined) ?? null;
+  if (farUrl === null) {
+    // This stage intentionally has no distant layer.
+  } else if (farImg) {
     drawTiledLayer(ctx, farImg, cameraX, 0.25, 0, minY);
   } else {
     const farOffset = -(cameraX * 0.25) % 80;
@@ -227,7 +230,8 @@ export function drawStageLayers(
 
   const groundImg = assets?.getImage(level?.layers.groundUrl) ?? null;
   if (groundImg) {
-    drawTiledLayer(ctx, groundImg, cameraX, 1, 124, VIRTUAL_HEIGHT - 124);
+    const groundY = level?.layers.groundFullHeight ? 0 : 124;
+    drawTiledLayer(ctx, groundImg, cameraX, 1, groundY, VIRTUAL_HEIGHT - groundY);
   } else {
     ctx.fillStyle = p.sidewalk;
     ctx.fillRect(0, 124, VIRTUAL_WIDTH, 14);
@@ -797,9 +801,27 @@ function drawDeliveryTraffic(
  * dark-red frame and a bright-red bag so a first-time tester can tell the
  * two riders apart at a glance. Read-only: reads the rival's x/y/z only.
  */
-function drawRivalBike(ctx: CanvasRenderingContext2D, rival: RivalRider, cameraX: number): void {
+function drawRivalBike(
+  ctx: CanvasRenderingContext2D,
+  rival: RivalRider,
+  cameraX: number,
+  def: CharacterDef | null,
+  assets: AssetStore | undefined,
+): void {
   const screenX = Math.round(rival.x - cameraX);
   const footY = Math.round(rival.y - rival.z);
+  const sheet = def ? assets?.getImage(def.sprite.sheetUrl) : null;
+  const map = def ? getAnimationMap(def.sprite.animationMap) : undefined;
+  ctx.save();
+  ctx.translate(screenX, footY);
+  ctx.scale(0.75, 0.75);
+  ctx.translate(-screenX, -footY);
+  if (def && sheet && map && def.includesDeliveryVehicle) {
+    const frame = resolveSpriteFrame(map, rival.state, rival.animTime);
+    drawSpriteFrame(ctx, sheet, frame, def.sprite, screenX, footY, rival.facing);
+    ctx.restore();
+    return;
+  }
 
   drawShadow(ctx, screenX, rival.y, rival.z);
 
@@ -822,6 +844,7 @@ function drawRivalBike(ctx: CanvasRenderingContext2D, rival: RivalRider, cameraX
 
   ctx.fillStyle = RIVAL_BAG_COLOR;
   ctx.fillRect(screenX - 18, footY - 20, 8, 8);
+  ctx.restore();
 }
 
 function drawFinishLine(
@@ -867,6 +890,7 @@ function drawDeliveryStage(
   assets: AssetStore | undefined,
   windowX: number,
   hasBackgroundArt: boolean,
+  content: GameContent | undefined,
 ): void {
   const { targets, papers, traffic, finishX, slowdownTimer } = state.delivery;
   const playfield = state.playfield;
@@ -903,7 +927,8 @@ function drawDeliveryStage(
   // Race stages: the rival is Y-sorted against the player like vehicles —
   // behind the player when it is in a farther lane (or level depth).
   const rival = state.delivery.rivals[0];
-  if (rival && rival.y <= player.y) drawRivalBike(ctx, rival, state.cameraX);
+  const rivalDef = rival?.characterId ? (content?.characters[rival.characterId] ?? null) : null;
+  if (rival && rival.y <= player.y) drawRivalBike(ctx, rival, state.cameraX, rivalDef, assets);
 
   // The rider on the e-bike: wheels, frame, bag — the rig hops with z.
   const screenX = Math.round(player.x - state.cameraX);
@@ -956,7 +981,7 @@ function drawDeliveryStage(
 
   // The rival in a nearer lane draws in front of the player (and in front
   // of the slowdown flash), but behind the airborne papers.
-  if (rival && rival.y > player.y) drawRivalBike(ctx, rival, state.cameraX);
+  if (rival && rival.y > player.y) drawRivalBike(ctx, rival, state.cameraX, rivalDef, assets);
 
   // Papers are airborne, so they render in front of the rider.
   for (const paper of papers) {
@@ -1156,6 +1181,7 @@ export function renderGame(
       assets,
       deliveryConfig?.deliveryWindowX ?? 30,
       hasBackgroundArt,
+      content,
     );
     if (options.showHitboxes) {
       const player = state.player;

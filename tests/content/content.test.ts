@@ -1,3 +1,4 @@
+import { charactersForSelection } from '../../src/engine/registry';
 import { describe, expect, it } from 'vitest';
 import { GAME_CONTENT } from '../../src/content';
 import {
@@ -16,7 +17,7 @@ import { asBrawlerLevel } from '../../src/engine/schemas';
 import { TRAFFIC_VEHICLE_LENGTH_X } from '../../src/engine/delivery';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
 import { asBrawlerState } from '../../src/engine/types';
-import { FIXED_DT, PLAYER_CONFIG } from '../../src/engine/constants';
+import { FIXED_DT } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 
 const paperboyExpectedLayers = {
@@ -168,7 +169,7 @@ describe('content registry integrity', () => {
         }
         const rival = delivery.rival;
         if (rival) {
-          expect(rival.speed).toBeGreaterThan(0);
+          expect(rival.speedMultiplier ?? rival.speed).toBeGreaterThan(0);
           expect(rival.reactionDelay).toBeGreaterThanOrEqual(0);
           expect(Number.isFinite(rival.startOffsetX)).toBe(true);
           // A race ends at the finish line, so a rival stage must have one.
@@ -244,9 +245,10 @@ describe('content registry integrity', () => {
       ),
     );
     expect(demoStage?.waveSizes).toEqual([2, 2, 2, 2]);
-    expect(nightMarket.availableCharacterIds).toEqual(['lars']);
+    expect(nightMarket.availableCharacterIds).toEqual(['lars', 'commando']);
     expect(availableCharactersFor(GAME_CONTENT, nightMarket.id).map((hero) => hero.id)).toEqual([
       'lars',
+      'commando',
     ]);
     expect(new Set(nightMarket.enemyPool)).toEqual(
       new Set(['gang-banger', 'gordo', 'jeva', 'rudo', 'street-tough']),
@@ -284,9 +286,10 @@ describe('content registry integrity', () => {
       expect(level.waveSizes).toEqual([2, 3, 4, 4]);
       expect(level.layers).toEqual({
         skyUrl: `/assets/stages/${level.id}/sky.png`,
-        farUrl: `/assets/stages/${level.id}/far.png`,
+        farUrl: level.id === chambers.id ? null : `/assets/stages/${level.id}/far.png`,
         midUrl: level.id === compound.id ? `/assets/stages/${level.id}/mid.png` : null,
         groundUrl: `/assets/stages/${level.id}/ground.png`,
+        ...(level.id === chambers.id ? { groundFullHeight: true } : {}),
       });
       expect(level.healthCrates).toHaveLength(2);
       expect(level.healthCrates?.map((crate) => crate.afterWave)).toEqual([2, 3]);
@@ -298,9 +301,9 @@ describe('content registry integrity', () => {
     expect(paperRoute.mode).toBe('delivery');
     if (paperRoute.mode !== 'delivery') throw new Error('Expected a delivery level.');
     expect(paperRoute.displayName).toBe('Stage 6: Paper Route');
-    expect(paperRoute.availableCharacterIds).toEqual(['street-hero', 'gwen', 'gabe']);
+    expect(paperRoute.availableCharacterIds).toEqual(['gwen', 'gabe']);
     expect(paperRoute.layers).toEqual(paperboyExpectedLayers);
-    expect(paperRoute.musicUrl).toBeUndefined();
+    expect(paperRoute.musicUrl).toBe('/assets/audio/paperboy-part-1.m4a');
 
     // Timed stage tuning from the brief: 28s clock, 30-unit window, 0.25s
     // throw cooldown, no traffic, no rival.
@@ -340,9 +343,9 @@ describe('content registry integrity', () => {
     expect(paperTraffic.mode).toBe('delivery');
     if (paperTraffic.mode !== 'delivery') throw new Error('Expected a delivery level.');
     expect(paperTraffic.displayName).toBe('Stage 7: Paper Traffic');
-    expect(paperTraffic.availableCharacterIds).toEqual(['street-hero', 'gwen', 'gabe']);
+    expect(paperTraffic.availableCharacterIds).toEqual(['gwen', 'gabe']);
     expect(paperTraffic.layers).toEqual(paperboyExpectedLayers);
-    expect(paperTraffic.musicUrl).toBeUndefined();
+    expect(paperTraffic.musicUrl).toBe('/assets/audio/paperboy-part-2.m4a');
 
     // Finish-line stage: no timer, the same delivery rules as Stage 1,
     // no rival yet (Task 4).
@@ -390,9 +393,9 @@ describe('content registry integrity', () => {
     expect(paperRace.mode).toBe('delivery');
     if (paperRace.mode !== 'delivery') throw new Error('Expected a delivery level.');
     expect(paperRace.displayName).toBe('Stage 8: Paper Race');
-    expect(paperRace.availableCharacterIds).toEqual(['street-hero', 'gwen', 'gabe']);
+    expect(paperRace.availableCharacterIds).toEqual(['gwen', 'gabe']);
     expect(paperRace.layers).toEqual(paperboyExpectedLayers);
-    expect(paperRace.musicUrl).toBeUndefined();
+    expect(paperRace.musicUrl).toBe('/assets/audio/paperboy-part-3.m4a');
 
     // Race stage: no timer, no traffic, the established delivery rules,
     // and the same finish line as Stage 7.
@@ -434,15 +437,14 @@ describe('content registry integrity', () => {
     expect(paperRace.delivery.deliveryPauseSeconds).toBe(0);
     const rival = paperRace.delivery.rival!;
     expect(rival.startOffsetX).toBe(-36);
-    expect(rival.speed).toBe(96);
-    expect(rival.speed).toBe(PLAYER_CONFIG.walkSpeedX);
+    expect(rival.speedMultiplier).toBe(0.7);
     expect(rival.reactionDelay).toBe(0.35);
   });
 
   it('the Paper Traffic middle lane is a collision-free safe route to the finish', () => {
     const state = createGameState(GAME_CONTENT, {
       levelId: 'stage-07-paper-traffic',
-      characterId: 'street-hero',
+      characterId: 'gwen',
     });
     if (state.mode !== 'delivery') throw new Error('Expected a delivery state.');
     const tracker = new InputTracker();
@@ -507,5 +509,33 @@ describe('content registry integrity', () => {
     );
     expect(state.tick).toBe(1);
     expect(state.enemies.length).toBeGreaterThan(0);
+  });
+});
+
+describe('character selection order', () => {
+  it('groups available Paperboy riders before locked characters', () => {
+    const characters = charactersForSelection(GAME_CONTENT, 'stage-06-paper-route');
+    expect(characters.slice(0, 2).map((character) => character.id)).toEqual(['gwen', 'gabe']);
+    expect(characters.slice(2).map((character) => character.id)).toContain('commando');
+  });
+});
+
+describe('Paperboy competitors', () => {
+  it.each([
+    ['gwen', 'gabe'],
+    ['gabe', 'gwen'],
+  ])('%s races %s at 70% speed', (player, rival) => {
+    const state = createGameState(GAME_CONTENT, {
+      levelId: 'stage-08-paper-race',
+      characterId: player,
+    });
+    if (state.mode !== 'delivery') throw new Error('Expected a delivery stage');
+    expect(state.delivery.rivals[0]?.characterId).toBe(rival);
+    expect(state.delivery.rivals[0]?.speed).toBeCloseTo(
+      GAME_CONTENT.characters[player!]!.walkSpeedX * 0.7,
+    );
+    expect(state.delivery.rivals[0]?.lateralSpeed).toBeCloseTo(
+      GAME_CONTENT.characters[player!]!.walkSpeedY * 0.7,
+    );
   });
 });

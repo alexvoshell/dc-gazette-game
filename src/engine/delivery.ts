@@ -208,8 +208,7 @@ export function inSideLane(
 /**
  * Deterministic target selection at throw time, from the rider's x/y:
  *
- * - A building is eligible while the rider is within its horizontal
- *   delivery window (`|playerX - target.x| <= windowX`) AND in its
+ * - A mailbox is eligible within `|playerX - target.x| <= windowX` and in its
  *   matching outer lane (far/near band per `inSideLane`; the middle band
  *   is safe travel and never eligible).
  * - Only `open` buildings are eligible; delivered buildings never are.
@@ -525,7 +524,7 @@ export function updateRival(
   if (target && !isDelivering) {
     const laneY = laneCenterForLane(playfield, target.side);
     const dy = laneY - rival.y;
-    const maxStep = RIVAL_MAX_LATERAL_SPEED * dt;
+    const maxStep = rival.lateralSpeed * dt;
     rival.y += Math.abs(dy) <= maxStep ? dy : Math.sign(dy) * maxStep;
     rival.y = clamp(rival.y, playfield.minY, playfield.maxY);
   }

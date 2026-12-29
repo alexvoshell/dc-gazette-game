@@ -29,12 +29,14 @@ function setup() {
 }
 
 describe('completion cutscenes', () => {
-  it('is configured only for Night Market', () => {
+  it('is configured for Night Market and Paper Route', () => {
     for (const level of Object.values(GAME_CONTENT.levels)) {
       expect(level.completionCutsceneUrl).toBe(
         level.id === 'stage-02-night-market'
           ? '/assets/cutscenes/night-market-complete.mp4'
-          : undefined,
+          : level.id === 'stage-06-paper-route'
+            ? '/assets/cutscenes/paper-route-complete.mp4'
+            : undefined,
       );
     }
   });

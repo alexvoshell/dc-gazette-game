@@ -4,11 +4,13 @@ export class GameAudio {
   private readonly musicGain: GainNode | null;
   private readonly effectGain: GainNode | null;
   private readonly healthGain: GainNode | null;
+  private readonly paperGain: GainNode | null;
   private musicUrl: string | undefined;
   private musicBuffer: AudioBuffer | null = null;
   private punchBuffer: AudioBuffer | null = null;
   private commandoAttackBuffer: AudioBuffer | null = null;
   private healthPickupBuffer: AudioBuffer | null = null;
+  private paperDeliveryBuffer: AudioBuffer | null = null;
   private musicSource: AudioBufferSourceNode | null = null;
   private musicStartedAt = 0;
   private musicOffset = 0;
@@ -45,6 +47,9 @@ export class GameAudio {
       this.healthGain = context.createGain();
       this.healthGain.gain.value = 0.75;
       this.healthGain.connect(output);
+      this.paperGain = context.createGain();
+      this.paperGain.gain.value = 0.9;
+      this.paperGain.connect(output);
       void this.load('/assets/audio/punch-impact.wav').then((buffer) => {
         this.punchBuffer = buffer;
       });
@@ -54,10 +59,14 @@ export class GameAudio {
       void this.load('/assets/audio/health-pickup.wav').then((buffer) => {
         this.healthPickupBuffer = buffer;
       });
+      void this.load('/assets/audio/paper-delivery.wav').then((buffer) => {
+        this.paperDeliveryBuffer = buffer;
+      });
     } else {
       this.musicGain = null;
       this.effectGain = null;
       this.healthGain = null;
+      this.paperGain = null;
     }
 
     button.addEventListener('click', () => {
@@ -120,6 +129,10 @@ export class GameAudio {
 
   playCommandoAttack(duration: number): void {
     this.playEffect(this.commandoAttackBuffer, duration);
+  }
+
+  playPaperDelivery(): void {
+    this.playEffect(this.paperDeliveryBuffer, undefined, this.paperGain);
   }
 
   playHealthPickup(): void {

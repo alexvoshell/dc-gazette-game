@@ -2,7 +2,7 @@ import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
 import type { DeliveryLevelDef } from '../../../../engine/schemas';
 import deliveryYaml from './delivery.yaml?raw';
 import { parseStageDeliveryConfig } from '../../stageConfig';
-import { paperboyLayers } from '../../paperboyLayers';
+import { paperboyLayers, paperboyMusicUrls } from '../../paperboyLayers';
 
 const delivery = parseStageDeliveryConfig(deliveryYaml, 'stage-06-paper-route', { ...PLAYFIELD });
 
@@ -11,11 +11,13 @@ export const stage06PaperRoute: DeliveryLevelDef = {
   displayName: 'Stage 6: Paper Route',
   mode: 'delivery',
   description: 'A dawn street run: deliver six papers to six mailboxes before the clock runs out.',
-  availableCharacterIds: ['street-hero', 'gwen', 'gabe'],
+  availableCharacterIds: ['gwen', 'gabe'],
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
   layers: paperboyLayers,
+  musicUrl: paperboyMusicUrls[0],
+  completionCutsceneUrl: '/assets/cutscenes/paper-route-complete.mp4',
   delivery,
   fallbackPalette: {
     skyTop: '#2b3a67',

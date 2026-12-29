@@ -316,6 +316,14 @@ describe('parseStageDeliveryConfig validation errors', () => {
       'Stage "stage-test" must define "rival.speed" as a positive number.',
     );
     expectError(
+      `${BASE_YAML}rival: { startOffsetX: 36, speedMultiplier: 0, reactionDelay: 0.35 }`,
+      'Stage "stage-test" must define "rival.speedMultiplier" as a positive number.',
+    );
+    expectError(
+      `${BASE_YAML}rival: { startOffsetX: 36, speed: 96, speedMultiplier: 0.7, reactionDelay: 0.35 }`,
+      'Stage "stage-test" must define only one of "rival.speed" and "rival.speedMultiplier".',
+    );
+    expectError(
       `${BASE_YAML}rival: { startOffsetX: 36, speed: 96, reactionDelay: -1 }`,
       'Stage "stage-test" must define "rival.reactionDelay" as a non-negative number.',
     );

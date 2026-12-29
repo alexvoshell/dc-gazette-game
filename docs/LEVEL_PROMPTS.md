@@ -73,7 +73,7 @@ Generate props at `32×32` or `48×48` logical px, with transparency where possi
 
 ### `stage-01-downtown` — Demo Stage: Downtown Strip
 
-Downtown includes the neighborhood enemy types. Night Market is Lars-only and uses Street Tough, Gang Banger, Rudo, Gordo, and Jeva. The three Maduro stages use only Maduro Guard and Guard Commander. Enemy waves draw from the stage roster before repeating types.
+Downtown includes the neighborhood enemy types. Night Market offers Lars and Commando and uses Street Tough, Gang Banger, Rudo, Gordo, and Jeva. The three Maduro stages use only Maduro Guard and Guard Commander. Enemy waves draw from the stage roster before repeating types.
 
 - **Folder:** `public/assets/stages/stage-01-downtown/`
 - **`[THEME]`:** Vibrant dusk 1990s city avenue — purple-to-amber sunset sky (`#1C1842` → `#47285D` → `#C85A3B`), indigo city skyline, red-brick storefronts with glowing yellow windows, red awnings, blue doors, a corner newsstand and diner sign, concrete sidewalk, dark slate asphalt with dashed golden center lane line (`#E7C64D`).
@@ -101,7 +101,7 @@ Downtown includes the neighborhood enemy types. Night Market is Lars-only and us
 
 ### `stage-04-maduro-chambers` — Stage 4: Maduro Chambers
 
-- **Assets:** Placeholder copies of `sky.png`, `far.png`, and `ground.png` are in `public/assets/stages/stage-04-maduro-chambers/`; replace each with Chambers artwork. Keep the midground omitted for the open compound look.
+- **Assets:** Chambers uses the existing `sky.png` and the supplied, white-keyed `ground.png` in `public/assets/stages/stage-04-maduro-chambers/`. Far and midground layers are disabled. The ground artwork fills the full canvas height.
 - **Roster:** Commando only; use Maduro Guard and Guard Commander with wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy at `public/assets/stages/stage-04-maduro-chambers/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.

@@ -139,9 +139,19 @@ function frame(now: number): void {
     if (state) {
       const previousHits = state.mode === 'brawler' ? state.combatHitCount : 0;
       const previousHealthPickups = state.mode === 'brawler' ? state.healthPickupCount : 0;
+      const previousDeliveries =
+        state.mode === 'delivery'
+          ? state.delivery.playerDeliveries + state.delivery.rivalDeliveries
+          : 0;
       const previousPlayerState = state.player.state;
       const previousAttackHasHit = state.player.attackHasHit;
       stepSimulation(state, inputFrame, FIXED_DT, GAME_CONTENT);
+      if (state.mode === 'delivery') {
+        const deliveries = state.delivery.playerDeliveries + state.delivery.rivalDeliveries;
+        for (let delivery = previousDeliveries; delivery < deliveries; delivery += 1) {
+          audio.playPaperDelivery();
+        }
+      }
       if (state.mode === 'brawler') {
         for (let pickup = previousHealthPickups; pickup < state.healthPickupCount; pickup += 1) {
           audio.playHealthPickup();
@@ -167,12 +177,17 @@ function frame(now: number): void {
         // Terminal delivery result: the timed-out stage fails (retry/back),
         // every other outcome (completed, race win) wins the stage.
         const outcome = state.delivery.outcome;
+        const cutsceneUrl =
+          outcome.kind === 'completed'
+            ? GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl
+            : undefined;
         menuFlow =
           outcome.kind === 'timed-out'
             ? enterStageFailed(menuFlow, outcome)
             : enterStageWon(menuFlow, outcome);
         state = null;
         inputTracker.reset();
+        if (cutsceneUrl) cutscene.start(cutsceneUrl);
       }
     } else if (!cutscene.active) {
       const result = advanceMenuFlow(menuFlow, inputFrame, GAME_CONTENT);

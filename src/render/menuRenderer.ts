@@ -3,7 +3,7 @@ import { nextStageInPath, type FailedSelection, type MenuFlow } from '../engine/
 import {
   availableCharactersFor,
   isCharacterAvailableForLevel,
-  listCharacters,
+  charactersForSelection,
   listPaths,
 } from '../engine/registry';
 import type { CharacterDef, GameContent, LevelDef } from '../engine/schemas';
@@ -471,7 +471,7 @@ export function renderHeroSelect(
   ctx.imageSmoothingEnabled = false;
 
   const level = content.levels[flow.levelId] ?? null;
-  const characters = listCharacters(content);
+  const characters = charactersForSelection(content, flow.levelId);
 
   drawStageLayers(ctx, {
     level,

@@ -2,7 +2,7 @@ import { PLAYFIELD, STAGE_WIDTH } from '../../../../engine/constants';
 import type { DeliveryLevelDef } from '../../../../engine/schemas';
 import deliveryYaml from './delivery.yaml?raw';
 import { parseStageDeliveryConfig } from '../../stageConfig';
-import { paperboyLayers } from '../../paperboyLayers';
+import { paperboyLayers, paperboyMusicUrls } from '../../paperboyLayers';
 
 const delivery = parseStageDeliveryConfig(deliveryYaml, 'stage-08-paper-race', { ...PLAYFIELD });
 
@@ -12,11 +12,12 @@ export const stage08PaperRace: DeliveryLevelDef = {
   mode: 'delivery',
   description:
     'Rival on the same route: out-deliver them to the same eight houses before the finish line.',
-  availableCharacterIds: ['street-hero', 'gwen', 'gabe'],
+  availableCharacterIds: ['gwen', 'gabe'],
   stageWidth: STAGE_WIDTH,
   playfield: { ...PLAYFIELD },
   playerStart: { x: 68, y: 174 },
   layers: paperboyLayers,
+  musicUrl: paperboyMusicUrls[2],
   delivery,
   fallbackPalette: {
     skyTop: '#2b3a67',

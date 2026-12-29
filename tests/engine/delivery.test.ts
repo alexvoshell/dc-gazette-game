@@ -5,6 +5,7 @@ import {
   RIVAL_MAX_LATERAL_SPEED,
   SLOWDOWN_DURATION,
   TRAFFIC_HIT_RANGE_X,
+  selectDeliveryTarget,
   setTerminalOutcome,
   updateDelivery,
 } from '../../src/engine/delivery';
@@ -442,6 +443,14 @@ function deliverTarget(
 }
 
 describe('throw and target selection', () => {
+  it('matches the centered delivery window on either side of the mailbox', () => {
+    const targets = [{ id: 'mailbox', x: 300, side: 'far' as const, owner: 'open' as const }];
+    expect(selectDeliveryTarget(targets, PLAYFIELD, 30, 270, FAR_LANE_Y)?.id).toBe('mailbox');
+    expect(selectDeliveryTarget(targets, PLAYFIELD, 30, 330, FAR_LANE_Y)?.id).toBe('mailbox');
+    expect(selectDeliveryTarget(targets, PLAYFIELD, 30, 269, FAR_LANE_Y)).toBeNull();
+    expect(selectDeliveryTarget(targets, PLAYFIELD, 30, 331, FAR_LANE_Y)).toBeNull();
+  });
+
   it('throws to a building on the matching side within the delivery window', () => {
     const state = makeState();
     state.player.x = 290;
@@ -1082,6 +1091,7 @@ describe('rival rider', () => {
     expect(state.delivery.rivals).toEqual([
       {
         id: 'rival',
+        characterId: null,
         x: 32, // player start 68 + startOffsetX -36
         y: 174, // the player's starting lane
         z: 0,
@@ -1092,6 +1102,7 @@ describe('rival rider', () => {
         throwCooldown: 0,
         animTime: 0,
         speed: 96,
+        lateralSpeed: RIVAL_MAX_LATERAL_SPEED,
         reactionDelay: 0.35,
         deliveryPauseTimer: 0,
       },
@@ -1135,7 +1146,7 @@ describe('rival rider', () => {
     player.x = 300;
     player.y = PLAYFIELD.minY + (PLAYFIELD.maxY - PLAYFIELD.minY) / 6;
     const rival = state.delivery.rivals[0]!;
-    rival.x = 600;
+    rival.x = 580;
     rival.y = PLAYFIELD.minY + ((PLAYFIELD.maxY - PLAYFIELD.minY) * 5) / 6;
     rival.targetId = 'target-2';
     rival.reactionTimer = 10;

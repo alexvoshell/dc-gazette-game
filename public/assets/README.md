@@ -38,13 +38,13 @@ public/assets/
     stage-01-downtown/  sky.png, far.png, mid.png, ground.png, music.mp3
     stage-02-night-market/ sky.png, far.png, mid.png, ground.png, music.mp3 (default stage)
     stage-03-maduro-compound/ sky.png, far.png, mid.png, ground.png, music.mp3
-    stage-04-maduro-chambers/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
+    stage-04-maduro-chambers/ sky.png, ground.png, music.mp3 (far and midground disabled)
     stage-05-maduro-bathroom/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
 ```
 
 Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
 
-Every stage definition points `musicUrl` at its own `stages/<stage-id>/music.mp3`. The current files are copies of `audio/night-market.mp3`; replace each stage copy independently as its new song is delivered. The browser loops the selected track during play and pauses it when the game is paused or the tab is hidden.
+Brawler stage definitions point `musicUrl` at their own `stages/<stage-id>/music.mp3`. The Paperboy stages use `audio/paperboy-part-{1,2,3}.m4a` in stage order. These are equal-duration thirds of `audio/paperboy.mp3`, supplied as Episode1_AdScenes_Rev_11.3_Music.mp3. The current files are copies of `audio/night-market.mp3`; replace each stage copy independently as its new song is delivered. The browser loops the selected track during play and pauses it when the game is paused or the tab is hidden.
 
 Stage combat tuning lives in `src/content/levels/stages/<stage-id>/combat.yaml`; it is source content rather than a served art asset. See [Add a Level](../../docs/CONTRIBUTING.md#add-a-level) for the roster, enemy pool, and wave format.
 
@@ -83,3 +83,9 @@ Gabe’s rider sheet uses `scripts/build_delivery_rider.py` with `--side-crop 0.
 Paper Traffic uses `sprites/props/traffic/sedan-{red,blue,white}.png` for moving cars. Rebuild it from the original 1028×564 screenshot with `python3 scripts/build_traffic_car.py --source screenshot.png --output public/assets/sprites/props/traffic/sedan.png`. The renderer mirrors the sprite for oncoming traffic and uses the procedural vehicle if the image is unavailable.
 
 Paperboy delivery targets use `sprites/props/mailbox/far.png` (front view) and `near.png` (third view, back). Rebuild with `python3 scripts/build_mailboxes.py --source mailbox-sheet.png --out-dir public/assets/sprites/props/mailbox`.
+
+The browser plays `audio/paper-delivery.wav` when a paper claims a mailbox. It contains the first second of the supplied Gwen video’s audio.
+
+The Paper Route completion video is `cutscenes/paper-route-complete.mp4`, converted from the supplied Video Game cut scene paper boy.mov.
+
+Rebuild the Chambers ground with `python3 scripts/build_chambers_ground.py --source chambers.png --output public/assets/stages/stage-04-maduro-chambers/ground.png`. The script removes the white backdrop and sheet borders.
