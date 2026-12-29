@@ -286,7 +286,7 @@ describe('content registry integrity', () => {
       expect(level.waveSizes).toEqual([2, 3, 4, 4]);
       expect(level.layers).toEqual({
         skyUrl: `/assets/stages/${level.id}/sky.png`,
-        farUrl: level.id === chambers.id ? null : `/assets/stages/${level.id}/far.png`,
+        farUrl: `/assets/stages/${level.id}/far.png`,
         midUrl: level.id === compound.id ? `/assets/stages/${level.id}/mid.png` : null,
         groundUrl: `/assets/stages/${level.id}/ground.png`,
         ...(level.id === chambers.id ? { groundFullHeight: true } : {}),

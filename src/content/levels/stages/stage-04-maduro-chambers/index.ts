@@ -9,7 +9,7 @@ export const stage04MaduroChambers: BrawlerLevelDef = {
   ...stage03MaduroCompound,
   id: 'stage-04-maduro-chambers',
   displayName: 'Stage 4: Maduro Chambers',
-  description: 'A placeholder stage for the inner chambers of the Maduro compound.',
+  description: 'Claustrophobic inner chambers overlooking the night skyline.',
   enemyPool: combat.enemies,
   waveSizes: combat.waves,
   ...(combat.characters ? { availableCharacterIds: combat.characters } : {}),
@@ -20,7 +20,7 @@ export const stage04MaduroChambers: BrawlerLevelDef = {
   musicUrl: '/assets/stages/stage-04-maduro-chambers/music.mp3',
   layers: {
     skyUrl: '/assets/stages/stage-04-maduro-chambers/sky.png',
-    farUrl: null,
+    farUrl: '/assets/stages/stage-04-maduro-chambers/far.png',
     midUrl: null,
     groundUrl: '/assets/stages/stage-04-maduro-chambers/ground.png',
     groundFullHeight: true,

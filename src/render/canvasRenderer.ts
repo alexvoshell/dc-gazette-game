@@ -173,16 +173,19 @@ export function drawStageLayers(
   ctx.fillStyle = p.street;
   ctx.fillRect(0, 124, VIRTUAL_WIDTH, VIRTUAL_HEIGHT - 124);
 
+  const fullHeightGround = Boolean(level?.layers.groundFullHeight);
+  const backdropHeight = fullHeightGround ? VIRTUAL_HEIGHT : minY;
+
   const skyImg = assets?.getImage(level?.layers.skyUrl) ?? null;
   if (skyImg) {
-    drawTiledLayer(ctx, skyImg, cameraX, 0, 0, minY);
+    drawTiledLayer(ctx, skyImg, cameraX, 0, 0, backdropHeight);
   } else {
-    const sky = ctx.createLinearGradient(0, 0, 0, minY);
+    const sky = ctx.createLinearGradient(0, 0, 0, backdropHeight);
     sky.addColorStop(0, p.skyTop);
     sky.addColorStop(0.65, p.skyMid);
     sky.addColorStop(1, p.skyBottom);
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, VIRTUAL_WIDTH, minY);
+    ctx.fillRect(0, 0, VIRTUAL_WIDTH, backdropHeight);
   }
 
   const farUrl = level?.layers.farUrl;
@@ -190,7 +193,11 @@ export function drawStageLayers(
   if (farUrl === null) {
     // This stage intentionally has no distant layer.
   } else if (farImg) {
-    drawTiledLayer(ctx, farImg, cameraX, 0.25, 0, minY);
+    const farHeight =
+      fullHeightGround && farImg.height > 0
+        ? Math.max(minY, Math.min(VIRTUAL_HEIGHT, farImg.height))
+        : backdropHeight;
+    drawTiledLayer(ctx, farImg, cameraX, 0.25, 0, farHeight);
   } else {
     const farOffset = -(cameraX * 0.25) % 80;
     ctx.fillStyle = p.farSkyline;
@@ -230,7 +237,7 @@ export function drawStageLayers(
 
   const groundImg = assets?.getImage(level?.layers.groundUrl) ?? null;
   if (groundImg) {
-    const groundY = level?.layers.groundFullHeight ? 0 : 124;
+    const groundY = fullHeightGround ? 0 : 124;
     drawTiledLayer(ctx, groundImg, cameraX, 1, groundY, VIRTUAL_HEIGHT - groundY);
   } else {
     ctx.fillStyle = p.sidewalk;

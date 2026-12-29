@@ -103,7 +103,10 @@ export interface StageLayersSpec {
   /** `null` suppresses both the image and procedural fallback midground. */
   midUrl?: string | null;
   groundUrl?: string;
-  /** Draw ground artwork across the full canvas height. */
+  /**
+   * Draw ground artwork across the full canvas height and extend sky/far
+   * backdrop layers behind any transparent openings in the ground art.
+   */
   groundFullHeight?: boolean;
 }
 

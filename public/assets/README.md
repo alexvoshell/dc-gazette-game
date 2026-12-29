@@ -38,7 +38,7 @@ public/assets/
     stage-01-downtown/  sky.png, far.png, mid.png, ground.png, music.mp3
     stage-02-night-market/ sky.png, far.png, mid.png, ground.png, music.mp3 (default stage)
     stage-03-maduro-compound/ sky.png, far.png, mid.png, ground.png, music.mp3
-    stage-04-maduro-chambers/ sky.png, ground.png, music.mp3 (far and midground disabled)
+    stage-04-maduro-chambers/ sky.png, far.png, ground.png, music.mp3 (full-height ground; midground omitted)
     stage-05-maduro-bathroom/ sky.png, far.png, ground.png, music.mp3 (placeholder copies; no midground)
 ```
 

@@ -101,7 +101,7 @@ Downtown includes the neighborhood enemy types. Night Market offers Lars and Com
 
 ### `stage-04-maduro-chambers` — Stage 4: Maduro Chambers
 
-- **Assets:** Chambers uses the existing `sky.png` and the supplied, white-keyed `ground.png` in `public/assets/stages/stage-04-maduro-chambers/`. Far and midground layers are disabled. The ground artwork fills the full canvas height.
+- **Assets:** Chambers uses `sky.png`, `far.png`, and the supplied, white-keyed `ground.png` in `public/assets/stages/stage-04-maduro-chambers/`. The midground layer is omitted. The ground artwork fills the full canvas height (`groundFullHeight: true`), with sky and far scrolling behind its transparent window openings.
 - **Roster:** Commando only; use Maduro Guard and Guard Commander with wave sizes `2, 3, 4, 4`.
 - **Music:** Placeholder copy at `public/assets/stages/stage-04-maduro-chambers/music.mp3`, starting at five seconds.
 - **Health crates:** Two crates appear after waves two and three.
