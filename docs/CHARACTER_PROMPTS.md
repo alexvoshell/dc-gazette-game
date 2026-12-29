@@ -93,7 +93,7 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 - **`[CHARACTER]`:** Veteran silver-haired investigator in a belted khaki trench coat over a dark charcoal suit, crisp white shirt, dark tie, full trimmed beard, dark dress shoes, and bold ink outlines.
 - **`[PALETTE]`:** Khaki trench (`#9E885D`), charcoal suit (`#3B4646`), warm skin (`#DFB599`), silver-white hair/beard (`#C8CFD0`).
 - **Asset folder:** `public/assets/sprites/characters/lars/`
-- **Current status:** Built from generated `idle`, `move`, and dedicated extended-punch poses using `scripts/build_sprite_sheet.py`. Other rows are pose-derived MVP variations; replace them as dedicated walk/jump/hurt/KO poses arrive.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (punch, 3f) are dedicated per-frame generated poses; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `street-hero` (alternate starter hero)
 
