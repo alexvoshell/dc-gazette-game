@@ -79,14 +79,14 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 - **`[CHARACTER]`:** Newspaper courier with tousled dark hair, a rust-orange jacket, blue jeans, canvas Gazette bag, and red bicycle.
 - **`[PALETTE]`:** Rust (`#A65330`), blue-gray (`#344E5A`), red (`#A1322D`), tan (`#A18B64`).
 - **Asset folder:** `public/assets/sprites/characters/gabe/`
-- **Current status:** The side view supplies the rider sheet with derived frame offsets. The second view supplies the portrait.
+- **Current status:** Rows 0 (idle, 4f), 1 (pedaling walk, 6f), and 3 (newspaper swing from the Gazette bag, 3f) are dedicated per-frame generated poses with the red bicycle in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `gwen` (Paperboy delivery rider)
 
-- **`[CHARACTER]`:** Newspaper courier in a green knit cap, round glasses, dark jacket and trousers, riding a green motorbike with a canvas Gazette bag.
+- **`[CHARACTER]`:** A young woman newspaper courier in a green knit cap, round glasses, a dark charcoal jacket and dark trousers, riding a small green moped with a canvas Gazette bag.
 - **`[PALETTE]`:** Forest green (`#356B4B`), charcoal (`#343B35`), dark trousers (`#343637`), tan bag (`#A18B64`).
 - **Asset folder:** `public/assets/sprites/characters/gwen/`
-- **Current status:** The sheet uses the supplied side view with small frame offsets. The rear view supplies the portrait. Dedicated movement and throw poses can replace the derived frames later.
+- **Current status:** Rows 0 (idle, 4f), 1 (moped ride-bob, 6f), and 3 (newspaper swing from the Gazette bag, 3f) are dedicated per-frame generated poses with the small green moped in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `lars` (default playable hero — delivered MVP)
 
@@ -103,10 +103,10 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 
 #### `commando` (magic-wave hero)
 
-- **`[CHARACTER]`:** Mobile armored hero with a green helmet, olive camouflage, padded vest and boots.
-- **`[PALETTE]`:** Olive green (`#526147`), dark olive (`#414734`), cyan accent (`#65D9EB`).
+- **`[CHARACTER]`:** A realistic modern-day special operations commando with a matte olive combat helmet, modern olive camouflage uniform, tactical vest and combat boots, a slung rifle strapped diagonally across his back, carrying a small handheld signal box.
+- **`[PALETTE]`:** Olive green (`#526147`), dark olive (`#414734`), khaki camo (`#A18B64`), small signal box with a cyan indicator (`#65D9EB`).
 - **Asset folder:** `public/assets/sprites/characters/commando/`
-- **Current status:** The MVP sheet uses the supplied standing, running and raised magic-box poses. Rebuild with `scripts/build_sprite_sheet.py --flip-idle --flip-move --flip-attack --clear-white-pockets` for the left-facing references.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (signal-box thrust, 3f) are dedicated per-frame generated poses with the slung rifle visible in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive. The blue chevrons the box fires are drawn procedurally by the renderer and are never part of the sheet art.
 
 ### Enemies
 

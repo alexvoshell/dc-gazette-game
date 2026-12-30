@@ -4,7 +4,7 @@ import type { CharacterDef } from '../../engine/schemas';
 export const gwen: CharacterDef = {
   id: 'gwen',
   displayName: 'Gwen',
-  description: 'A street-smart newspaper courier who delivers from her motorbike.',
+  description: 'A street-smart newspaper courier who delivers from her moped.',
   maxHp: PLAYER_CONFIG.maxHp,
   walkSpeedX: PLAYER_CONFIG.walkSpeedX,
   walkSpeedY: PLAYER_CONFIG.walkSpeedY,

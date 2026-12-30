@@ -14,7 +14,7 @@ public/assets/
   sprites/
     characters/
       gabe/             sheet.png (64x64 grid, bicycle included), portrait.png (64x64)
-      gwen/             sheet.png (64x64 grid, motorbike included), portrait.png (64x64)
+      gwen/             sheet.png (64x64 grid, moped included), portrait.png (64x64)
       lars/             sheet.png (64x64 grid, delivered), portrait.png (64x64)
       commando/         sheet.png (64x64 grid), portrait.png (64x64, magic-box poses)
       street-hero/      sheet.png (64x64 grid), portrait.png (32x32)
