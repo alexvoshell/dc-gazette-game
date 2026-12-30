@@ -115,56 +115,56 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 - **`[CHARACTER]`:** Boss wearing a red, blue, and yellow Venezuela tracksuit with dark hair, thick mustache, and black sneakers.
 - **`[PALETTE]`:** Tracksuit red (`#C62828`), deep red (`#B71C1C`), cobalt blue (`#1E50A2`), warm skin (`#C88C62`).
 - **Asset folder:** `public/assets/sprites/enemies/maduro/`
-- **Current status:** MVP sheet built from the supplied standing, dashing, and punching poses (`520` HP boss, `1.35×` render scale, plus a placeholder soccer-ball ranged attack). Appears solo as the single-wave boss in Stage 5: Maduro Bathroom.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (heavy punch, 3f) are dedicated per-frame generated poses; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive. `520` HP boss, `1.35×` render scale, plus a procedural soccer-ball ranged attack (never drawn in the sheet art). Appears solo as the single-wave boss in Stage 5: Maduro Bathroom.
 
 #### `guard-commander` (senior compound guard)
 
-- **`[CHARACTER]`:** Senior guard in olive camouflage, a peaked tan cap, dark utility belt and black boots.
+- **`[CHARACTER]`:** Senior guard in olive camouflage, a peaked tan cap, dark utility belt and black boots, armed with a handheld tazer unit.
 - **`[PALETTE]`:** Olive camouflage (`#455338`), dark olive (`#343D2A`), tan (`#A18B64`), warm skin (`#BB835F`).
 - **Asset folder:** `public/assets/sprites/enemies/guard-commander/`
-- **Current status:** MVP sheet built from the supplied standing, running and attack poses. Appears in the Maduro stages only.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (tazer strike, 3f) are dedicated per-frame generated poses with the tazer unit held in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive. Appears in the Maduro stages only.
 
 #### `maduro-guard` (compound guard)
 
-- **`[CHARACTER]`:** Upright guard in an olive camouflage uniform, green beret, dark utility belt and black boots.
+- **`[CHARACTER]`:** Upright guard in an olive camouflage uniform, green beret, dark utility belt and black boots, carrying a police baton.
 - **`[PALETTE]`:** Olive camouflage (`#455338`), dark olive (`#343D2A`), warm skin (`#BB835F`).
 - **Asset folder:** `public/assets/sprites/enemies/maduro-guard/`
-- **Current status:** MVP sheet built from the supplied standing, running and attack poses. The guard appears only in the Maduro stages.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (baton swing, 3f) are dedicated per-frame generated poses with the baton held in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive. The guard appears only in the Maduro stages.
 
 #### `jeva` (mobile melee fighter)
 
-- **`[CHARACTER]`:** Shaved-head street fighter wearing a dark green bomber jacket, fingerless gloves, camouflage cargo trousers and black boots.
+- **`[CHARACTER]`:** Shaved-head street fighter wearing a dark green bomber jacket, fingerless gloves, camouflage cargo trousers and black boots, wielding a metal pipe.
 - **`[PALETTE]`:** Forest green (`#384838`), olive camouflage (`#484A34`), warm skin (`#BB896B`), dark accents (`#272923`).
 - **Asset folder:** `public/assets/sprites/enemies/jeva/`
-- **Current status:** MVP sheet uses standing and running references. The attack row uses a standing-pose variation until a dedicated unarmed attack pose is available. Rebuild with `scripts/build_sprite_sheet.py --flip-move --clear-white-pockets`, using the standing reference for both idle and attack.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (pipe swing, 3f) are dedicated per-frame generated poses with the pipe held in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `gordo` (heavy kick fighter)
 
 - **`[CHARACTER]`:** Broad street fighter with a tied bandana, short beard, dark hoodie, brown shirt, olive cargo trousers and heavy shoes.
 - **`[PALETTE]`:** Charcoal hoodie (`#29333B`), olive trousers (`#60553B`), warm skin (`#B48260`), khaki bandana (`#827351`).
 - **Asset folder:** `public/assets/sprites/enemies/gordo/`
-- **Current status:** Delivered MVP sheet from standing, running and front kick poses. The source poses face right; use `scripts/build_sprite_sheet.py --clear-white-pockets` to rebuild.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (front kick, 3f) are dedicated per-frame generated poses; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `rudo` (agile kick fighter)
 
 - **`[CHARACTER]`:** Lean street fighter wearing a black beanie, dark striped tracksuit, and worn light sneakers.
 - **`[PALETTE]`:** Dark teal jacket (`#263F40`), deep teal trousers (`#203638`), muted stripes (`#A39A78`), warm skin (`#C28E6D`).
 - **Asset folder:** `public/assets/sprites/enemies/rudo/`
-- **Current status:** Delivered MVP sheet from standing, running and front kick poses. Rebuild with `scripts/build_sprite_sheet.py --flip-idle --flip-move --flip-attack --clear-white-pockets` for the left-facing references.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (front kick, 3f) are dedicated per-frame generated poses; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `gang-banger` (mobile melee fighter)
 
 - **`[CHARACTER]`:** Tattooed street fighter with short dark hair, a worn light tank top, olive cargo trousers, dark wristbands, and scuffed shoes.
 - **`[PALETTE]`:** Warm brown skin (`#AD795B`), cream tank top (`#D4C8AD`), olive trousers (`#354934`), dark accents (`#443C30`).
 - **Asset folder:** `public/assets/sprites/enemies/gang-banger/`
-- **Current status:** Delivered MVP sheet from standing, running, and punching poses. Use `scripts/build_sprite_sheet.py --flip-move --flip-attack --clear-white-pockets` to rebuild from the left-facing action references.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (punch, 3f) are dedicated per-frame generated poses; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `street-tough` (heavy neighborhood grunt)
 
 - **`[CHARACTER]`:** Athletic neighborhood tough in a red and navy basketball jersey, loose dark teal pants, red-and-navy baseball cap, chain, and high-top sneakers.
 - **`[PALETTE]`:** Burgundy jersey (`#963D4A`), navy accents (`#2C4264`), dark teal pants (`#27313C`), warm brown skin (`#BB835F`), gold jewelry (`#DCA953`).
 - **Asset folder:** `public/assets/sprites/enemies/street-tough/`
-- **Current status:** Delivered MVP sheet built from standing, walking, and punching poses; rebuild with `scripts/build_sprite_sheet.py --move-checkerboard --clear-white-pockets` to remove the walk checkerboard and enclosed white background gaps.
+- **Current status:** Rows 0 (idle, 4f), 1 (walk, 6f), and 3 (heavy punch, 3f) are dedicated per-frame generated poses; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `brawler` (standard melee grunt)
 
