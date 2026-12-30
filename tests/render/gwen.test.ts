@@ -5,10 +5,10 @@ import { createGameState } from '../../src/engine/simulation';
 import { renderGame } from '../../src/render/canvasRenderer';
 
 describe('delivery riders', () => {
-  it.each(['gwen', 'gabe'])('%s is available on the Paperboy path only', (id) => {
+  it.each(['gwen', 'gabe'])('%s is available on the delivery stages and the demo stage', (id) => {
     for (const level of Object.values(GAME_CONTENT.levels)) {
       expect(isCharacterAvailableForLevel(GAME_CONTENT, level.id, id)).toBe(
-        level.mode === 'delivery',
+        level.mode === 'delivery' || level.id === 'stage-01-downtown',
       );
     }
   });

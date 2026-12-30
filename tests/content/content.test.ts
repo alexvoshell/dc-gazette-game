@@ -237,6 +237,13 @@ describe('content registry integrity', () => {
     asBrawlerLevel(bathroom);
 
     expect(demoStage.displayName).toContain('Demo Stage');
+    expect(demoStage.availableCharacterIds).toEqual([
+      'lars',
+      'street-hero',
+      'commando',
+      'gwen',
+      'gabe',
+    ]);
     expect(new Set(demoStage?.enemyPool)).toEqual(
       new Set(
         listEnemies(GAME_CONTENT)

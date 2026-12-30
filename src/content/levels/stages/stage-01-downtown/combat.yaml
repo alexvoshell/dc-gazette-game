@@ -1,5 +1,6 @@
-# Delivery riders are available on the Paperboy path.
-characters: [lars, street-hero, commando]
+# Brawler heroes plus the delivery riders, so the demo stage can try every
+# shipped hero.
+characters: [lars, street-hero, commando, gwen, gabe]
 enemies:
   - brawler
   - gang-banger

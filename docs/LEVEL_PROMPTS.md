@@ -73,7 +73,7 @@ Generate props at `32×32` or `48×48` logical px, with transparency where possi
 
 ### `stage-01-downtown` — Demo Stage: Downtown Strip
 
-Downtown includes the neighborhood enemy types. Night Market offers Lars and Commando and uses Street Tough, Gang Banger, Rudo, Gordo, and Jeva. The three Maduro stages use only Maduro Guard and Guard Commander. Enemy waves draw from the stage roster before repeating types.
+Downtown offers Lars, Street Hero, Commando, Gwen, and Gabe and includes the neighborhood enemy types. Night Market offers Lars and Commando and uses Street Tough, Gang Banger, Rudo, Gordo, and Jeva. The three Maduro stages use only Maduro Guard and Guard Commander. Enemy waves draw from the stage roster before repeating types.
 
 - **Folder:** `public/assets/stages/stage-01-downtown/`
 - **`[THEME]`:** Vibrant dusk 1990s city avenue — purple-to-amber sunset sky (`#1C1842` → `#47285D` → `#C85A3B`), indigo city skyline, red-brick storefronts with glowing yellow windows, red awnings, blue doors, a corner newsstand and diner sign, concrete sidewalk, dark slate asphalt with dashed golden center lane line (`#E7C64D`).
