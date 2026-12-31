@@ -79,14 +79,14 @@ Prepend this block to every pose prompt. Keep one approved reference image and p
 - **`[CHARACTER]`:** Newspaper courier with tousled dark hair, a rust-orange jacket, blue jeans, canvas Gazette bag, and red bicycle.
 - **`[PALETTE]`:** Rust (`#A65330`), blue-gray (`#344E5A`), red (`#A1322D`), tan (`#A18B64`).
 - **Asset folder:** `public/assets/sprites/characters/gabe/`
-- **Current status:** Rows 0 (idle, 4f), 1 (pedaling walk, 6f), and 3 (newspaper swing from the Gazette bag, 3f) are dedicated per-frame generated poses with the red bicycle in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
+- **Current status:** Rows 0 (idle, 4f), 1 (pedaling walk, 6f), and 3 (newspaper swing from the Gazette bag, 3f) are dedicated per-frame generated poses with the red bicycle in every row; frame 1 of each row is the anchor, and frames 2+ were regenerated in a previous-frame-conditioned round so the bicycle design stays consistent across each animation. Rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `gwen` (Paperboy delivery rider)
 
 - **`[CHARACTER]`:** A young woman newspaper courier in a green knit cap, round glasses, a dark charcoal jacket and dark trousers, riding a small green moped with a canvas Gazette bag.
 - **`[PALETTE]`:** Forest green (`#356B4B`), charcoal (`#343B35`), dark trousers (`#343637`), tan bag (`#A18B64`).
 - **Asset folder:** `public/assets/sprites/characters/gwen/`
-- **Current status:** Rows 0 (idle, 4f), 1 (moped ride-bob, 6f), and 3 (newspaper swing from the Gazette bag, 3f) are dedicated per-frame generated poses with the small green moped in every row; rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
+- **Current status:** Rows 0 (idle, 4f), 1 (moped ride-bob, 6f), and 3 (newspaper swing from the Gazette bag, 3f) are dedicated per-frame generated poses with the small green moped in every row; frame 1 of each row is the anchor, and frames 2+ were regenerated in a previous-frame-conditioned round so the moped design stays consistent across each animation. Rows 2, 4, and 5 (jump, hurt, KO) are kept from the original sheet as pose-derived MVP variations. Replace them as dedicated jump/hurt/KO poses arrive.
 
 #### `lars` (default playable hero — delivered MVP)
 
