@@ -1,0 +1,48 @@
+# Key Chain Puzzle rules (stage-11-key-chain).
+#
+# Attack is the single context action: pick up a nearby ground key (only
+# while the hands are empty), use the carried key on a nearby locked
+# crate, or collect a revealed item. At most one key is ever carried and
+# there is no drop action — a carried key is released only by its
+# matching crate (or by collecting the prize).
+#
+# keys: ground keys. key-a is placed on the right side of the stage so
+#   the player carries it back to the first crate.
+# crates: locked containers. requiredKeyId is the key that opens the
+#   crate (a ground key or another crate's content); contentId is the
+#   single item revealed at the crate's position when it opens. The
+#   authored chain is key-a -> crate-1 -> key-b -> crate-3 -> key-c ->
+#   crate-2 -> prize: the crate order is 1 -> 3 -> 2, NOT numeric.
+# prize / winItemId: the single prize. Collecting it is the only way to
+#   win; the ids must match and the prize must be produced by exactly
+#   one crate (validated at load, including chain reachability).
+
+keys:
+  - id: key-a
+    x: 896
+    y: 182
+
+crates:
+  - id: crate-1
+    lockId: lock-1
+    requiredKeyId: key-a
+    contentId: key-b
+    x: 160
+    y: 156
+  - id: crate-3
+    lockId: lock-3
+    requiredKeyId: key-b
+    contentId: key-c
+    x: 480
+    y: 190
+  - id: crate-2
+    lockId: lock-2
+    requiredKeyId: key-c
+    contentId: gazette-crown
+    x: 320
+    y: 170
+
+prize:
+  id: gazette-crown
+
+winItemId: gazette-crown

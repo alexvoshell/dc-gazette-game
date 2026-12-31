@@ -1,6 +1,17 @@
+import type { AccessProfile } from './access';
+import {
+  charactersAvailableForProfile,
+  defaultHeroForProfileLevel,
+  visiblePathsForProfile,
+  visibleStagesForPath,
+} from './access';
 import type { GameContent, LevelDef } from './schemas';
 import type { InputFrame, StageOutcome } from './types';
-import { availableCharactersFor, listPaths } from './registry';
+
+/** Stage modes where the player stays on a rider (keeps the rider selection). */
+function rideable(mode: LevelDef['mode']): boolean {
+  return mode === 'delivery' || mode === 'challenge';
+}
 
 /**
  * Headless pre-game menu flow. The reducer is pure and deterministic:
@@ -20,10 +31,15 @@ import { availableCharactersFor, listPaths } from './registry';
  *   stageFailed (confirm Retry -> (start) for the same stage; confirm
  *   Back or specialPressed -> levelSelect).
  *
- * Path navigation wraps through all registered paths. Stage navigation
- * and stage-win progression are scoped to the selected path; completing
- * a path's final stage returns to the splash screen with the selection
- * reset to the configured default path.
+ * Path navigation wraps through the paths visible to the flow's access
+ * profile (`profile`). Stage navigation and stage-win progression are
+ * scoped to the selected path's visible stages; completing a path's final
+ * stage returns to the splash screen with the selection reset to the
+ * profile's opening path (the configured default when it is visible,
+ * otherwise the first visible one). Hidden stages and characters are
+ * unreachable: confirm is a no-op for a level the profile does not show,
+ * and a start request is only ever emitted for a character the profile
+ * makes available.
  */
 
 export type MenuScreen =
@@ -38,6 +54,11 @@ export interface MenuFlow {
   screen: MenuScreen;
   /** Fixed steps advanced so far; drives deterministic render effects (blink, drift). */
   tick: number;
+  /**
+   * Access profile resolved at the browser boundary; gates every list the
+   * menu shows (paths, stages, heroes) and the stage-start validation.
+   */
+  profile: AccessProfile;
   /** Currently selected path (stable across levelSelect/heroSelect). */
   pathId: string;
   /** Currently selected level ID; always a stage of `pathId`. */
@@ -65,16 +86,14 @@ export interface AdvanceMenuResult {
 }
 
 /**
- * Hero selected when a level is confirmed: the game-wide default if it is
- * available for the level, otherwise the first available character in
- * registry order, otherwise the game-wide default (invalid content guard).
+ * Hero selected when a level is confirmed under the `default` profile:
+ * the game-wide default if it is available for the level, otherwise the
+ * first available character in registry order, otherwise the game-wide
+ * default (invalid content guard). Profile-aware callers use
+ * `defaultHeroForProfileLevel`.
  */
 export function defaultHeroForLevel(content: GameContent, levelId: string): string {
-  const available = availableCharactersFor(content, levelId);
-  if (available.some((character) => character.id === content.defaultCharacterId)) {
-    return content.defaultCharacterId;
-  }
-  return available[0]?.id ?? content.defaultCharacterId;
+  return defaultHeroForProfileLevel(content, 'default', levelId);
 }
 
 /** Item at a wrap-around index (handles negatives); undefined for empty lists. */
@@ -85,17 +104,15 @@ function atWrapped<T>(items: readonly T[], index: number): T | undefined {
 }
 
 /**
- * Stages of a path in path order, tolerating invalid content: an unknown
- * path or unknown stage reference yields the remaining known stages (or
- * nothing) instead of throwing, so a corrupted flow degrades gracefully
- * the same way the old reducer did for an unknown levelId.
+ * The path the menu opens on (and resets to after a path completes): the
+ * configured default when it is visible for the profile, otherwise the
+ * first visible path, otherwise the configured default (unknown path or no
+ * visible paths — invalid content degrades gracefully instead of throwing).
  */
-function safeStagesForPath(content: GameContent, pathId: string): LevelDef[] {
-  const path = content.paths[pathId];
-  if (!path) return [];
-  return path.levelIds
-    .map((id) => content.levels[id])
-    .filter((level): level is LevelDef => level !== undefined);
+function defaultPathForProfile(content: GameContent, profile: AccessProfile): string {
+  const visible = visiblePathsForProfile(content, profile);
+  if (visible.some((path) => path.id === content.defaultPathId)) return content.defaultPathId;
+  return visible[0]?.id ?? content.defaultPathId;
 }
 
 /**
@@ -115,17 +132,26 @@ export function nextStageInPath(
   return path.levelIds[index + 1];
 }
 
-export function createMenuFlow(content: GameContent): MenuFlow {
-  const defaultStages = safeStagesForPath(content, content.defaultPathId);
-  const levelId = defaultStages[0]?.id ?? content.defaultLevelId;
+/**
+ * Creates the menu flow for an access profile (default: `'default'`, so
+ * existing call sites keep compiling while the browser boundary wires the
+ * URL-parsed value). The initial selection resolves through the profile's
+ * visible view: the default path when it is visible (otherwise the first
+ * visible path), the first visible stage of that path, and the profile's
+ * default hero for that stage.
+ */
+export function createMenuFlow(content: GameContent, profile: AccessProfile = 'default'): MenuFlow {
+  const pathId = defaultPathForProfile(content, profile);
+  const levelId = visibleStagesForPath(content, profile, pathId)[0]?.id ?? content.defaultLevelId;
   return {
     screen: 'splash',
     tick: 0,
-    pathId: content.defaultPathId,
+    pathId,
     levelId,
-    characterId: defaultHeroForLevel(content, levelId),
+    characterId: defaultHeroForProfileLevel(content, profile, levelId),
     prevMoveY: 0,
     failedSelection: 'retry',
+    profile,
   };
 }
 
@@ -157,9 +183,11 @@ export function enterStageFailed(flow: MenuFlow, outcome: StageOutcome): MenuFlo
  * - back: specialPressed (C/L)
  * - navigate: rising edges of moveY (arrows/WASD), wrapping around
  *
- * Navigation wraps within the current list only (paths on pathSelect, the
- * selected path's stages on levelSelect, available heroes on heroSelect)
- * and never emits an ID that is not registered in the content.
+ * Navigation wraps within the current list only (the profile's visible
+ * paths on pathSelect, the selected path's visible stages on levelSelect,
+ * the profile's available heroes on heroSelect) and never emits an ID the
+ * profile does not make visible. Confirming a hidden stage (a corrupted
+ * flow) is a no-op, so stale menu state cannot produce a start request.
  */
 export function advanceMenuFlow(
   flow: MenuFlow,
@@ -186,7 +214,7 @@ export function advanceMenuFlow(
       screen = 'pathSelect';
     }
   } else if (screen === 'pathSelect') {
-    const paths = listPaths(content);
+    const paths = visiblePathsForProfile(content, flow.profile);
     if (paths.length > 1) {
       const index = Math.max(
         0,
@@ -204,18 +232,18 @@ export function advanceMenuFlow(
     if (backPressed) {
       screen = 'splash';
     } else if (confirmPressed) {
-      // Keep the current stage when it belongs to the highlighted path;
-      // otherwise jump to the path's first stage.
-      const stages = safeStagesForPath(content, pathId);
+      // Keep the current stage when it belongs to the highlighted path's
+      // visible stages; otherwise jump to the path's first visible stage.
+      const stages = visibleStagesForPath(content, flow.profile, pathId);
       const keepsCurrentStage = stages.some((stage) => stage.id === levelId);
       screen = 'levelSelect';
       if (!keepsCurrentStage) {
         levelId = stages[0]?.id ?? levelId;
       }
-      characterId = defaultHeroForLevel(content, levelId);
+      characterId = defaultHeroForProfileLevel(content, flow.profile, levelId);
     }
   } else if (screen === 'levelSelect') {
-    const stages = safeStagesForPath(content, pathId);
+    const stages = visibleStagesForPath(content, flow.profile, pathId);
     if (stages.length > 1) {
       const index = Math.max(
         0,
@@ -233,44 +261,49 @@ export function advanceMenuFlow(
     if (backPressed) {
       screen = 'pathSelect';
     } else if (confirmPressed) {
-      characterId = defaultHeroForLevel(content, levelId);
-      const available = availableCharactersFor(content, levelId);
-      if (available.length === 1) {
-        start = { characterId, levelId, pathId };
-      } else {
-        screen = 'heroSelect';
+      // Stale-state guard: the highlighted stage must be one of the path's
+      // visible stages for the profile before confirm can advance.
+      if (stages.some((stage) => stage.id === levelId)) {
+        characterId = defaultHeroForProfileLevel(content, flow.profile, levelId);
+        const available = charactersAvailableForProfile(content, flow.profile, levelId);
+        if (available.length === 1) {
+          start = { characterId, levelId, pathId };
+        } else {
+          screen = 'heroSelect';
+        }
       }
     }
   } else if (screen === 'stageWon') {
     if (tick >= STAGE_WON_TICKS) {
-      const stages = safeStagesForPath(content, pathId);
+      const stages = visibleStagesForPath(content, flow.profile, pathId);
       const currentIndex = stages.findIndex((stage) => stage.id === levelId);
       const nextStage = currentIndex >= 0 ? stages[currentIndex + 1] : undefined;
       if (nextStage) {
-        // Advance to the next stage of the same path (no wrap-around).
+        // Advance to the next visible stage of the same path (no wrap-around).
         screen = 'heroSelect';
         levelId = nextStage.id;
-        characterId = defaultHeroForLevel(content, nextStage.id);
-        const available = availableCharactersFor(content, nextStage.id);
+        characterId = defaultHeroForProfileLevel(content, flow.profile, nextStage.id);
+        const available = charactersAvailableForProfile(content, flow.profile, nextStage.id);
         if (available.length === 1) {
           start = { characterId, levelId, pathId };
         } else if (
-          nextStage.mode === 'delivery' &&
-          content.levels[flow.levelId]?.mode === 'delivery' &&
+          rideable(nextStage.mode) &&
+          rideable(content.levels[flow.levelId]?.mode ?? 'brawler') &&
           available.some((character) => character.id === flow.characterId)
         ) {
-          // Keep the chosen rider across the delivery route.
+          // Keep the chosen rider across a rideable route (delivery or
+          // challenge stages).
           characterId = flow.characterId;
           start = { characterId, levelId, pathId };
         }
       } else {
         // Final stage of the path: return to the splash screen and reset
-        // the selection to the configured default path.
+        // the selection to the profile's opening path.
         screen = 'splash';
-        pathId = content.defaultPathId;
+        pathId = defaultPathForProfile(content, flow.profile);
         levelId =
-          safeStagesForPath(content, content.defaultPathId)[0]?.id ?? content.defaultLevelId;
-        characterId = defaultHeroForLevel(content, levelId);
+          visibleStagesForPath(content, flow.profile, pathId)[0]?.id ?? content.defaultLevelId;
+        characterId = defaultHeroForProfileLevel(content, flow.profile, levelId);
       }
       tick = 0;
       prevMoveY = 0;
@@ -292,7 +325,7 @@ export function advanceMenuFlow(
       }
     }
   } else {
-    const available = availableCharactersFor(content, levelId);
+    const available = charactersAvailableForProfile(content, flow.profile, levelId);
     if (available.length > 1) {
       const index = Math.max(
         0,

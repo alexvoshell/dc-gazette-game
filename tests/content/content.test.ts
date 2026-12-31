@@ -13,10 +13,12 @@ import {
   stagesForPath,
 } from '../../src/engine/registry';
 import { defaultHeroForLevel } from '../../src/engine/menu';
-import { asBrawlerLevel } from '../../src/engine/schemas';
+import { asBrawlerLevel, asChallengeLevel } from '../../src/engine/schemas';
+import { CLAW_PRIZE_MIN_SPACING } from '../../src/engine/clawMachine';
 import { TRAFFIC_VEHICLE_LENGTH_X } from '../../src/engine/delivery';
+import { keyChainReachable } from '../../src/engine/keyChain';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
-import { asBrawlerState } from '../../src/engine/types';
+import { asBrawlerState, asChallengeState, asKeyPuzzleState } from '../../src/engine/types';
 import { FIXED_DT } from '../../src/engine/constants';
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 
@@ -76,6 +78,9 @@ describe('content registry integrity', () => {
 
     expect(stagesForPath(GAME_CONTENT, 'demo').map((stage) => stage.id)).toEqual([
       'stage-01-downtown',
+      'stage-09-claw-machine',
+      'stage-10-donut-king',
+      'stage-11-key-chain',
     ]);
     expect(stagesForPath(GAME_CONTENT, 'night-market-campaign').map((stage) => stage.id)).toEqual([
       'stage-02-night-market',
@@ -175,6 +180,90 @@ describe('content registry integrity', () => {
           // A race ends at the finish line, so a rival stage must have one.
           expect(delivery.finishX).toBeDefined();
         }
+        continue;
+      }
+
+      if (level.mode === 'challenge' && level.challenge.kind === 'claw-machine') {
+        const { bounds, prizes, attempts } = level.challenge.clawMachine;
+        expect(attempts).toBeGreaterThan(0);
+        expect(bounds.minX).toBeGreaterThanOrEqual(level.playfield.minX);
+        expect(bounds.maxX).toBeLessThanOrEqual(level.playfield.maxX);
+        expect(bounds.minY).toBeGreaterThanOrEqual(level.playfield.minY);
+        expect(bounds.maxY).toBeLessThanOrEqual(level.playfield.maxY);
+        expect(prizes.length).toBeGreaterThan(0);
+        expect(new Set(prizes.map((prize) => prize.id)).size).toBe(prizes.length);
+        for (const prize of prizes) {
+          expect(prize.x).toBeGreaterThanOrEqual(bounds.minX);
+          expect(prize.x).toBeLessThanOrEqual(bounds.maxX);
+          expect(prize.y).toBeGreaterThanOrEqual(bounds.minY);
+          expect(prize.y).toBeLessThanOrEqual(bounds.maxY);
+        }
+        for (let i = 0; i < prizes.length; i += 1) {
+          for (let j = i + 1; j < prizes.length; j += 1) {
+            const a = prizes[i]!;
+            const b = prizes[j]!;
+            const distance = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+            expect(distance).toBeGreaterThanOrEqual(CLAW_PRIZE_MIN_SPACING);
+          }
+        }
+        // The carriage starts inside the cabinet bounds.
+        expect(level.playerStart.x).toBeGreaterThanOrEqual(bounds.minX);
+        expect(level.playerStart.x).toBeLessThanOrEqual(bounds.maxX);
+        expect(level.playerStart.y).toBeGreaterThanOrEqual(bounds.minY);
+        expect(level.playerStart.y).toBeLessThanOrEqual(bounds.maxY);
+        continue;
+      }
+
+      if (level.mode === 'challenge' && level.challenge.kind === 'key-puzzle') {
+        const { keys, crates, prize, winItemId } = level.challenge.keyPuzzle;
+        expect(keys.length).toBeGreaterThan(0);
+        expect(crates.length).toBeGreaterThan(0);
+        // The parser enforces one shared ID namespace; assert it here too.
+        // The producing crate's contentId is the prize id itself, so it is
+        // exempt from the uniqueness set (validated below instead).
+        const ids = [
+          ...keys.map((key) => key.id),
+          ...crates.flatMap((crate) => [crate.id, crate.lockId]),
+          ...crates.filter((crate) => crate.contentId !== prize.id).map((crate) => crate.contentId),
+          prize.id,
+        ];
+        expect(new Set(ids).size).toBe(ids.length);
+        for (const position of [...keys, ...crates]) {
+          expect(position.x).toBeGreaterThanOrEqual(level.playfield.minX);
+          expect(position.x).toBeLessThanOrEqual(level.playfield.maxX);
+          expect(position.y).toBeGreaterThanOrEqual(level.playfield.minY);
+          expect(position.y).toBeLessThanOrEqual(level.playfield.maxY);
+        }
+        // Every lock is provided by a ground key or another crate's content.
+        for (const crate of crates) {
+          expect(ids).toContain(crate.requiredKeyId);
+        }
+        expect(winItemId).toBe(prize.id);
+        // Exactly one crate reveals the prize.
+        expect(crates.filter((crate) => crate.contentId === prize.id)).toHaveLength(1);
+        // The chain must be solvable from the ground keys.
+        expect(keyChainReachable(level.challenge.keyPuzzle)).toBe(true);
+        continue;
+      }
+
+      if (level.mode === 'challenge' && level.challenge.kind === 'donut-king') {
+        const { targetHoldSeconds, snatch, initialHolder, donutStart, rival } =
+          level.challenge.donutKing;
+        expect(targetHoldSeconds).toBeGreaterThan(0);
+        expect(snatch.rangeX).toBeGreaterThan(0);
+        expect(snatch.rangeY).toBeGreaterThan(0);
+        expect(snatch.cooldown).toBeGreaterThan(0);
+        expect(['player', 'rival', 'ground']).toContain(initialHolder);
+        // The donut rests inside the playfield.
+        expect(donutStart.x).toBeGreaterThanOrEqual(level.playfield.minX);
+        expect(donutStart.x).toBeLessThanOrEqual(level.playfield.maxX);
+        expect(donutStart.y).toBeGreaterThanOrEqual(level.playfield.minY);
+        expect(donutStart.y).toBeLessThanOrEqual(level.playfield.maxY);
+        expect(Number.isFinite(rival.startOffsetX)).toBe(true);
+        expect(rival.speedMultiplier ?? rival.speed).toBeGreaterThan(0);
+        expect(rival.reactionDelay).toBeGreaterThanOrEqual(0);
+        expect(rival.stealCooldown).toBeGreaterThan(0);
+        expect(rival.keepOutRadius).toBeGreaterThanOrEqual(0);
         continue;
       }
 
@@ -513,6 +602,140 @@ describe('content registry integrity', () => {
       expect(state.stageCleared).toBe(true);
       expect(spawned).toEqual(new Set(level.enemyPool));
     }
+  });
+
+  it('configures the Claw Machine stage per the challenge design', () => {
+    const clawMachine = getLevelDef(GAME_CONTENT, 'stage-09-claw-machine')!;
+    asChallengeLevel(clawMachine);
+    expect(clawMachine.mode).toBe('challenge');
+    expect(clawMachine.challenge.kind).toBe('claw-machine');
+    if (clawMachine.challenge.kind !== 'claw-machine') {
+      throw new Error('Expected the claw machine config.');
+    }
+    expect(clawMachine.displayName).toBe('Stage 9: Claw Machine');
+    expect(clawMachine.availableCharacterIds).toEqual([
+      'lars',
+      'street-hero',
+      'commando',
+      'gwen',
+      'gabe',
+    ]);
+    // Placeholder presentation: the renderer draws the cabinet procedurally.
+    expect(clawMachine.layers).toEqual({});
+
+    const config = clawMachine.challenge.clawMachine;
+    expect(config.attempts).toBe(3);
+    expect(config.bounds).toEqual({ minX: 120, maxX: 840, minY: 140, maxY: 204 });
+    // The cabinet is a sub-region of the playfield.
+    expect(config.bounds.minX).toBeGreaterThanOrEqual(clawMachine.playfield.minX);
+    expect(config.bounds.maxX).toBeLessThanOrEqual(clawMachine.playfield.maxX);
+    expect(config.bounds.minY).toBeGreaterThanOrEqual(clawMachine.playfield.minY);
+    expect(config.bounds.maxY).toBeLessThanOrEqual(clawMachine.playfield.maxY);
+
+    expect(config.prizes.map((prize) => prize.id)).toEqual([
+      'prize-duck',
+      'prize-donut',
+      'prize-key',
+      'prize-cassette',
+    ]);
+    for (const prize of config.prizes) {
+      expect(prize.x).toBeGreaterThanOrEqual(config.bounds.minX);
+      expect(prize.x).toBeLessThanOrEqual(config.bounds.maxX);
+      expect(prize.y).toBeGreaterThanOrEqual(config.bounds.minY);
+      expect(prize.y).toBeLessThanOrEqual(config.bounds.maxY);
+    }
+    for (let i = 0; i < config.prizes.length; i += 1) {
+      for (let j = i + 1; j < config.prizes.length; j += 1) {
+        const a = config.prizes[i]!;
+        const b = config.prizes[j]!;
+        const distance = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+        expect(distance).toBeGreaterThanOrEqual(CLAW_PRIZE_MIN_SPACING);
+      }
+    }
+    // The player starts inside the cabinet bounds.
+    expect(clawMachine.playerStart.x).toBeGreaterThanOrEqual(config.bounds.minX);
+    expect(clawMachine.playerStart.x).toBeLessThanOrEqual(config.bounds.maxX);
+    expect(clawMachine.playerStart.y).toBeGreaterThanOrEqual(config.bounds.minY);
+    expect(clawMachine.playerStart.y).toBeLessThanOrEqual(config.bounds.maxY);
+  });
+
+  it('configures the Key Chain stage per the challenge design', () => {
+    const keyChain = getLevelDef(GAME_CONTENT, 'stage-11-key-chain')!;
+    asChallengeLevel(keyChain);
+    expect(keyChain.mode).toBe('challenge');
+    expect(keyChain.challenge.kind).toBe('key-puzzle');
+    if (keyChain.challenge.kind !== 'key-puzzle') {
+      throw new Error('Expected the key puzzle config.');
+    }
+    expect(keyChain.displayName).toBe('Stage 11: Key Chain');
+    expect(keyChain.availableCharacterIds).toEqual(['lars', 'street-hero']);
+    // Placeholder presentation: the renderer draws the stage procedurally.
+    expect(keyChain.layers).toEqual({});
+    expect(keyChain.musicUrl).toBeUndefined();
+
+    // The player starts at the left edge, far from the first key, which
+    // sits on the right side of the stage (x=896).
+    expect(keyChain.playerStart).toEqual({ x: 68, y: 174 });
+    expect(keyChain.playerStart.x).toBeLessThan(896);
+
+    const config = keyChain.challenge.keyPuzzle;
+    expect(config.keys).toEqual([{ id: 'key-a', x: 896, y: 182 }]);
+    // The authored crate order is 1 -> 3 -> 2, NOT numeric.
+    expect(config.crates).toEqual([
+      {
+        id: 'crate-1',
+        lockId: 'lock-1',
+        requiredKeyId: 'key-a',
+        contentId: 'key-b',
+        x: 160,
+        y: 156,
+      },
+      {
+        id: 'crate-3',
+        lockId: 'lock-3',
+        requiredKeyId: 'key-b',
+        contentId: 'key-c',
+        x: 480,
+        y: 190,
+      },
+      {
+        id: 'crate-2',
+        lockId: 'lock-2',
+        requiredKeyId: 'key-c',
+        contentId: 'gazette-crown',
+        x: 320,
+        y: 170,
+      },
+    ]);
+    expect(config.prize).toEqual({ id: 'gazette-crown' });
+    expect(config.winItemId).toBe('gazette-crown');
+    for (const position of [...config.keys, ...config.crates]) {
+      expect(position.x).toBeGreaterThanOrEqual(keyChain.playfield.minX);
+      expect(position.x).toBeLessThanOrEqual(keyChain.playfield.maxX);
+      expect(position.y).toBeGreaterThanOrEqual(keyChain.playfield.minY);
+      expect(position.y).toBeLessThanOrEqual(keyChain.playfield.maxY);
+    }
+    // The authored chain is solvable: key-a -> crate-1 -> key-b ->
+    // crate-3 -> key-c -> crate-2 -> gazette-crown.
+    expect(keyChainReachable(config)).toBe(true);
+  });
+
+  it('keeps the Key Chain stage static for 600 idle ticks', () => {
+    const state = createGameState(GAME_CONTENT, { levelId: 'stage-11-key-chain' });
+    asChallengeState(state);
+    const tracker = new InputTracker();
+    for (let tick = 0; tick < 600; tick += 1) {
+      stepSimulation(state, tracker.update(createEmptyRawInput()), FIXED_DT, GAME_CONTENT);
+    }
+    const puzzle = asKeyPuzzleState(state);
+    expect(puzzle.outcome).toBeUndefined();
+    expect(puzzle.keys).toEqual([{ id: 'key-a', x: 896, y: 182 }]);
+    expect(puzzle.items).toEqual([]);
+    expect(puzzle.carriedKeyId).toBeNull();
+    // The key-puzzle dispatch never consumes randomness.
+    expect(state.randomState).toBe(1);
+    // The idle player never moves.
+    expect(state.player.x).toBe(68);
   });
 
   it('boots and steps simulation cleanly using GAME_CONTENT', () => {

@@ -5,6 +5,9 @@ import {
   getPlayerAttackBox,
   getPlayerHurtBox,
 } from './combat';
+import { updateClawMachine } from './clawMachine';
+import { createDonutKingState, updateDonutKing } from './donutKing';
+import { createKeyPuzzleState, updateKeyPuzzle } from './keyChain';
 import {
   COMBAT_FEEL,
   ENEMY_CONFIG,
@@ -21,6 +24,7 @@ import { asBrawlerLevel } from './schemas';
 import type { BrawlerLevelDef, CharacterDef, EnemyDef, GameContent, LevelDef } from './schemas';
 import type {
   BrawlerGameState,
+  ChallengeGameState,
   DeliveryGameState,
   Enemy,
   EnemyProjectile,
@@ -259,6 +263,87 @@ export function createGameState(
 
     spawnHealthCrates(state, level, 0);
     state.enemies = createWaveEnemies(state, level, content, 0);
+    return state;
+  }
+
+  if (level.mode === 'challenge') {
+    const kind = level.challenge.kind;
+    if (kind === 'donut-king') {
+      const state: ChallengeGameState = {
+        tick: 0,
+        elapsed: 0,
+        paused: false,
+        levelId: level.id,
+        stageWidth: level.stageWidth,
+        playfield: { ...level.playfield },
+        cameraX: 0,
+        score: 0,
+        mode: 'challenge',
+        randomState: seed === 0 ? 0x6d2b79f5 : seed,
+        hitstopTimer: 0,
+        shakeTimer: 0,
+        shakeIntensity: 0,
+        player: createPlayer(character, level.playerStart.x, level.playerStart.y),
+        challenge: createDonutKingState(content, level, character),
+      };
+      return state;
+    }
+    if (kind === 'key-puzzle') {
+      const state: ChallengeGameState = {
+        tick: 0,
+        elapsed: 0,
+        paused: false,
+        levelId: level.id,
+        stageWidth: level.stageWidth,
+        playfield: { ...level.playfield },
+        cameraX: 0,
+        score: 0,
+        mode: 'challenge',
+        randomState: seed === 0 ? 0x6d2b79f5 : seed,
+        hitstopTimer: 0,
+        shakeTimer: 0,
+        shakeIntensity: 0,
+        player: createPlayer(character, level.playerStart.x, level.playerStart.y),
+        challenge: createKeyPuzzleState(level.challenge.keyPuzzle),
+      };
+      return state;
+    }
+    if (kind !== 'claw-machine') {
+      throw new Error(`Unsupported challenge kind "${kind}" in level "${level.id}".`);
+    }
+    const config = level.challenge.clawMachine;
+    const state: ChallengeGameState = {
+      tick: 0,
+      elapsed: 0,
+      paused: false,
+      levelId: level.id,
+      stageWidth: level.stageWidth,
+      playfield: { ...level.playfield },
+      cameraX: 0,
+      score: 0,
+      mode: 'challenge',
+      randomState: seed === 0 ? 0x6d2b79f5 : seed,
+      hitstopTimer: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      player: createPlayer(character, level.playerStart.x, level.playerStart.y),
+      challenge: {
+        kind: level.challenge.kind,
+        bounds: { ...config.bounds },
+        attemptsTotal: config.attempts,
+        attemptsUsed: 0,
+        prizes: config.prizes.map((prize) => ({
+          id: prize.id,
+          x: prize.x,
+          y: prize.y,
+          caught: false,
+        })),
+        caughtPrizeId: null,
+        phase: 'ready',
+        phaseTimer: 0,
+        outcome: undefined,
+      },
+    };
     return state;
   }
 
@@ -878,8 +963,18 @@ export function stepSimulation(
     resolveCombat(state, playerDef, content);
     updateEnemyProjectiles(state, playerDef, dt);
     advanceWaveIfCleared(state, content);
-  } else {
+  } else if (state.mode === 'delivery') {
     updateDelivery(state, input, dt, content);
+  } else if (state.challenge.kind === 'donut-king') {
+    updateDonutKing(state, input, dt, content);
+  } else if (state.challenge.kind === 'key-puzzle') {
+    if (state.challenge.outcome === undefined) {
+      const playerDef = resolveCharacter(content, state.player.characterId);
+      updatePlayer(state.player, playerDef, state.playfield, input, dt);
+    }
+    updateKeyPuzzle(state, input, dt);
+  } else {
+    updateClawMachine(state, input, dt, content);
   }
   updateCamera(state);
 }

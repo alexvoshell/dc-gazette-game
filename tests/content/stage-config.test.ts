@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseStageDeliveryConfig } from '../../src/content/levels/stageConfig';
+import {
+  parseStageClawMachineConfig,
+  parseStageDeliveryConfig,
+  parseStageDonutKingConfig,
+  parseStageKeyPuzzleConfig,
+} from '../../src/content/levels/stageConfig';
 
 const PLAYFIELD = { minX: 16, maxX: 944, minY: 132, maxY: 212 };
 
@@ -327,5 +332,454 @@ describe('parseStageDeliveryConfig validation errors', () => {
       `${BASE_YAML}rival: { startOffsetX: 36, speed: 96, reactionDelay: -1 }`,
       'Stage "stage-test" must define "rival.reactionDelay" as a non-negative number.',
     );
+  });
+});
+
+const CLAW_HEADER = 'attempts: 3\nbounds: { minX: 120, maxX: 840, minY: 140, maxY: 204 }\n';
+
+const CLAW_VALID_YAML = `${CLAW_HEADER}prizes:
+  - { id: prize-duck, x: 220, y: 160 }
+  - { id: prize-donut, x: 380, y: 190 }
+  - { id: prize-key, x: 560, y: 150 }
+`;
+
+function expectClawError(source: string, fragment: string, playfield?: typeof PLAYFIELD) {
+  expect(() => parseStageClawMachineConfig(source, 'stage-test', playfield)).toThrow(fragment);
+}
+
+describe('parseStageClawMachineConfig', () => {
+  it('parses bounds, prizes, and attempts', () => {
+    expect(parseStageClawMachineConfig(CLAW_VALID_YAML, 'stage-test')).toEqual({
+      bounds: { minX: 120, maxX: 840, minY: 140, maxY: 204 },
+      prizes: [
+        { id: 'prize-duck', x: 220, y: 160 },
+        { id: 'prize-donut', x: 380, y: 190 },
+        { id: 'prize-key', x: 560, y: 150 },
+      ],
+      attempts: 3,
+    });
+  });
+});
+
+describe('parseStageClawMachineConfig validation errors', () => {
+  it('rejects unparseable YAML with the stage id in the message', () => {
+    expectClawError('bounds: [unclosed', 'Could not parse challenge YAML for stage "stage-test".');
+  });
+
+  it('rejects non-mapping YAML', () => {
+    expectClawError(
+      '- just\n- a\n- list\n',
+      'Challenge YAML for stage "stage-test" must be a mapping.',
+    );
+  });
+
+  it('rejects missing or inverted bounds', () => {
+    const body = 'attempts: 3\nprizes: [{ id: prize-a, x: 200, y: 160 }]\n';
+    expectClawError(body, 'Stage "stage-test" must define "bounds" as a mapping.');
+    expectClawError(
+      `${body}bounds: { minX: 840, maxX: 120, minY: 140, maxY: 204 }`,
+      'Stage "stage-test" bounds require minX < maxX.',
+    );
+    expectClawError(
+      `${body}bounds: { minX: 120, maxX: 840, minY: 204, maxY: 140 }`,
+      'Stage "stage-test" bounds require minY < maxY.',
+    );
+  });
+
+  it('validates bounds against the provided playfield only', () => {
+    const yaml = `attempts: 3
+bounds: { minX: 0, maxX: 840, minY: 140, maxY: 204 }
+prizes: [{ id: prize-a, x: 200, y: 160 }]
+`;
+    // Without a playfield the bounds are accepted as authored.
+    const loose = parseStageClawMachineConfig(yaml, 'stage-test');
+    expect(loose.bounds).toEqual({ minX: 0, maxX: 840, minY: 140, maxY: 204 });
+
+    expectClawError(yaml, 'outside the playfield', PLAYFIELD);
+  });
+
+  it('requires prizes as a non-empty list of mappings with unique in-bounds ids', () => {
+    expectClawError(CLAW_HEADER, 'Stage "stage-test" must define "prizes" as a non-empty list.');
+    expectClawError(
+      `${CLAW_HEADER}prizes: []`,
+      'Stage "stage-test" must define "prizes" as a non-empty list.',
+    );
+    expectClawError(
+      `${CLAW_HEADER}prizes: [42]`,
+      'Prizes for stage "stage-test" must be mappings.',
+    );
+    expectClawError(
+      `${CLAW_HEADER}prizes: [{ id: '', x: 200, y: 160 }]`,
+      'Prizes for stage "stage-test" need non-empty string ids.',
+    );
+    expectClawError(
+      `${CLAW_HEADER}prizes: [{ id: twin, x: 200, y: 160 }, { id: twin, x: 500, y: 160 }]`,
+      'Duplicate prize id "twin" in stage "stage-test".',
+    );
+    expectClawError(
+      `${CLAW_HEADER}prizes: [{ id: prize-a, x: 900, y: 160 }]`,
+      'Prize "prize-a" in stage "stage-test" has x 900 outside the machine bounds (120..840).',
+    );
+    expectClawError(
+      `${CLAW_HEADER}prizes: [{ id: prize-a, x: 200, y: 250 }]`,
+      'Prize "prize-a" in stage "stage-test" has y 250 outside the machine bounds (140..204).',
+    );
+  });
+
+  it('rejects prizes closer than a claw footprint apart (Chebyshev)', () => {
+    expectClawError(
+      `${CLAW_HEADER}prizes: [
+  { id: prize-a, x: 300, y: 160 },
+  { id: prize-b, x: 330, y: 170 }
+]`,
+      'Prizes "prize-a" and "prize-b" in stage "stage-test" are closer than the claw footprint (distance 30 < 36).',
+    );
+    // Exactly one footprint plus a prize dimension apart is allowed.
+    const spaced = parseStageClawMachineConfig(
+      `${CLAW_HEADER}prizes: [
+  { id: prize-a, x: 300, y: 160 },
+  { id: prize-b, x: 336, y: 160 }
+]`,
+      'stage-test',
+    );
+    expect(spaced.prizes).toHaveLength(2);
+  });
+
+  it('requires attempts as a positive integer', () => {
+    const body =
+      'bounds: { minX: 120, maxX: 840, minY: 140, maxY: 204 }\nprizes: [{ id: prize-a, x: 200, y: 160 }]\n';
+    expectClawError(body, 'Stage "stage-test" must define "attempts" as a positive integer.');
+    expectClawError(
+      `${body}attempts: 0`,
+      'Stage "stage-test" must define "attempts" as a positive integer.',
+    );
+    expectClawError(
+      `${body}attempts: -1`,
+      'Stage "stage-test" must define "attempts" as a positive integer.',
+    );
+    expectClawError(
+      `${body}attempts: 2.5`,
+      'Stage "stage-test" must define "attempts" as a positive integer.',
+    );
+  });
+});
+
+const DONUT_VALID_YAML = `targetHoldSeconds: 8
+snatch:
+  rangeX: 32
+  rangeY: 24
+  cooldown: 0.3
+initialHolder: ground
+donutStart:
+  x: 560
+  y: 176
+rival:
+  startOffsetX: -36
+  speedMultiplier: 0.7
+  reactionDelay: 0.35
+  stealCooldown: 0.8
+  keepOutRadius: 24
+`;
+
+function expectDonutError(source: string, fragment: string, playfield?: typeof PLAYFIELD): void {
+  expect(() => parseStageDonutKingConfig(source, 'stage-test', playfield)).toThrow(fragment);
+}
+
+describe('parseStageDonutKingConfig', () => {
+  it('parses a valid Donut King challenge YAML', () => {
+    const config = parseStageDonutKingConfig(DONUT_VALID_YAML, 'stage-test', PLAYFIELD);
+    expect(config).toEqual({
+      targetHoldSeconds: 8,
+      snatch: { rangeX: 32, rangeY: 24, cooldown: 0.3 },
+      initialHolder: 'ground',
+      donutStart: { x: 560, y: 176 },
+      rival: {
+        startOffsetX: -36,
+        speedMultiplier: 0.7,
+        reactionDelay: 0.35,
+        stealCooldown: 0.8,
+        keepOutRadius: 24,
+      },
+    });
+  });
+
+  describe('validation errors', () => {
+    it('rejects unparseable YAML', () => {
+      expectDonutError('targetHoldSeconds: [unclosed', 'Could not parse challenge YAML');
+    });
+
+    it('rejects a non-mapping document', () => {
+      expectDonutError('- just\n- a\n- list\n', 'must be a mapping');
+    });
+
+    it('requires positive targetHoldSeconds', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('targetHoldSeconds: 8', 'targetHoldSeconds: 0'),
+        'must define "targetHoldSeconds" as a positive number',
+      );
+      expectDonutError(
+        DONUT_VALID_YAML.replace('targetHoldSeconds: 8', 'targetHoldSeconds: -4'),
+        'must define "targetHoldSeconds" as a positive number',
+      );
+    });
+
+    it.each([
+      ['rangeX: 32', 'rangeX: 0', 'snatch.rangeX'],
+      ['rangeY: 24', 'rangeY: -24', 'snatch.rangeY'],
+      ['cooldown: 0.3', 'cooldown: 0', 'snatch.cooldown'],
+    ])('requires positive %s', (from, to, field) => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace(from, to),
+        `must define "${field}" as a positive number`,
+      );
+    });
+
+    it('requires a valid initialHolder', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('initialHolder: ground', 'initialHolder: moon'),
+        'must define "initialHolder" as "player", "rival", or "ground"',
+      );
+    });
+
+    it('bounds-checks donutStart against the playfield', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('  x: 560', '  x: 1200'),
+        'is outside the playfield',
+        PLAYFIELD,
+      );
+      // Loose parse without a playfield accepts the out-of-bounds position.
+      const loose = parseStageDonutKingConfig(
+        DONUT_VALID_YAML.replace('  x: 560', '  x: 1200'),
+        'stage-test',
+      );
+      expect(loose.donutStart.x).toBe(1200);
+    });
+
+    it('rejects defining both rival speed fields', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('  keepOutRadius: 24', '  keepOutRadius: 24\n  speed: 50'),
+        'must define only one of "rival.speed" and "rival.speedMultiplier"',
+      );
+    });
+
+    it('requires one rival speed field', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('  speedMultiplier: 0.7\n', ''),
+        'must define "rival.speed" or "rival.speedMultiplier"',
+      );
+    });
+
+    it('rejects a missing rival block', () => {
+      expectDonutError(DONUT_VALID_YAML.split('rival:')[0]!, 'must define "rival" as a mapping');
+    });
+
+    it('requires a positive rival.stealCooldown', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('  stealCooldown: 0.8', '  stealCooldown: -0.8'),
+        'must define "rival.stealCooldown" as a positive number',
+      );
+    });
+
+    it('requires non-negative rival.reactionDelay and rival.keepOutRadius', () => {
+      expectDonutError(
+        DONUT_VALID_YAML.replace('  reactionDelay: 0.35', '  reactionDelay: -0.35'),
+        'must define "rival.reactionDelay" as a non-negative number',
+      );
+      expectDonutError(
+        DONUT_VALID_YAML.replace('  keepOutRadius: 24', '  keepOutRadius: -24'),
+        'must define "rival.keepOutRadius" as a non-negative number',
+      );
+    });
+  });
+});
+
+const KEYCHAIN_VALID_YAML = `keys:
+  - id: key-a
+    x: 896
+    y: 182
+crates:
+  - id: crate-1
+    lockId: lock-1
+    requiredKeyId: key-a
+    contentId: key-b
+    x: 160
+    y: 156
+  - id: crate-3
+    lockId: lock-3
+    requiredKeyId: key-b
+    contentId: key-c
+    x: 480
+    y: 190
+  - id: crate-2
+    lockId: lock-2
+    requiredKeyId: key-c
+    contentId: gazette-crown
+    x: 320
+    y: 170
+prize:
+  id: gazette-crown
+winItemId: gazette-crown
+`;
+
+function expectKeyError(source: string, fragment: string, playfield?: typeof PLAYFIELD): void {
+  expect(() => parseStageKeyPuzzleConfig(source, 'stage-test', playfield)).toThrow(fragment);
+}
+
+describe('parseStageKeyPuzzleConfig', () => {
+  it('parses a valid key chain challenge YAML', () => {
+    const config = parseStageKeyPuzzleConfig(KEYCHAIN_VALID_YAML, 'stage-test', PLAYFIELD);
+    expect(config).toEqual({
+      keys: [{ id: 'key-a', x: 896, y: 182 }],
+      crates: [
+        {
+          id: 'crate-1',
+          lockId: 'lock-1',
+          requiredKeyId: 'key-a',
+          contentId: 'key-b',
+          x: 160,
+          y: 156,
+        },
+        {
+          id: 'crate-3',
+          lockId: 'lock-3',
+          requiredKeyId: 'key-b',
+          contentId: 'key-c',
+          x: 480,
+          y: 190,
+        },
+        {
+          id: 'crate-2',
+          lockId: 'lock-2',
+          requiredKeyId: 'key-c',
+          contentId: 'gazette-crown',
+          x: 320,
+          y: 170,
+        },
+      ],
+      prize: { id: 'gazette-crown' },
+      winItemId: 'gazette-crown',
+    });
+  });
+
+  describe('validation errors (spec 5.7)', () => {
+    it('rejects a requiredKeyId no ground key or crate content provides', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('requiredKeyId: key-a', 'requiredKeyId: key-mystery'),
+        'which no ground key or crate content provides',
+      );
+    });
+
+    it('rejects a prize no crate produces', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('contentId: gazette-crown', 'contentId: other-key'),
+        'must be produced by exactly one crate',
+      );
+    });
+
+    it('rejects the prize id being reused as a ground key', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace(
+          'keys:\n',
+          'keys:\n  - id: gazette-crown\n    x: 200\n    y: 174\n',
+        ),
+        'defines id "gazette-crown" more than once',
+      );
+    });
+
+    it.each([
+      // A crate reuses a ground key id as its content.
+      ['contentId: key-b', 'contentId: key-a'],
+      // Two crates share an id.
+      ['- id: crate-3', '- id: crate-1'],
+      // Two locks share a lockId.
+      ['lockId: lock-3', 'lockId: lock-1'],
+    ])('rejects duplicate ids in the shared namespace (%s)', (from, to) => {
+      expectKeyError(KEYCHAIN_VALID_YAML.replace(from, to), 'more than once');
+    });
+
+    it('rejects a crate with a second content definition', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('contentId: key-b\n', 'contentId: key-b\n    content: key-b\n'),
+        'one content item per container',
+      );
+    });
+
+    // Spec 5.7's unreachable-cycle category is subsumed by the single
+    // requirer rule: with at most one crate per required key and at most
+    // one producer per content, a closed key cycle with the prize hung off
+    // it always forces some cycle key to be required twice, so this YAML
+    // fails at "at most one crate may require a key" before reachability
+    // is consulted. The pure reachability logic (cycles, dead ends) is
+    // unit-tested on hand-built configs in tests/engine/key-chain.test.ts.
+    it('rejects an unreachable key cycle (via the single-requirer rule)', () => {
+      const cycleYaml = `keys:
+  - id: key-a
+    x: 896
+    y: 182
+crates:
+  - id: crate-1
+    lockId: lock-1
+    requiredKeyId: key-b
+    contentId: key-c
+    x: 160
+    y: 156
+  - id: crate-3
+    lockId: lock-3
+    requiredKeyId: key-c
+    contentId: key-b
+    x: 480
+    y: 190
+  - id: crate-2
+    lockId: lock-2
+    requiredKeyId: key-b
+    contentId: gazette-crown
+    x: 320
+    y: 170
+prize:
+  id: gazette-crown
+winItemId: gazette-crown
+`;
+      expectKeyError(cycleYaml, 'at most one crate may require a key');
+    });
+
+    it('rejects a key required by two crates', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('requiredKeyId: key-b', 'requiredKeyId: key-a'),
+        'at most one crate may require a key',
+      );
+    });
+
+    it('rejects positions outside the playfield', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('    x: 896', '    x: 1200'),
+        'is outside the playfield',
+        PLAYFIELD,
+      );
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('    y: 190', '    y: 40'),
+        'is outside the playfield',
+        PLAYFIELD,
+      );
+    });
+
+    it('rejects a winItemId that does not match the prize id', () => {
+      expectKeyError(
+        KEYCHAIN_VALID_YAML.replace('winItemId: gazette-crown', 'winItemId: golden-key'),
+        'must match prize.id',
+      );
+    });
+
+    it('rejects empty lists and malformed documents', () => {
+      expectKeyError(
+        `keys: []\ncrates:\n  - id: crate-1\n    lockId: lock-1\n    requiredKeyId: key-a\n    contentId: key-b\n    x: 160\n    y: 156\nprize:\n  id: gazette-crown\nwinItemId: gazette-crown\n`,
+        'must define "keys" as a non-empty list',
+      );
+      expectKeyError(
+        `${KEYCHAIN_VALID_YAML.split('crates:')[0]!}crates: []\nprize:\n  id: gazette-crown\nwinItemId: gazette-crown\n`,
+        'must define "crates" as a non-empty list',
+      );
+      expectKeyError('keys: [unclosed', 'Could not parse challenge YAML');
+      expectKeyError('- just\n- a\n- list\n', 'must be a mapping');
+    });
   });
 });

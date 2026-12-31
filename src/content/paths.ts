@@ -7,13 +7,20 @@ import { stage05MaduroBathroom } from './levels/stages/stage-05-maduro-bathroom'
 import { stage06PaperRoute } from './levels/stages/stage-06-paper-route';
 import { stage07PaperTraffic } from './levels/stages/stage-07-paper-traffic';
 import { stage08PaperRace } from './levels/stages/stage-08-paper-race';
+import { stage09ClawMachine } from './levels/stages/stage-09-claw-machine';
+import { stage10DonutKing } from './levels/stages/stage-10-donut-king';
+import { stage11KeyChain } from './levels/stages/stage-11-key-chain';
 
-/** Quick single-stage trial run on the Downtown Strip. */
+/**
+ * Trial run on the Downtown Strip, then the three Demo challenge stages:
+ * the Claw Machine, Donut King of the Hill, and the Key Chain puzzle.
+ */
 export const demoPath: PathDef = {
   id: 'demo',
   displayName: 'Demo',
-  description: 'One quick stage on the Downtown Strip.',
-  levelIds: [stage01Downtown.id],
+  description:
+    'One quick stage on the Downtown Strip, then three challenge stages: the claw machine, Donut King, then the key chain puzzle.',
+  levelIds: [stage01Downtown.id, stage09ClawMachine.id, stage10DonutKing.id, stage11KeyChain.id],
 };
 
 /** The full current route from the Night Market into the Maduro household. */

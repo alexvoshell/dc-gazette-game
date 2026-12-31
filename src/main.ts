@@ -1,6 +1,7 @@
 import { GameAudio } from './audio/gameAudio';
 import { CutscenePlayer } from './cutscene/cutscenePlayer';
 import { GAME_CONTENT } from './content';
+import { parseProfileFromSearch } from './engine/access';
 import { FIXED_DT, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from './engine/constants';
 import { InputTracker } from './engine/input';
 import { advanceTimestep, createTimestepState } from './engine/loop';
@@ -51,7 +52,10 @@ const cutscene = new CutscenePlayer(
     canvas.focus({ preventScroll: true });
   },
 );
-let menuFlow = createMenuFlow(GAME_CONTENT);
+// URL-selected access profile (Phase 1): the only browser-boundary read of
+// window.location; the engine only ever sees the resolved plain value.
+const accessProfile = parseProfileFromSearch(window.location.search);
+let menuFlow = createMenuFlow(GAME_CONTENT, accessProfile);
 let state: GameState | null = null;
 let showHitboxes = false;
 
@@ -173,21 +177,42 @@ function frame(now: number): void {
           inputTracker.reset();
           if (cutsceneUrl) cutscene.start(cutsceneUrl);
         }
-      } else if (state.delivery.outcome) {
-        // Terminal delivery result: the timed-out stage fails (retry/back),
-        // every other outcome (completed, race win) wins the stage.
+      } else if (state.mode === 'delivery') {
         const outcome = state.delivery.outcome;
-        const cutsceneUrl =
-          outcome.kind === 'completed'
-            ? GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl
-            : undefined;
-        menuFlow =
-          outcome.kind === 'timed-out'
-            ? enterStageFailed(menuFlow, outcome)
-            : enterStageWon(menuFlow, outcome);
-        state = null;
-        inputTracker.reset();
-        if (cutsceneUrl) cutscene.start(cutsceneUrl);
+        if (outcome) {
+          // Terminal delivery result: the timed-out stage fails (retry/back),
+          // every other outcome (completed, race win) wins the stage.
+          const cutsceneUrl =
+            outcome.kind === 'completed'
+              ? GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl
+              : undefined;
+          menuFlow =
+            outcome.kind === 'timed-out'
+              ? enterStageFailed(menuFlow, outcome)
+              : enterStageWon(menuFlow, outcome);
+          state = null;
+          inputTracker.reset();
+          if (cutsceneUrl) cutscene.start(cutsceneUrl);
+        }
+      } else if (state.mode === 'challenge') {
+        const outcome = state.challenge.outcome;
+        if (outcome) {
+          // Terminal challenge result: a caught prize or the player's donut
+          // hold wins the stage; exhausted attempts or the rival's donut
+          // hold fail it (retry/back screen).
+          const cutsceneUrl =
+            outcome.kind === 'completed'
+              ? GAME_CONTENT.levels[state.levelId]?.completionCutsceneUrl
+              : undefined;
+          menuFlow =
+            outcome.kind === 'challenge-failed' ||
+            (outcome.kind === 'donut-king' && outcome.result === 'rival-wins')
+              ? enterStageFailed(menuFlow, outcome)
+              : enterStageWon(menuFlow, outcome);
+          state = null;
+          inputTracker.reset();
+          if (cutsceneUrl) cutscene.start(cutsceneUrl);
+        }
       }
     } else if (!cutscene.active) {
       const result = advanceMenuFlow(menuFlow, inputFrame, GAME_CONTENT);

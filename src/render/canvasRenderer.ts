@@ -4,6 +4,7 @@ import {
   getPlayerAttackBox,
   getPlayerHurtBox,
 } from '../engine/combat';
+import { CLAW_LOWERING_DURATION, CLAW_RISING_DURATION } from '../engine/clawMachine';
 import { VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
 import { getCharacterDef, getEnemyDef, getLevelDef } from '../engine/registry';
 import type {
@@ -16,16 +17,22 @@ import type {
 import type {
   BrawlerGameState,
   Box2D5,
+  ChallengeGameState,
+  ClawPrize,
   DeliveryGameState,
   DeliveryTarget,
   Enemy,
   EnemyProjectile,
   GameState,
   HealthCrate,
+  KeyPuzzleCrate,
+  KeyPuzzleItem,
+  KeyPuzzleState,
   Player,
   RivalRider,
   TrafficActor,
 } from '../engine/types';
+import { asClawMachineState } from '../engine/types';
 import {
   laneBandForSide,
   trafficHitBand,
@@ -862,7 +869,7 @@ function drawDeliveryTraffic(
  */
 function drawRivalBike(
   ctx: CanvasRenderingContext2D,
-  rival: RivalRider,
+  rival: Pick<RivalRider, 'x' | 'y' | 'z' | 'facing' | 'state' | 'animTime'>,
   cameraX: number,
   def: CharacterDef | null,
   assets: AssetStore | undefined,
@@ -1166,6 +1173,645 @@ function drawDeliveryHud(
   }
 }
 
+/** Height of the cabinet top bar above the cabinet floor (world units, z). */
+const CLAW_TOP_Z = 72;
+
+/**
+ * Phase-driven claw height above the cabinet floor: dangling at the top
+ * bar in `ready` / `result`, descending through `lowering`, on the floor
+ * in `gripping`, ascending through `rising`. Pure function of state.
+ */
+function clawZ(state: ChallengeGameState): number {
+  const { phase, phaseTimer } = asClawMachineState(state);
+  switch (phase) {
+    case 'ready':
+      return CLAW_TOP_Z;
+    case 'lowering': {
+      const t = Math.min(1, phaseTimer / CLAW_LOWERING_DURATION);
+      return CLAW_TOP_Z * (1 - t);
+    }
+    case 'gripping':
+      return 0;
+    case 'rising': {
+      const t = Math.min(1, phaseTimer / CLAW_RISING_DURATION);
+      return CLAW_TOP_Z * t;
+    }
+    case 'result':
+      return CLAW_TOP_Z;
+  }
+}
+
+/**
+ * Placeholder prize shape at a screen position (x = center, y = ground
+ * anchor): duck / donut / key / cassette by index, so each authored prize
+ * is visually distinct.
+ */
+function drawPrizeShape(ctx: CanvasRenderingContext2D, index: number, x: number, y: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  switch (index % 4) {
+    case 0: // Rubber duck: yellow body, orange beak, eye.
+      ctx.fillStyle = '#f2c12e';
+      ctx.beginPath();
+      ctx.arc(0, -8, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f77f2f';
+      ctx.beginPath();
+      ctx.moveTo(7, -11);
+      ctx.lineTo(12, -8);
+      ctx.lineTo(7, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#141418';
+      ctx.beginPath();
+      ctx.arc(3, -11, 1, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    case 1: // Donut: pink ring with sprinkles (hole shows the cabinet).
+      ctx.fillStyle = '#e85d9e';
+      ctx.beginPath();
+      ctx.arc(0, -7, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1d1433';
+      ctx.beginPath();
+      ctx.arc(0, -7, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-4, -12, 2, 1);
+      ctx.fillRect(2, -9, 2, 1);
+      break;
+    case 2: // Key: gold bow with a hole, shaft, and teeth.
+      ctx.fillStyle = '#e0b93c';
+      ctx.beginPath();
+      ctx.arc(0, -11, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1d1433';
+      ctx.beginPath();
+      ctx.arc(0, -11, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0b93c';
+      ctx.fillRect(-1, -6, 3, 10);
+      ctx.fillRect(2, -2, 4, 2);
+      ctx.fillRect(2, 1, 3, 2);
+      break;
+    default: // Cassette: purple shell with two reels.
+      ctx.fillStyle = '#7a3e8f';
+      ctx.fillRect(-9, -12, 18, 12);
+      ctx.fillStyle = '#141418';
+      ctx.beginPath();
+      ctx.arc(-4, -6, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(4, -6, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+  }
+  ctx.restore();
+}
+
+/**
+ * Challenge stage (read-only): the placeholder cabinet across the machine
+ * bounds, each authored prize as a distinct shape (caught prizes dimmed),
+ * the player as the claw carriage, and the claw itself at its
+ * phase-driven height with a carried-prize cue.
+ */
+function drawChallengeStage(
+  ctx: CanvasRenderingContext2D,
+  state: ChallengeGameState,
+  playerDef: CharacterDef | null,
+  assets: AssetStore | undefined,
+): void {
+  const challenge = state.challenge;
+  if (challenge.kind !== 'claw-machine') {
+    return;
+  }
+  const { bounds } = challenge;
+  const cameraX = state.cameraX;
+
+  const left = Math.round(bounds.minX - cameraX) - 10;
+  const right = Math.round(bounds.maxX - cameraX) + 10;
+  const topBarY = Math.round(bounds.minY - CLAW_TOP_Z) - 12;
+  const floorY = Math.round(bounds.maxY) + 10;
+
+  // Cabinet interior: back panel, top bar (the claw rail), floor line.
+  ctx.fillStyle = '#1d1433';
+  ctx.fillRect(left, topBarY, right - left, floorY - topBarY);
+  ctx.fillStyle = '#5b2d82';
+  ctx.fillRect(left, topBarY, right - left, 8);
+  ctx.fillStyle = '#ffd97a';
+  ctx.fillRect(left, topBarY + 2, right - left, 2);
+  ctx.fillStyle = '#40354f';
+  ctx.fillRect(left, floorY, right - left, 6);
+
+  // Authored prizes, each with a distinct placeholder shape.
+  challenge.prizes.forEach((prize: ClawPrize, index: number) => {
+    if (prize.caught) ctx.globalAlpha = 0.4;
+    drawPrizeShape(ctx, index, Math.round(prize.x - cameraX), Math.round(prize.y));
+    if (prize.caught) ctx.globalAlpha = 1;
+  });
+
+  // The player actor IS the carriage, riding the cabinet floor.
+  drawPlayer(ctx, state.player, state.cameraX, playerDef, assets);
+
+  // The claw dangles from the top bar at the carriage position.
+  const x = Math.round(state.player.x - cameraX);
+  const z = clawZ(state);
+  const clawY = Math.round(state.player.y - z);
+  const closed =
+    challenge.phase === 'gripping' || challenge.phase === 'rising' || challenge.phase === 'result';
+
+  ctx.strokeStyle = '#9aa0a6';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, topBarY + 4);
+  ctx.lineTo(x, clawY - 10);
+  ctx.stroke();
+
+  ctx.fillStyle = '#c8ccd4';
+  ctx.fillRect(x - 5, clawY - 12, 10, 6);
+
+  const spread = closed ? 2 : 6;
+  ctx.strokeStyle = '#8a9099';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - spread, clawY - 6);
+  ctx.lineTo(x - spread + 1, clawY);
+  ctx.moveTo(x + spread, clawY - 6);
+  ctx.lineTo(x + spread - 1, clawY);
+  ctx.stroke();
+
+  // Carried-prize cue: the caught prize rides under the closed claw.
+  if (closed && challenge.caughtPrizeId !== null) {
+    const index = challenge.prizes.findIndex((prize) => prize.id === challenge.caughtPrizeId);
+    if (index !== -1) drawPrizeShape(ctx, index, x, clawY + 4);
+  }
+}
+
+/**
+ * Challenge HUD (read-only): stage name, attempts remaining (red when
+ * exhausted), the current claw phase, the control hint, and the terminal
+ * result (PRIZE CAUGHT! / OUT OF ATTEMPTS!).
+ */
+function drawChallengeHud(
+  ctx: CanvasRenderingContext2D,
+  state: ChallengeGameState,
+  levelDef: LevelDef | null,
+): void {
+  const challenge = state.challenge;
+  if (challenge.kind !== 'claw-machine') {
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(8, 8, 156, 22);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 8px monospace';
+  ctx.fillText((levelDef ? levelDef.displayName : 'CHALLENGE STAGE').toUpperCase(), 12, 16);
+  ctx.fillStyle = challenge.attemptsUsed >= challenge.attemptsTotal ? '#ff4d4d' : '#ffffff';
+  ctx.font = 'bold 7px monospace';
+  ctx.fillText(
+    `ATTEMPTS ${challenge.attemptsTotal - challenge.attemptsUsed}/${challenge.attemptsTotal}`,
+    12,
+    26,
+  );
+
+  // Current claw phase, upper right.
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(VIRTUAL_WIDTH - 96, 8, 88, 18);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 8px monospace';
+  ctx.fillText(`CLAW ${challenge.phase.toUpperCase()}`, VIRTUAL_WIDTH - 90, 20);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.font = '6px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('ARROWS: MOVE   Z: DROP CLAW', VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT - 6);
+  ctx.textAlign = 'left';
+
+  const outcome = challenge.outcome;
+  if (outcome) {
+    ctx.textAlign = 'center';
+    if (outcome.kind === 'completed') {
+      ctx.fillStyle = DELIVERY_DONE_COLOR;
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('PRIZE CAUGHT!', VIRTUAL_WIDTH / 2, 52);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(
+        `ATTEMPTS USED ${challenge.attemptsUsed}/${challenge.attemptsTotal}`,
+        VIRTUAL_WIDTH / 2,
+        64,
+      );
+    } else if (outcome.kind === 'challenge-failed') {
+      ctx.fillStyle = '#ff4d4d';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('OUT OF ATTEMPTS!', VIRTUAL_WIDTH / 2, 52);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 7px monospace';
+      ctx.fillText(
+        `ATTEMPTS USED ${outcome.attemptsUsed}/${challenge.attemptsTotal}`,
+        VIRTUAL_WIDTH / 2,
+        64,
+      );
+    }
+    ctx.textAlign = 'left';
+  }
+
+  if (state.paused) {
+    drawPausedOverlay(ctx);
+  }
+}
+
+/**
+ * Donut King stage: the rival rider Y-sorted against the player (same
+ * rule as delivery), the player rider, and the donut drawn at the holder
+ * or its resting spot.
+ */
+function drawDonutKingStage(
+  ctx: CanvasRenderingContext2D,
+  state: ChallengeGameState,
+  playerDef: CharacterDef | null,
+  assets: AssetStore | undefined,
+  content: GameContent | undefined,
+): void {
+  const challenge = state.challenge;
+  if (challenge.kind !== 'donut-king') {
+    return;
+  }
+  const player = state.player;
+  const rival = challenge.rival;
+  const rivalDef = rival.characterId ? (content?.characters[rival.characterId] ?? null) : null;
+
+  // Y-sort the rival against the player: behind when it is in a farther
+  // lane (or level depth), in front otherwise.
+  if (rival.y <= player.y) drawRivalBike(ctx, rival, state.cameraX, rivalDef, assets);
+
+  const screenX = Math.round(player.x - state.cameraX);
+  const footY = Math.round(player.y - player.z);
+  ctx.save();
+  ctx.translate(screenX, footY);
+  ctx.scale(0.75, 0.75);
+  ctx.translate(-screenX, -footY);
+  drawPlayer(ctx, player, state.cameraX, playerDef, assets);
+  ctx.restore();
+
+  if (rival.y > player.y) drawRivalBike(ctx, rival, state.cameraX, rivalDef, assets);
+
+  // The donut rides with its holder or rests on the ground.
+  const holder = challenge.holder;
+  const holderX = holder === 'player' ? player.x : holder === 'rival' ? rival.x : challenge.donut.x;
+  const holderY = holder === 'player' ? player.y : holder === 'rival' ? rival.y : challenge.donut.y;
+  const holderZ = holder === 'player' ? player.z : holder === 'rival' ? rival.z : 0;
+  drawPrizeShape(ctx, 1, Math.round(holderX - state.cameraX), Math.round(holderY - holderZ));
+}
+
+/** One horizontal hold meter (top strip): background, fill, active cue. */
+function drawDonutKingMeter(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  fillRatio: number,
+  color: string,
+  label: string,
+  active: boolean,
+): void {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(x, y, width, 8);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, Math.round(width * Math.min(1, Math.max(0, fillRatio))), 8);
+  if (active) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 0.5, y - 0.5, width + 1, 9);
+  }
+  ctx.fillStyle = color;
+  ctx.font = 'bold 6px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x, 16);
+}
+
+/**
+ * Donut King HUD: stage box with the holder cue, two hold meters (player
+ * left, rival right) with "n / 8s" labels, a bottom control hint, and the
+ * one-tick terminal text once the outcome is set.
+ */
+function drawDonutKingHud(
+  ctx: CanvasRenderingContext2D,
+  state: ChallengeGameState,
+  levelDef: LevelDef | null,
+): void {
+  const challenge = state.challenge;
+  if (challenge.kind !== 'donut-king') {
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(8, 8, 156, 22);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText((levelDef?.displayName ?? 'DONUT KING').toUpperCase(), 12, 16);
+
+  ctx.font = 'bold 7px monospace';
+  if (challenge.holder === 'player') {
+    ctx.fillStyle = '#35d07f';
+    ctx.fillText('DONUT: YOU', 12, 26);
+  } else if (challenge.holder === 'rival') {
+    ctx.fillStyle = '#ff4d4d';
+    ctx.fillText('DONUT: RIVAL', 12, 26);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('DONUT: GROUND', 12, 26);
+  }
+
+  const target = challenge.targetHoldSeconds;
+  drawDonutKingMeter(
+    ctx,
+    168,
+    20,
+    70,
+    challenge.playerHoldSeconds / target,
+    '#35d07f',
+    `YOU ${challenge.playerHoldSeconds.toFixed(1)}/${target}s`,
+    challenge.holder === 'player',
+  );
+  drawDonutKingMeter(
+    ctx,
+    244,
+    20,
+    70,
+    challenge.rivalHoldSeconds / target,
+    '#ff4d4d',
+    `RIVAL ${challenge.rivalHoldSeconds.toFixed(1)}/${target}s`,
+    challenge.holder === 'rival',
+  );
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.font = '6px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Z: SNATCH   UP/DOWN: LANE   SPACE: HOP', VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT - 6);
+  ctx.textAlign = 'left';
+
+  const outcome = challenge.outcome;
+  if (outcome && outcome.kind === 'donut-king') {
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = outcome.result === 'win' ? '#35d07f' : '#ff4d4d';
+    ctx.fillText(outcome.result === 'win' ? 'YOU WIN!' : 'RIVAL WINS!', VIRTUAL_WIDTH / 2, 52);
+    ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(
+      `HOLD — YOU ${challenge.playerHoldSeconds.toFixed(1)}s / RIVAL ${challenge.rivalHoldSeconds.toFixed(1)}s`,
+      VIRTUAL_WIDTH / 2,
+      64,
+    );
+    ctx.textAlign = 'left';
+  }
+
+  if (state.paused) {
+    drawPausedOverlay(ctx);
+  }
+}
+
+/** Y-sorted actors for the key chain puzzle stage (mirrors RenderActor). */
+type KeyPuzzleActor =
+  | { kind: 'player'; y: number; data: Player }
+  | { kind: 'ground-key'; y: number; data: KeyPuzzleItem }
+  | { kind: 'revealed-item'; y: number; data: KeyPuzzleItem }
+  | { kind: 'key-crate'; y: number; data: KeyPuzzleCrate };
+
+/**
+ * Key chain item (read-only): a gold key (ring, shaft, teeth) for keys,
+ * a distinct crown for the prize — Canvas primitives only, no assets.
+ */
+function drawKeyChainItem(
+  ctx: CanvasRenderingContext2D,
+  item: KeyPuzzleItem,
+  cameraX: number,
+  isPrize: boolean,
+): void {
+  const x = Math.round(item.x - cameraX);
+  const y = Math.round(item.y);
+  ctx.save();
+  ctx.translate(x, y);
+  if (isPrize) {
+    // Crown: base band, three spikes, and a gem, standing on the ground.
+    ctx.fillStyle = '#e0b93c';
+    ctx.fillRect(-8, -6, 16, 6);
+    ctx.beginPath();
+    ctx.moveTo(-8, -6);
+    ctx.lineTo(-8, -15);
+    ctx.lineTo(-4, -10);
+    ctx.lineTo(0, -16);
+    ctx.lineTo(4, -10);
+    ctx.lineTo(8, -15);
+    ctx.lineTo(8, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e85d9e';
+    ctx.fillRect(-1, -4, 2, 2);
+  } else {
+    // Key: gold ring with a hole, shaft, and teeth (echoes the claw key).
+    ctx.fillStyle = '#e0b93c';
+    ctx.beginPath();
+    ctx.arc(0, -12, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1d1433';
+    ctx.beginPath();
+    ctx.arc(0, -12, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0b93c';
+    ctx.fillRect(-1, -7, 3, 7);
+    ctx.fillRect(2, -3, 4, 2);
+    ctx.fillRect(2, -1, 3, 2);
+  }
+  ctx.restore();
+}
+
+/**
+ * Key chain crate (read-only): a locked box with a padlock mark and the
+ * "LOCKED · NEEDS KEY" label, or an opened box with "OPENED" plus a
+ * reveal sparkle while the reveal timer runs. A wrong-key attempt flashes
+ * the crate red while its feedback timer is armed. All labels derive
+ * from state (no literal crate/key ids).
+ */
+function drawKeyCrate(
+  ctx: CanvasRenderingContext2D,
+  crate: KeyPuzzleCrate,
+  cameraX: number,
+  puzzle: KeyPuzzleState,
+): void {
+  const x = Math.round(crate.x - cameraX);
+  const y = Math.round(crate.y);
+
+  if (crate.opened) {
+    // Opened crate: box with the lid flipped back.
+    ctx.fillStyle = '#c98d4e';
+    ctx.fillRect(x - 16, y - 22, 32, 5);
+    ctx.fillStyle = '#8a5a34';
+    ctx.fillRect(x - 14, y - 18, 28, 18);
+    ctx.strokeStyle = '#382719';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 14, y - 18, 28, 18);
+  } else {
+    // Locked crate: box with a padlock mark.
+    ctx.fillStyle = '#765036';
+    ctx.fillRect(x - 15, y - 24, 30, 24);
+    ctx.strokeStyle = '#382719';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 15, y - 24, 30, 24);
+    ctx.strokeStyle = '#ffd97a';
+    ctx.beginPath();
+    ctx.arc(x, y - 14, 4, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd97a';
+    ctx.fillRect(x - 5, y - 12, 10, 8);
+    ctx.fillStyle = '#141418';
+    ctx.fillRect(x - 1, y - 10, 2, 4);
+  }
+
+  ctx.font = 'bold 6px monospace';
+  ctx.textAlign = 'center';
+  if (crate.opened) {
+    ctx.fillStyle = '#35d07f';
+    ctx.fillText('OPENED', x, y - 27);
+  } else {
+    ctx.fillStyle = '#ffd97a';
+    ctx.fillText('LOCKED · NEEDS KEY', x, y - 27);
+  }
+  ctx.textAlign = 'left';
+
+  // Reveal sparkle while the opening effect runs.
+  if (crate.opened && crate.revealTimer > 0 && Math.floor(crate.revealTimer * 10) % 2 === 0) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x - 19, y - 32, 2, 2);
+    ctx.fillRect(x + 17, y - 28, 2, 2);
+    ctx.fillRect(x, y - 38, 2, 2);
+  }
+
+  // Wrong-key flash: visual only, armed per attempt, no text.
+  if (!crate.opened && puzzle.lastWrongLockId === crate.lockId && puzzle.wrongKeyTimer > 0) {
+    ctx.fillStyle = 'rgba(255, 77, 77, 0.55)';
+    ctx.fillRect(x - 16, y - 26, 32, 26);
+  }
+}
+
+/**
+ * Key chain puzzle stage (read-only): the player, ground keys, revealed
+ * items, and crates Y-sorted against each other (same rule as the brawler
+ * and delivery stages), with a small carried-key icon over the player's
+ * head while a key is held.
+ */
+function drawKeyPuzzleStage(
+  ctx: CanvasRenderingContext2D,
+  state: ChallengeGameState,
+  playerDef: CharacterDef | null,
+  assets: AssetStore | undefined,
+): void {
+  const puzzle = state.challenge;
+  if (puzzle.kind !== 'key-puzzle') {
+    return;
+  }
+  const actors: KeyPuzzleActor[] = [
+    { kind: 'player', y: state.player.y, data: state.player },
+    ...puzzle.keys.map((key) => ({ kind: 'ground-key' as const, y: key.y, data: key })),
+    ...puzzle.items.map((item) => ({ kind: 'revealed-item' as const, y: item.y, data: item })),
+    ...puzzle.crates.map((crate) => ({ kind: 'key-crate' as const, y: crate.y, data: crate })),
+  ];
+
+  actors.sort((a, b) => a.y - b.y);
+
+  for (const actor of actors) {
+    if (actor.kind === 'player') {
+      drawPlayer(ctx, actor.data, state.cameraX, playerDef, assets);
+    } else if (actor.kind === 'ground-key') {
+      drawKeyChainItem(ctx, actor.data, state.cameraX, false);
+    } else if (actor.kind === 'revealed-item') {
+      drawKeyChainItem(ctx, actor.data, state.cameraX, actor.data.id === puzzle.winItemId);
+    } else {
+      drawKeyCrate(ctx, actor.data, state.cameraX, puzzle);
+    }
+  }
+
+  // Carried-key icon over the player's head (the HUD chip mirrors it).
+  if (puzzle.carriedKeyId !== null) {
+    const player = state.player;
+    const headX = Math.round(player.x - state.cameraX);
+    const headY = Math.round(player.y - player.z) - 44;
+    ctx.fillStyle = '#e0b93c';
+    ctx.beginPath();
+    ctx.arc(headX, headY, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#141418';
+    ctx.beginPath();
+    ctx.arc(headX, headY, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0b93c';
+    ctx.fillRect(headX - 1, headY + 3, 2, 4);
+    ctx.fillRect(headX + 1, headY + 5, 2, 1);
+  }
+}
+
+/**
+ * Key chain puzzle HUD: the stage box with the carried-key chip
+ * ("CARRYING <id>" / "HANDS EMPTY"), a control hint, and the one-tick
+ * terminal text once the prize is collected. All strings derive from
+ * state fields — zero literal crate/key ids.
+ */
+function drawKeyPuzzleHud(
+  ctx: CanvasRenderingContext2D,
+  state: ChallengeGameState,
+  levelDef: LevelDef | null,
+): void {
+  const puzzle = state.challenge;
+  if (puzzle.kind !== 'key-puzzle') {
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(8, 8, 156, 22);
+  ctx.fillStyle = '#f2c12e';
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText((levelDef?.displayName ?? 'KEY CHAIN').toUpperCase(), 12, 16);
+
+  ctx.font = 'bold 7px monospace';
+  if (puzzle.carriedKeyId !== null) {
+    ctx.fillStyle = '#e0b93c';
+    ctx.fillText(`CARRYING ${puzzle.carriedKeyId}`, 12, 26);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('HANDS EMPTY', 12, 26);
+  }
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.font = '6px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    'ARROWS: MOVE   Z: PICK UP / UNLOCK / COLLECT',
+    VIRTUAL_WIDTH / 2,
+    VIRTUAL_HEIGHT - 6,
+  );
+  ctx.textAlign = 'left';
+
+  const outcome = puzzle.outcome;
+  if (outcome && outcome.kind === 'completed') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = DELIVERY_DONE_COLOR;
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('YOU WIN!', VIRTUAL_WIDTH / 2, 52);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillText(`COLLECTED ${puzzle.winItemId.toUpperCase()}`, VIRTUAL_WIDTH / 2, 64);
+    ctx.textAlign = 'left';
+  }
+
+  if (state.paused) {
+    drawPausedOverlay(ctx);
+  }
+}
+
 export function renderGame(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -1250,7 +1896,7 @@ export function renderGame(
         drawEnemyTypeLabel(ctx, enemy, enemyDef?.displayName ?? enemy.kind, state.cameraX);
       }
     }
-  } else {
+  } else if (state.mode === 'delivery') {
     const deliveryConfig = levelDef?.mode === 'delivery' ? levelDef.delivery : undefined;
     const hasBackgroundArt = !!assets?.getImage(levelDef?.layers.midUrl ?? undefined);
     drawDeliveryStage(
@@ -1280,13 +1926,49 @@ export function renderGame(
         );
       }
     }
+  } else if (state.challenge.kind === 'donut-king') {
+    // Challenge stage, dispatched by challenge kind: the donut-king street
+    // (rider, rival, and the donut at the holder or rest position).
+    drawDonutKingStage(ctx, state, playerDef, assets, content);
+    if (options.showHitboxes) {
+      const player = state.player;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#00e5ff';
+      ctx.strokeRect(Math.round(player.x - state.cameraX - 10), Math.round(player.y - 5), 20, 10);
+    }
+  } else if (state.challenge.kind === 'key-puzzle') {
+    // Challenge stage, dispatched by challenge kind: the key chain street
+    // (player, ground keys, revealed items, and crates, Y-sorted).
+    drawKeyPuzzleStage(ctx, state, playerDef, assets);
+    if (options.showHitboxes) {
+      const player = state.player;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#00e5ff';
+      ctx.strokeRect(Math.round(player.x - state.cameraX - 10), Math.round(player.y - 5), 20, 10);
+    }
+  } else {
+    // Challenge stage: placeholder cabinet, prizes, and the phase-driven
+    // claw at the carriage position (the player actor).
+    drawChallengeStage(ctx, state, playerDef, assets);
+    if (options.showHitboxes) {
+      const player = state.player;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#00e5ff';
+      ctx.strokeRect(Math.round(player.x - state.cameraX - 10), Math.round(player.y - 5), 20, 10);
+    }
   }
 
   ctx.restore();
 
   if (state.mode === 'brawler') {
     drawHud(ctx, state, playerDef, levelDef);
-  } else {
+  } else if (state.mode === 'delivery') {
     drawDeliveryHud(ctx, state, levelDef);
+  } else if (state.challenge.kind === 'donut-king') {
+    drawDonutKingHud(ctx, state, levelDef);
+  } else if (state.challenge.kind === 'key-puzzle') {
+    drawKeyPuzzleHud(ctx, state, levelDef);
+  } else {
+    drawChallengeHud(ctx, state, levelDef);
   }
 }

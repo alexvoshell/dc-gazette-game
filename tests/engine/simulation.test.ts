@@ -4,11 +4,23 @@ import { ENEMY_CONFIG, FIXED_DT, PLAYER_CONFIG, PLAYFIELD } from '../../src/engi
 import { createEmptyRawInput, InputTracker } from '../../src/engine/input';
 import { createGameState, stepSimulation } from '../../src/engine/simulation';
 import { asBrawlerLevel } from '../../src/engine/schemas';
-import { asBrawlerState, type RawInput } from '../../src/engine/types';
+import {
+  asBrawlerState,
+  asChallengeState,
+  asClawMachineState,
+  type ChallengeGameState,
+  type ClawMachineState,
+  type RawInput,
+} from '../../src/engine/types';
 
 function makeFrame(overrides: Partial<RawInput> = {}) {
   const raw = { ...createEmptyRawInput(), ...overrides };
   return new InputTracker().update(raw);
+}
+
+/** Narrows the claw-machine sub-state (stage-09 is a claw machine). */
+function claw(state: ChallengeGameState): ClawMachineState {
+  return asClawMachineState(state);
 }
 
 describe('stepSimulation', () => {
@@ -171,5 +183,79 @@ describe('stepSimulation', () => {
 
     stepSimulation(state, tracker.update({ ...createEmptyRawInput(), pause: true }), FIXED_DT);
     expect(state.paused).toBe(false);
+  });
+});
+
+describe('challenge stage simulation', () => {
+  it('creates a challenge state for stage-09 and steps it without input', () => {
+    const state = createGameState(GAME_CONTENT, {
+      levelId: 'stage-09-claw-machine',
+      randomSeed: 42,
+    });
+    asChallengeState(state);
+    for (let i = 0; i < 60; i += 1) {
+      stepSimulation(state, makeFrame(), FIXED_DT, GAME_CONTENT);
+    }
+    expect(state.tick).toBe(60);
+    expect(state.elapsed).toBeCloseTo(1);
+    expect(claw(state).phase).toBe('ready');
+    expect(claw(state).outcome).toBeUndefined();
+  });
+
+  it('dispatches challenge movement to the claw machine', () => {
+    const state = createGameState(GAME_CONTENT, { levelId: 'stage-09-claw-machine' });
+    asChallengeState(state);
+    const startX = state.player.x;
+    stepSimulation(state, makeFrame({ moveX: 1 }), FIXED_DT, GAME_CONTENT);
+    expect(state.player.x).toBeGreaterThan(startX);
+    expect(claw(state).phase).toBe('ready');
+  });
+
+  it('pauses mid-drop and resumes on the same phase timeline', () => {
+    const state = createGameState(GAME_CONTENT, { levelId: 'stage-09-claw-machine' });
+    asChallengeState(state);
+    const tracker = new InputTracker();
+    stepSimulation(
+      state,
+      tracker.update({ ...createEmptyRawInput(), attack: true }),
+      FIXED_DT,
+      GAME_CONTENT,
+    );
+    expect(claw(state).phase).toBe('lowering');
+
+    stepSimulation(
+      state,
+      tracker.update({ ...createEmptyRawInput(), pause: true }),
+      FIXED_DT,
+      GAME_CONTENT,
+    );
+    expect(state.paused).toBe(true);
+    const frozenTick = state.tick;
+    const frozenTimer = claw(state).phaseTimer;
+    for (let i = 0; i < 30; i += 1) {
+      stepSimulation(state, tracker.update(createEmptyRawInput()), FIXED_DT, GAME_CONTENT);
+    }
+    expect(state.tick).toBe(frozenTick);
+    expect(claw(state).phaseTimer).toBe(frozenTimer);
+    expect(claw(state).phase).toBe('lowering');
+
+    stepSimulation(
+      state,
+      tracker.update({ ...createEmptyRawInput(), pause: true }),
+      FIXED_DT,
+      GAME_CONTENT,
+    );
+    expect(state.paused).toBe(false);
+    for (let i = 0; i < 30; i += 1) {
+      stepSimulation(state, tracker.update(createEmptyRawInput()), FIXED_DT, GAME_CONTENT);
+    }
+    expect(claw(state).phase).toBe('gripping');
+  });
+
+  it('narrows challenge states with asChallengeState and rejects brawler states', () => {
+    const challenge = createGameState(GAME_CONTENT, { levelId: 'stage-09-claw-machine' });
+    expect(() => asChallengeState(challenge)).not.toThrow();
+    const brawler = createGameState(GAME_CONTENT, { levelId: 'stage-01-downtown' });
+    expect(() => asChallengeState(brawler)).toThrow('Expected a challenge game state');
   });
 });

@@ -197,6 +197,26 @@ describe('TouchInputCore action buttons', () => {
     expect(core.read().attack).toBe(false);
   });
 
+  it('taps Attack into one attack:true read and a single rising edge', () => {
+    const core = createCore();
+    const tracker = new InputTracker();
+
+    down(core, 1, 340, 340);
+    // The tap is visible on the very next read.
+    expect(core.read().attack).toBe(true);
+    // While the button stays held, the tracker reports one rising edge and
+    // then silence — no auto-repeat re-triggers.
+    const edges = [
+      tracker.update(core.read()).attackPressed,
+      tracker.update(core.read()).attackPressed,
+      tracker.update(core.read()).attackPressed,
+    ];
+    up(core, 1, 340, 340);
+    edges.push(tracker.update(core.read()).attackPressed);
+
+    expect(edges).toEqual([true, false, false, false]);
+  });
+
   it('holds Jump from pointer down until pointer up', () => {
     const core = createCore();
     down(core, 1, 240, 340);

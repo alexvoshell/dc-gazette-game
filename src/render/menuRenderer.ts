@@ -1,11 +1,11 @@
+import {
+  charactersAvailableForProfile,
+  charactersForSelectionForProfile,
+  visiblePathsForProfile,
+  visibleStagesForPath,
+} from '../engine/access';
 import { PLAYFIELD, VIRTUAL_HEIGHT, VIRTUAL_WIDTH } from '../engine/constants';
 import { nextStageInPath, type FailedSelection, type MenuFlow } from '../engine/menu';
-import {
-  availableCharactersFor,
-  isCharacterAvailableForLevel,
-  charactersForSelection,
-  listPaths,
-} from '../engine/registry';
 import type { CharacterDef, GameContent, LevelDef } from '../engine/schemas';
 import type { StageOutcome } from '../engine/types';
 import type { AssetStore } from './assetLoader';
@@ -17,7 +17,9 @@ import { drawSpriteFrame, resolveSpriteFrame } from './spriteSheet';
  * Canvas renderers for the pre-game menu screens (splash, path select,
  * level select, hero select, victory interstitial). Read-only: they only
  * draw from MenuFlow, GameContent, and loaded assets. Animation effects
- * are driven by `flow.tick` so every screen stays deterministic.
+ * are driven by `flow.tick` so every screen stays deterministic. Every
+ * screen lists only the paths, stages, and heroes visible to the flow's
+ * access profile, and draws a small DEV marker when the profile is `dev`.
  */
 
 /** Ambient parallax drift in virtual pixels per fixed tick (~24 px/s). */
@@ -56,25 +58,27 @@ function drawMenuHint(ctx: CanvasRenderingContext2D, flow: MenuFlow, text: strin
   ctx.textAlign = 'left';
 }
 
+/**
+ * Small DEV badge in the top-right corner, drawn on every menu screen when
+ * the flow runs under the `dev` profile so testers can confirm the URL
+ * override took effect.
+ */
+function drawDevMarker(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = 'rgba(12, 15, 25, 0.8)';
+  ctx.fillRect(VIRTUAL_WIDTH - 36, 6, 30, 13);
+  ctx.fillStyle = '#35d07f';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('DEV', VIRTUAL_WIDTH - 12, 15);
+  ctx.textAlign = 'left';
+}
+
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
 function countLabel(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
-}
-
-/**
- * Stages of a path in path order, tolerating invalid content: an unknown
- * path or unknown stage reference simply yields fewer rows (readers must
- * never throw into the render loop).
- */
-function pathStages(content: GameContent, pathId: string): LevelDef[] {
-  const path = content.paths[pathId];
-  if (!path) return [];
-  return path.levelIds
-    .map((id) => content.levels[id])
-    .filter((level): level is LevelDef => level !== undefined);
 }
 
 /**
@@ -120,6 +124,8 @@ export function renderSplash(
   ctx.font = '6px monospace';
   ctx.fillText('ARROWS MOVE - Z ATTACK - X JUMP - C BACK', VIRTUAL_WIDTH / 2, 200);
   ctx.textAlign = 'left';
+
+  if (flow.profile === 'dev') drawDevMarker(ctx);
 }
 
 /**
@@ -135,8 +141,8 @@ export function renderPathSelect(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
-  const paths = listPaths(content);
-  const selectedPath = content.paths[flow.pathId] ?? paths[0] ?? null;
+  const paths = visiblePathsForProfile(content, flow.profile);
+  const selectedPath = paths.find((path) => path.id === flow.pathId) ?? paths[0] ?? null;
   const previewStageId = selectedPath?.levelIds[0];
   const previewLevel = previewStageId ? (content.levels[previewStageId] ?? null) : null;
 
@@ -190,7 +196,11 @@ export function renderPathSelect(
     ctx.fillStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.5)';
     ctx.font = 'bold 6px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(countLabel(path.levelIds.length, 'STAGE', 'STAGES'), barX + barWidth - 6, y + 11);
+    ctx.fillText(
+      countLabel(visibleStagesForPath(content, flow.profile, path.id).length, 'STAGE', 'STAGES'),
+      barX + barWidth - 6,
+      y + 11,
+    );
     ctx.textAlign = 'left';
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
@@ -208,6 +218,8 @@ export function renderPathSelect(
     ctx.font = 'bold 6px monospace';
     ctx.fillText('Z: SELECT   C: BACK', 16, VIRTUAL_HEIGHT - 9);
   }
+
+  if (flow.profile === 'dev') drawDevMarker(ctx);
 }
 
 /**
@@ -237,15 +249,19 @@ export function renderStageWon(
   drawDimOverlay(ctx, 0.6);
 
   const outcome = flow.outcome;
-  const raceTitle =
+  const resultTitle =
     outcome?.kind === 'race'
       ? outcome.result === 'win'
         ? 'YOU WIN!'
         : outcome.result === 'tie'
           ? 'TIE!'
           : 'RIVAL WINS!'
-      : 'YOU WON!';
-  drawTitle(ctx, raceTitle, 92);
+      : outcome?.kind === 'donut-king'
+        ? outcome.result === 'win'
+          ? 'YOU WIN!'
+          : 'RIVAL WINS!'
+        : 'YOU WON!';
+  drawTitle(ctx, resultTitle, 92);
 
   if (outcome?.kind === 'race') {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
@@ -259,14 +275,33 @@ export function renderStageWon(
     ctx.textAlign = 'left';
   }
 
+  if (outcome?.kind === 'donut-king') {
+    const target =
+      level?.mode === 'challenge' && level.challenge.kind === 'donut-king'
+        ? level.challenge.donutKing.targetHoldSeconds
+        : 0;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.font = 'bold 7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `HOLD — YOU ${outcome.playerHoldSeconds.toFixed(1)}s / RIVAL ${outcome.rivalHoldSeconds.toFixed(1)}s` +
+        (target > 0 ? ` (of ${target}s)` : ''),
+      VIRTUAL_WIDTH / 2,
+      106,
+    );
+    ctx.textAlign = 'left';
+  }
+
   const nextLevelId = nextStageInPath(content, flow.pathId, flow.levelId);
   const nextLevel = nextLevelId ? content.levels[nextLevelId] : undefined;
   const nextHint = nextLevel
-    ? availableCharactersFor(content, nextLevel.id).length === 1
+    ? charactersAvailableForProfile(content, flow.profile, nextLevel.id).length === 1
       ? `NEXT: ${truncate(nextLevel.displayName.toUpperCase(), 30)}`
       : `NEXT: ${truncate(nextLevel.displayName.toUpperCase(), 24)} - CHOOSE YOUR HERO`
     : 'PATH COMPLETE - RETURNING TO TITLE';
   drawMenuHint(ctx, flow, nextHint);
+
+  if (flow.profile === 'dev') drawDevMarker(ctx);
 }
 
 /**
@@ -284,6 +319,25 @@ function stageFailedDetail(
   outcome: StageOutcome | undefined,
   level: LevelDef | null,
 ): string | null {
+  if (outcome?.kind === 'challenge-failed') {
+    const total =
+      level?.mode === 'challenge' && level.challenge.kind === 'claw-machine'
+        ? level.challenge.clawMachine.attempts
+        : 0;
+    return total > 0
+      ? `ATTEMPTS ${outcome.attemptsUsed} / ${total}`
+      : `ATTEMPTS ${outcome.attemptsUsed}`;
+  }
+  if (outcome?.kind === 'donut-king') {
+    const target =
+      level?.mode === 'challenge' && level.challenge.kind === 'donut-king'
+        ? level.challenge.donutKing.targetHoldSeconds
+        : 0;
+    return (
+      `HOLD — YOU ${outcome.playerHoldSeconds.toFixed(1)}s / RIVAL ${outcome.rivalHoldSeconds.toFixed(1)}s` +
+      (target > 0 ? ` (of ${target}s)` : '')
+    );
+  }
   if (outcome?.kind !== 'timed-out') return null;
   const total = level?.mode === 'delivery' ? level.delivery.targets.length : 0;
   return total > 0
@@ -365,6 +419,8 @@ export function renderStageFailed(
   });
 
   drawMenuHint(ctx, flow, 'Z: CONFIRM   C: BACK');
+
+  if (flow.profile === 'dev') drawDevMarker(ctx);
 }
 
 /**
@@ -380,7 +436,7 @@ export function renderLevelSelect(
 ): void {
   ctx.imageSmoothingEnabled = false;
 
-  const levels = pathStages(content, flow.pathId);
+  const levels = visibleStagesForPath(content, flow.profile, flow.pathId);
   const selected = content.levels[flow.levelId] ?? levels[0] ?? null;
 
   drawStageLayers(ctx, {
@@ -430,7 +486,7 @@ export function renderLevelSelect(
     ctx.font = 'bold 8px monospace';
     ctx.fillText(truncate(level.displayName.toUpperCase(), 20), barX + 6, y + 11);
 
-    const heroCount = availableCharactersFor(content, level.id).length;
+    const heroCount = charactersAvailableForProfile(content, flow.profile, level.id).length;
     ctx.fillStyle = isSelected ? '#f2c12e' : 'rgba(255, 255, 255, 0.5)';
     ctx.font = 'bold 6px monospace';
     ctx.textAlign = 'right';
@@ -452,6 +508,8 @@ export function renderLevelSelect(
     ctx.font = 'bold 6px monospace';
     ctx.fillText('Z: NEXT   C: BACK', 16, VIRTUAL_HEIGHT - 9);
   }
+
+  if (flow.profile === 'dev') drawDevMarker(ctx);
 }
 
 /**
@@ -471,7 +529,12 @@ export function renderHeroSelect(
   ctx.imageSmoothingEnabled = false;
 
   const level = content.levels[flow.levelId] ?? null;
-  const characters = charactersForSelection(content, flow.levelId);
+  const characters = charactersForSelectionForProfile(content, flow.profile, flow.levelId);
+  const playableIds = new Set(
+    charactersAvailableForProfile(content, flow.profile, flow.levelId).map(
+      (character) => character.id,
+    ),
+  );
 
   drawStageLayers(ctx, {
     level,
@@ -503,7 +566,7 @@ export function renderHeroSelect(
     const y = listTop + index * rowHeight - scroll;
     if (y + rowHeight <= listTop || y >= listBottom) return; // off-screen
 
-    const available = isCharacterAvailableForLevel(content, flow.levelId, character.id);
+    const available = playableIds.has(character.id);
     const isSelected = character.id === flow.characterId;
 
     ctx.save();
@@ -555,6 +618,8 @@ export function renderHeroSelect(
   });
 
   drawMenuHint(ctx, flow, 'Z: FIGHT   C: BACK');
+
+  if (flow.profile === 'dev') drawDevMarker(ctx);
 }
 
 /**

@@ -1,0 +1,38 @@
+# Donut King of the Hill challenge rules (stage-10-donut-king).
+#
+# Possession mechanic: the holder ("player", "rival", or "ground") accrues
+# dt to its own timer each tick; "ground" accrues to neither. The first
+# holder to reach targetHoldSeconds of cumulative hold wins the stage.
+#
+# snatch: the player's attack is a snatch, not an attack. On the attack
+#   rising edge (when the cooldown allows), steal the donut from the rival
+#   or pick it up from the ground when within rangeX / rangeY (inclusive).
+#
+# rival: one deterministic rival rider (no RNG).
+#   startOffsetX: spawn offset from the player's start (stage units).
+#   speedMultiplier: scales the selected character's walk speeds (exactly
+#     one of speed / speedMultiplier may be set).
+#   reactionDelay: cadence of policy decisions (seconds).
+#   stealCooldown: seconds the rival must wait between steals.
+#   keepOutRadius: while holding, the rival retreats from the player while
+#     within this Chebyshev distance.
+
+targetHoldSeconds: 8
+
+snatch:
+  rangeX: 32
+  rangeY: 24
+  cooldown: 0.3
+
+initialHolder: ground
+
+donutStart:
+  x: 560
+  y: 176
+
+rival:
+  startOffsetX: -36
+  speedMultiplier: 0.7
+  reactionDelay: 0.35
+  stealCooldown: 0.8
+  keepOutRadius: 24

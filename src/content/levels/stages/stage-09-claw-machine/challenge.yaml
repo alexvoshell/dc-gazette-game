@@ -1,0 +1,22 @@
+# Stage 9: Claw Machine — the first Demo challenge stage (after the
+# Downtown Strip). The player actor IS the claw carriage: the normal
+# directional input slides it across the cabinet floor, and Attack
+# (Z/J, touch A) starts one drop attempt. The prize is caught only when
+# the claw's ground position overlaps it at the grip moment. Catch any
+# one of the four prizes within three attempts to win; miss all three
+# attempts to fail (retry/back screen).
+#
+# The cabinet bounds are a sub-region of the playfield. The four prizes
+# (duck, donut, key, cassette) are spaced well over one claw footprint
+# apart so a single grip can never overlap two prizes.
+attempts: 3
+bounds:
+  minX: 120
+  maxX: 840
+  minY: 140
+  maxY: 204
+prizes:
+  - { id: prize-duck, x: 220, y: 160 }
+  - { id: prize-donut, x: 380, y: 190 }
+  - { id: prize-key, x: 560, y: 150 }
+  - { id: prize-cassette, x: 740, y: 196 }

@@ -236,7 +236,148 @@ export interface DeliveryLevelDef extends StageDef {
   delivery: DeliveryStageConfig;
 }
 
-export type LevelDef = BrawlerLevelDef | DeliveryLevelDef;
+/**
+ * Challenge sub-kind. The claw machine, Donut King, and key chain puzzle
+ * are the first three; further sub-kinds are expected to be added in later
+ * phases without a new stage mode.
+ */
+export type ChallengeKind = 'claw-machine' | 'donut-king' | 'key-puzzle';
+
+/** One authored prize in a claw machine cabinet. */
+export interface ClawPrizeConfig {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * Authored claw-machine rules (parsed from challenge.yaml in
+ * src/content/levels/stageConfig.ts): the cabinet bounds (a sub-region of
+ * the playfield the carriage is clamped to), the authored prize set, and
+ * the attempt count. Catching any prize wins; exhausting the attempts
+ * fails.
+ */
+export interface ClawMachineConfig {
+  bounds: {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  };
+  prizes: readonly ClawPrizeConfig[];
+  attempts: number;
+}
+
+/** Who holds the donut: the player, the rival, or neither (resting on the ground). */
+export type DonutHolder = 'player' | 'rival' | 'ground';
+
+/**
+ * Player snatch reach: the inclusive |dx| / |dy| window (stage units) in
+ * which a snatch lands, plus the cooldown between snatch attempts.
+ */
+export interface DonutKingSnatchConfig {
+  rangeX: number;
+  rangeY: number;
+  cooldown: number;
+}
+
+/**
+ * Authored rival tuning. Exactly one of `speed` / `speedMultiplier` is set
+ * by the parser (both or neither are rejected); `speedMultiplier` scales
+ * the selected character's walk speeds, `speed` is an absolute walk speed.
+ */
+export interface DonutKingRivalConfig {
+  startOffsetX: number;
+  speed?: number;
+  speedMultiplier?: number;
+  reactionDelay: number;
+  stealCooldown: number;
+  keepOutRadius: number;
+}
+
+/**
+ * Authored Donut King rules (parsed from challenge.yaml in
+ * src/content/levels/stageConfig.ts): the cumulative hold target, the
+ * player's snatch window, the initial holder, the donut's resting
+ * position, and the rival tuning.
+ */
+export interface DonutKingConfig {
+  targetHoldSeconds: number;
+  snatch: DonutKingSnatchConfig;
+  initialHolder: DonutHolder;
+  donutStart: {
+    x: number;
+    y: number;
+  };
+  rival: DonutKingRivalConfig;
+}
+
+/** One ground key authored on a key chain puzzle stage. */
+export interface KeyPuzzleKeyDef {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/** One locked crate authored on a key chain puzzle stage. */
+export interface KeyPuzzleCrateDef {
+  id: string;
+  /** Unique lock id (separate namespace entry; drives the wrong-key flash). */
+  lockId: string;
+  /**
+   * Key id required to open this crate. Must be a ground key or the
+   * content of another crate (the authored chain).
+   */
+  requiredKeyId: string;
+  /**
+   * The single content revealed when the crate opens (a further key or
+   * the prize). Validation guarantees exactly one producer per content id.
+   */
+  contentId: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * Authored key chain puzzle rules (parsed from keychain.yaml in
+ * src/content/levels/stageConfig.ts): the ground keys, the locked crates
+ * and what each reveals, the single prize, and the winning item id, which
+ * must equal the prize id. The chain must be solvable from the ground
+ * keys (keyChainReachable in src/engine/keyChain.ts).
+ */
+export interface KeyPuzzleStageConfig {
+  keys: readonly KeyPuzzleKeyDef[];
+  crates: readonly KeyPuzzleCrateDef[];
+  prize: {
+    id: string;
+  };
+  winItemId: string;
+}
+
+/**
+ * Authored per-stage challenge rules, discriminated by `kind` so later
+ * challenge stages add sub-kinds to the union instead of a new mode.
+ */
+export type ChallengeStageConfig =
+  | {
+      kind: 'claw-machine';
+      clawMachine: ClawMachineConfig;
+    }
+  | {
+      kind: 'donut-king';
+      donutKing: DonutKingConfig;
+    }
+  | {
+      kind: 'key-puzzle';
+      keyPuzzle: KeyPuzzleStageConfig;
+    };
+
+export interface ChallengeLevelDef extends StageDef {
+  mode: 'challenge';
+  challenge: ChallengeStageConfig;
+}
+
+export type LevelDef = BrawlerLevelDef | DeliveryLevelDef | ChallengeLevelDef;
 
 /**
  * Checked narrowing for the brawler branch: throws when the level is not a
@@ -246,6 +387,18 @@ export function asBrawlerLevel(level: LevelDef): asserts level is BrawlerLevelDe
   if (level.mode !== 'brawler') {
     throw new Error(
       `Expected a brawler level, found mode "${level.mode}" for level "${level.id}".`,
+    );
+  }
+}
+
+/**
+ * Checked narrowing for the challenge branch: throws when the level is not
+ * a challenge stage so tests and consumers fail loudly instead of casting.
+ */
+export function asChallengeLevel(level: LevelDef): asserts level is ChallengeLevelDef {
+  if (level.mode !== 'challenge') {
+    throw new Error(
+      `Expected a challenge level, found mode "${level.mode}" for level "${level.id}".`,
     );
   }
 }

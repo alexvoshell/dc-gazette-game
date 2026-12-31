@@ -5,13 +5,20 @@ import { createGameState } from '../../src/engine/simulation';
 import { renderGame } from '../../src/render/canvasRenderer';
 
 describe('delivery riders', () => {
-  it.each(['gwen', 'gabe'])('%s is available on the delivery stages and the demo stage', (id) => {
-    for (const level of Object.values(GAME_CONTENT.levels)) {
-      expect(isCharacterAvailableForLevel(GAME_CONTENT, level.id, id)).toBe(
-        level.mode === 'delivery' || level.id === 'stage-01-downtown',
-      );
-    }
-  });
+  it.each(['gwen', 'gabe'])(
+    '%s is available on the delivery stages, the demo stage, and the challenge stages',
+    (id) => {
+      for (const level of Object.values(GAME_CONTENT.levels)) {
+        // The Key Chain stage is a brawler puzzle: its roster is
+        // intentionally the two street brawlers, not the delivery riders.
+        expect(isCharacterAvailableForLevel(GAME_CONTENT, level.id, id)).toBe(
+          level.mode === 'delivery' ||
+            level.id === 'stage-01-downtown' ||
+            (level.mode === 'challenge' && level.id !== 'stage-11-key-chain'),
+        );
+      }
+    },
+  );
 
   it.each(['gwen', 'gabe'])('renders the combined %s rider and vehicle sheet', (id) => {
     const state = createGameState(GAME_CONTENT, {
