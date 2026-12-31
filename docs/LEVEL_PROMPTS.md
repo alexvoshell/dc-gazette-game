@@ -113,6 +113,30 @@ Downtown offers Lars, Street Hero, Commando, Gwen, and Gabe and includes the nei
 - **Music:** Placeholder copy at `public/assets/stages/stage-05-maduro-bathroom/music.mp3`, starting at five seconds.
 - **Health crates:** None (single-wave boss duel).
 
+### `stage-09-claw-machine` — Demo Challenge: Claw Machine
+
+- **Mode:** `challenge` (claw machine) — the second Demo path stage, after the Downtown brawler. The player slides the claw carriage with the movement keys and drops the claw with Attack; catch any one of the four prizes within three attempts to win, and missing all three opens the retry/back failure screen. There is no brawler combat on this stage.
+- **Art status:** Procedural placeholder Canvas art for now (cabinet back panel, four prize shapes, cable and claw) — no parallax layer files are required. If final art is produced, keep the four prize silhouettes (duck, donut, key, cassette) distinct and readable at the low-resolution canvas, and place cabinet chrome outside the playfield.
+- **Layout reference:** the cabinet interior spans x 120–840 / y 140–204 of the playfield; prizes sit at (220, 160) duck, (380, 190) donut, (560, 150) key, and (740, 196) cassette.
+- **Folder:** `public/assets/stages/stage-09-claw-machine/` — no files required yet.
+- **Music:** none (no `musicUrl`).
+
+### `stage-10-donut-king` — Demo Challenge: Donut King
+
+- **Mode:** `challenge` (donut king) — the third Demo path stage, after the claw machine. Possession race: the donut's holder (player, rival, or ground) accrues hold time only while holding it, and the first rider to bank 8 total seconds wins immediately (the target is tunable in `challenge.yaml`). The player's Attack is a snatch — steal from the rival or pick up from the ground within reach — and the rival is one deterministic rider with a keep-out retreat. There is no brawler combat on this stage.
+- **Art status:** Reuses the Paperboy parallax layers; the rider, rival, and donut are procedural placeholder Canvas art for now (no extra prop files required). If final art is produced, keep the donut distinct from the claw machine's prize silhouettes and readable at the low-resolution canvas.
+- **Layout reference:** the donut rests at (560, 176) until picked up; the player starts at (480, 172) and the rival spawns 36 stage units to the left. The rival keeps a 24-unit Chebyshev distance from the player while holding; the snatch reach is 32 × 24.
+- **Folder:** `public/assets/stages/stage-10-donut-king/` — no files required yet.
+- **Music:** the third Paperboy track (`paperboyMusicUrls[2]`).
+
+### `stage-11-key-chain` — Demo Challenge: Key Chain
+
+- **Mode:** `challenge` (key puzzle) — the fourth and final Demo path stage, after Donut King. A fetch-and-open chain: pick up a key, carry it (at most one at a time), use it on the matching locked crate, and collect the revealed prize to win. Attack is the context action — pick up / unlock / collect — and a wrong key is never consumed (a brief red flash on the crate). There is no brawler combat on this stage.
+- **Art status:** Procedural placeholder Canvas art for now (gold keys, locked and opened crates with `LOCKED · NEEDS KEY` / `OPENED` labels, crown prize) — no parallax layer files are required. If final art is produced, keep the keys, crates, and crown distinct from the claw machine's prize silhouettes and readable at the low-resolution canvas.
+- **Layout reference:** Key A rests at (896, 182) on the right side; the player starts at (68, 174) on the left. crate-1 at (160, 156) needs Key A and holds Key B; crate-3 at (480, 190) needs Key B and holds Key C; crate-2 at (320, 170) needs Key C and holds the gazette-crown prize. The interaction window is 28 × 14 stage units around the player.
+- **Folder:** `public/assets/stages/stage-11-key-chain/` — no files required yet.
+- **Music:** none (no `musicUrl`).
+
 ### Ideas for Next Stages (Copy Template Below)
 
 - `stage-02-newsroom` — Late-night print shop & buzzing newsroom floor (fluorescent greens/ambers, rolling paper drums, desks in midground).

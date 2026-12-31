@@ -57,4 +57,7 @@ Keep these files consistent and cross-linked whenever relevant changes happen:
 - [docs/CHARACTER_PROMPTS.md](docs/CHARACTER_PROMPTS.md) — Pose prompts and cast briefs
 - [docs/LEVEL_PROMPTS.md](docs/LEVEL_PROMPTS.md) — Parallax stage specs, props, pickups, and stage briefs
 - [docs/PAPERBOY_CHARACTER_TUTORIAL.md](docs/PAPERBOY_CHARACTER_TUTORIAL.md) — Add a playable Paperboy rider or plan a rival visual
+- [docs/NEXT_ROUND_PLAN.md](docs/NEXT_ROUND_PLAN.md) — Beginner handoff for access profiles and upcoming Demo stages
+- [docs/NEW_FEATURES_PLAN.md](docs/NEW_FEATURES_PLAN.md) — Design for four new features (combat feel, wave director, local co-op, gamepad)
+- [docs/ROUND_DEV_PLAN.md](docs/ROUND_DEV_PLAN.md) — Round build order and per-feature task breakdowns (`docs/feature-breakdowns/`)
 - [public/assets/README.md](public/assets/README.md) — Asset drop-in folder layout

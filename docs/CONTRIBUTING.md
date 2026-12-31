@@ -103,7 +103,7 @@ For a delivery-mode rider, also follow the [Paperboy Character Addition Tutorial
 
 ## Add a Level
 
-_Brawler stages only — delivery stages follow the [Add a Delivery Stage](#add-a-delivery-stage) guide below._
+_Brawler stages only — delivery stages follow the [Add a Delivery Stage](#add-a-delivery-stage) guide below. Challenge stages (the claw machine, Donut King, and key chain are the references) follow the same per-stage config pattern with a sibling YAML file — `challenge.yaml` parsed by `parseStageClawMachineConfig` or `parseStageDonutKingConfig`, or `keychain.yaml` for the key chain parsed by `parseStageKeyPuzzleConfig` (which also runs the fixed-point `keyChainReachable` validation) — in `src/content/levels/stageConfig.ts`; see [NEXT_ROUND_PLAN.md](NEXT_ROUND_PLAN.md) for the challenge designs._
 
 1. **Pick a numbered lowercase kebab-case ID** (e.g., `stage-02-newsroom`).
 2. **Prepare parallax layer art (optional during prototyping):**
@@ -139,7 +139,7 @@ Delivery stages (the Paperboy path's three stages are the reference) use `mode: 
 
 1. **Pick a numbered lowercase kebab-case ID** (e.g., `stage-09-late-edition`).
 2. **Create the stage directory** `src/content/levels/stages/<id>/` with:
-   - `index.ts` — copy [stage-06-paper-route/index.ts](../src/content/levels/stages/stage-06-paper-route/index.ts): set `mode: 'delivery'`, `availableCharacterIds` (all shipped delivery stages allow only `['street-hero']`), a `playerStart` inside the playfield, empty `layers` (placeholder Canvas art — no parallax files), and no `musicUrl`. The module loads its sibling YAML via `?raw` and validates it with `parseStageDeliveryConfig(..., {...PLAYFIELD})`.
+   - `index.ts` — copy [stage-06-paper-route/index.ts](../src/content/levels/stages/stage-06-paper-route/index.ts): set `mode: 'delivery'`, `availableCharacterIds` (shipped delivery stages allow `['gwen', 'gabe']`), a `playerStart` inside the playfield, empty `layers` (placeholder Canvas art — no parallax files), and no `musicUrl`. The module loads its sibling YAML via `?raw` and validates it with `parseStageDeliveryConfig(..., {...PLAYFIELD})`.
    - `delivery.yaml` — copy [stage-06-paper-route/delivery.yaml](../src/content/levels/stages/stage-06-paper-route/delivery.yaml) and tune. The behavior variants are selected by which fields are present:
      - `timerSeconds` — timed route; expiring the timer fails the stage (`timed-out`).
      - `finishX` — the stage ends when the player crosses the line; with a rival, the delivery counts are compared (WIN / TIE / RIVAL WINS).
@@ -231,6 +231,9 @@ Touch logic is unit-tested through the pure core (`tests/input/touch.test.ts`), 
 | [CHARACTER_PROMPTS.md](CHARACTER_PROMPTS.md)                     | Pose prompts and hero/enemy cast briefs                                                  |
 | [LEVEL_PROMPTS.md](LEVEL_PROMPTS.md)                             | Stage layer specs, prop/pickup prompts, stage briefs                                     |
 | [PAPERBOY_CHARACTER_TUTORIAL.md](PAPERBOY_CHARACTER_TUTORIAL.md) | Add a playable Paperboy rider or plan a rival visual                                     |
+| [NEXT_ROUND_PLAN.md](NEXT_ROUND_PLAN.md)                         | Beginner handoff for access profiles and upcoming Demo stages                            |
+| [ROUND_DEV_PLAN.md](ROUND_DEV_PLAN.md)                           | Round build order, cross-feature dependencies, and per-feature task breakdowns           |
+| [NEW_FEATURES_PLAN.md](NEW_FEATURES_PLAN.md)                     | Design for the combat feel, wave director, local 2P co-op, and gamepad features          |
 | [TODO.md](TODO.md)                                               | Path & touch control design notes, task breakdowns                                       |
 | [PAPERBOY_PATH_PLAN.md](PAPERBOY_PATH_PLAN.md)                   | Paperboy demo stage designs, implementation tasks, balance checklist, and playtest notes |
 | [public/assets/README.md](../public/assets/README.md)            | Drop-in folder tree for PNG assets                                                       |

@@ -41,9 +41,12 @@ public/assets/
     stage-03-maduro-compound/ sky.png, far.png, mid.png, ground.png, music.mp3
     stage-04-maduro-chambers/ sky.png, ground.png (1108x224), music.mp3 (full-height ground; far and midground omitted)
     stage-05-maduro-bathroom/ ground.png (1056x224), music.mp3 (single full-height layer; sky, far, and midground omitted)
+    stage-09-claw-machine/ (no files yet — procedural placeholder art)
+    stage-10-donut-king/ (no files yet — reuses the paperboy-neighborhood layers)
+    stage-11-key-chain/ (no files yet — procedural placeholder art)
 ```
 
-Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art.
+Until a PNG is placed here, the game automatically renders colored placeholder silhouettes and procedural parallax backgrounds so development and testing never block on art. The claw-machine and key-chain challenge stages ship with procedural placeholder art only (no layer files required); the Donut King stage reuses the Paperboy parallax layers.
 
 Brawler stage definitions point `musicUrl` at their own `stages/<stage-id>/music.mp3`. The Paperboy stages use `audio/paperboy-part-{1,2,3}.m4a` in stage order. These are equal-duration thirds of `audio/paperboy.mp3`, supplied as Episode1_AdScenes_Rev_11.3_Music.mp3. The current files are copies of `audio/night-market.mp3`; replace each stage copy independently as its new song is delivered. The browser loops the selected track during play and pauses it when the game is paused or the tab is hidden.
 
